@@ -139,6 +139,7 @@ busfeed/
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Submission checklist](docs/submission.md)
 - [Demo script](docs/demo-script.md)
 - [Demo video](docs/demo/BusFeed_Demo.mp4) — generated screen recording with synthetic narration
 - [Pitch deck outline](docs/pitch-deck.md)
