@@ -1,0 +1,64 @@
+name: busfeed
+
+services:
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      APP_ENV: production
+      DEMO_MODE: "true"
+      SEED_DEMO_DATA: "true"
+      CALL_MODE: ${CALL_MODE:-mock}
+      COMPANY_TIMEZONE: Asia/Kolkata
+      DATABASE_URL: sqlite:////data/busfeed.db
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-}
+      AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:-}
+      BOLNA_API_KEY: ${BOLNA_API_KEY:-}
+      BOLNA_AGENT_ID: ${BOLNA_AGENT_ID:-}
+      BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
+      BOLNA_WEBHOOK_TOKEN: ${BOLNA_WEBHOOK_TOKEN:-}
+      TEST_PHONE_NUMBER: ${TEST_PHONE_NUMBER:-}
+    volumes:
+      - busfeed-data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).read()",
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 10s
+
+  web:
+    build:
+      context: ./apps/web
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_INTERNAL_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  busfeed-data:

@@ -6,69 +6,138 @@ BusFeed is a voice-first passenger feedback platform for bus operators. When a j
 
 Built for the Wispr × Scaler hackathon, starting with intercity bus travel.
 
-> **Status:** architecture and repository initialized. The working prototype is in active development. The default demo runs without API keys.
+> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Live Bolna calling is implemented behind environment flags and remains unverified until a Bolna account and test number are supplied.
 
 ## The loop
 
 1. A journey is marked completed.
 2. BusFeed checks consent, calling hours and retry limits.
-3. An AI agent calls the passenger and introduces itself as an AI assistant.
+3. Priya, the AI assistant, calls the passenger.
 4. The conversation captures an overall rating, six service ratings and optional complaints.
 5. The agent looks up company FAQs and flags urgent issues.
-6. The webhook finalises the call, and the dashboard updates instantly.
+6. The call is finalised and the dashboard updates instantly.
 
-## What the prototype will include
+## What works now
 
 - **Overview** — calls, answer rate, completion rate, average rating, complaints and language mix.
-- **Journeys** — completed trips, consent state and a one-click test call.
-- **Live simulator** — an interactive two-minute voice conversation that persists a real call record in demo mode.
-- **Call detail** — transcript, structured ratings, summary, complaint card and agent tool trace.
-- **Campaigns** — calling window, retries, language settings and the feedback question set.
-- **Integrations** — explicit Bolna and database status, with safe "not configured" states.
+- **Journeys** — completed trips, consent state and a one-click simulated call.
+- **Voice simulator** — an interactive conversation in English, Hindi and Marathi, with browser voice, quick replies, typing and optional speech recognition.
+- **Call detail** — transcript, structured ratings, summary, complaint, agent tool trace and recording metadata.
+- **Passengers** — consent, language preference, journey count, calls and average rating.
+- **Campaign settings** — calling window, retries, daily cap, languages and question set.
+- **Integrations** — explicit Bolna/database/webhook status. A missing key shows a clear setup state; it does not fake a live call.
+- **Agent tools** — journey context, FAQ retrieval, feedback capture and complaint escalation.
+- **Webhook** — schema validation, optional shared-secret authentication, idempotency and final-status processing.
 
-## Planned stack
+The public demo uses synthetic passengers, journeys and feedback. No seeded phone number is ever dialled.
 
-- **Next.js** admin dashboard
-- **FastAPI** agent tools, webhook and business logic
-- **PostgreSQL / Supabase** persistence
+## Stack
+
+- **Next.js 16** admin dashboard
+- **FastAPI** agent tools, simulator, webhook and business logic
+- **SQLAlchemy** data layer
+- **SQLite** for the zero-key local and Docker demo
+- **Turso / libSQL** optional hosted SQLite
+- **Supabase / PostgreSQL** optional hosted Postgres via `DATABASE_URL`
 - **Bolna** live outbound calling and multilingual voice orchestration
-- **Docker Compose** one-command demo
+- **Docker Compose** one-command startup
 
-The default Docker demo will run with a local Postgres database and a deterministic mock voice engine. Live Bolna calling is opt-in through environment variables. Supabase is used through the same Postgres connection string; no Supabase SDK or key is required for the demo.
+The data layer defaults to SQLite so judges can start the app with no secrets. Supabase is a Postgres connection-string change; Turso is an optional libSQL build. See [docs/architecture.md](docs/architecture.md).
 
-See [docs/architecture.md](docs/architecture.md) for the proposed architecture and product scope.
+## Quickstart
+
+```bash
+git clone https://github.com/NachiketKandari/BusFeed.git
+cd BusFeed
+docker compose up --build
+```
+
+Open **http://localhost:3000**.
+
+The demo starts with seeded data and mock calling. No `.env` file and no API keys are needed. Docker Desktop with WSL2 is required on Windows.
+
+### Local development
+
+API:
+
+```bash
+cd apps/api
+python -m venv .venv
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+Web:
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+The web app proxies `/backend/*` to FastAPI using `API_INTERNAL_URL` (default `http://localhost:8000`).
+
+### Tests
+
+```bash
+cd apps/api
+python -m pytest
+```
+
+The test suite covers the API, the full simulator conversation, opt-out handling and webhook idempotency.
+
+## Environment
+
+Copy `.env.example` to `.env` only when you need to override the demo. Do not commit `.env`.
+
+| Variable | Purpose |
+| --- | --- |
+| `CALL_MODE` | `mock` (default) or `live` |
+| `DATABASE_URL` | SQLite by default; set a Supabase/Postgres URL for hosted Postgres |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional Turso hosted SQLite |
+| `BOLNA_API_KEY` | Bolna live calling |
+| `BOLNA_AGENT_ID` | Bolna agent created/verified with the MCP or API |
+| `BOLNA_WEBHOOK_TOKEN` | Shared secret for inbound webhooks |
+| `AGENT_TOOL_TOKEN` | Shared secret for Bolna agent tool calls |
+| `API_PUBLIC_URL` | Public web origin used in agent tool and webhook URLs |
+| `TEST_PHONE_NUMBER` | Real E.164 number for an explicit live test call |
+
+Live calls require an explicit test number. Seeded passenger numbers are blocked by the API.
 
 ## Repository layout
 
 ```text
 busfeed/
 ├── apps/
-│   ├── web/                 # Next.js admin dashboard
-│   └── api/                 # FastAPI service
-├── integrations/
-│   └── bolna/               # agent config, fixtures and sync notes
-├── docs/                    # architecture, demo script, pitch notes
+│   ├── web/                    # Next.js dashboard
+│   └── api/                    # FastAPI service, tests and seed data
+├── integrations/bolna/         # agent prompt and tool contract
+├── docs/                       # architecture, demo script, pitch notes
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
-## Credentials
+## Credentials and security
 
-No API key is required to start the demo. All credentials are supplied through environment variables.
+- No API key is required for the demo.
+- `.env` is ignored; only `.env.example` is committed.
+- Live Bolna calls never use the synthetic seeded numbers.
+- Webhooks are validated with Pydantic and can require a shared-secret header.
+- Agent tools can require `X-Agent-Token`.
+- The prototype has no admin authentication because it only contains mock data. Do not put real passenger data behind it without adding authentication.
 
-- Never commit `.env` files or real keys.
-- `.env.example` contains placeholders only.
-- If a live integration is not configured, the UI shows a clear "not configured" state instead of failing.
-- Live Bolna calls are never placed from mock passenger numbers. A real test number must be supplied explicitly.
+## Known gaps
 
-## Development
+- The live Bolna agent has not been verified against a real account in this environment.
+- Turso requires the optional `requirements-turso.txt` build; local SQLite is the tested path.
+- Agent summaries are template-based in mock mode; live Bolna summaries come from the provider payload.
+- The prototype does not integrate with a real booking system.
+- No app-level authentication, billing or multi-tenant onboarding yet.
 
-Setup instructions will be added with the first runnable build. The goal is:
+## Documentation
 
-```bash
-docker compose up --build
-# open http://localhost:3000
-```
-
-No `.env` file and no external credentials should be needed for that command.
+- [Architecture](docs/architecture.md)
+- [Demo script](docs/demo-script.md)
+- [Pitch deck outline](docs/pitch-deck.md)

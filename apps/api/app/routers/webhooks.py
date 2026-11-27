@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..db import get_db
+from ..models import Call, WebhookEvent
+from ..schemas import BolnaWebhookPayload
+from ..services.bolna import apply_webhook
+
+router = APIRouter(prefix="/webhooks", tags=["webhooks"])
+
+
+def _provided_token(request: Request) -> str | None:
+    token = request.headers.get("x-busfeed-token") or request.headers.get("x-bolna-webhook-token")
+    if token:
+        return token
+    authorization = request.headers.get("authorization", "")
+    if authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return None
+
+
+@router.post("/bolna")
+async def bolna_webhook(request: Request, db: Session = Depends(get_db)) -> dict:
+    if settings.bolna_webhook_token:
+        provided = _provided_token(request)
+        if not provided or not secrets.compare_digest(provided, settings.bolna_webhook_token):
+            raise HTTPException(status_code=401, detail="Invalid webhook token.")
+    elif settings.call_mode == "live" and not settings.demo_mode:
+        raise HTTPException(status_code=503, detail="BOLNA_WEBHOOK_TOKEN must be configured for live webhooks.")
+
+    raw = await request.body()
+    try:
+        payload_data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="Webhook body must be JSON.") from exc
+    try:
+        payload = BolnaWebhookPayload.model_validate(payload_data)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+
+    execution_id = payload.execution_id or payload.id
+    if not execution_id:
+        execution_id = (payload.user_data or {}).get("execution_id") or (payload.user_data or {}).get("call_id")
+    if not execution_id:
+        raise HTTPException(status_code=422, detail="Webhook is missing an execution ID.")
+
+    event_key = f"{execution_id}:{payload.status.lower()}"
+    if db.scalar(select(WebhookEvent).where(WebhookEvent.event_key == event_key)):
+        return {"ok": True, "duplicate": True, "event_key": event_key}
+
+    call = db.scalar(select(Call).where(Call.provider_call_id == execution_id))
+    if not call:
+        user_call_id = (payload.user_data or {}).get("call_id")
+        if user_call_id:
+            call = db.get(Call, user_call_id)
+            if call and not call.provider_call_id:
+                call.provider_call_id = execution_id
+
+    if not call:
+        db.add(
+            WebhookEvent(
+                id=f"wh_{uuid.uuid4().hex}",
+                event_key=event_key,
+                status=payload.status,
+                payload_hash=hashlib.sha256(raw).hexdigest(),
+            )
+        )
+        db.commit()
+        return {"ok": True, "matched": False, "event_key": event_key}
+
+    result = apply_webhook(db, call, payload)
+    db.add(
+        WebhookEvent(
+            id=f"wh_{uuid.uuid4().hex}",
+            event_key=event_key,
+            status=payload.status,
+            payload_hash=hashlib.sha256(raw).hexdigest(),
+        )
+    )
+    db.commit()
+    return {"ok": True, "matched": True, "event_key": event_key, **result}
