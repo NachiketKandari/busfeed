@@ -6,7 +6,7 @@ BusFeed is a voice-first passenger feedback platform for bus operators. When a j
 
 Built for the Wispr × Scaler hackathon, starting with intercity bus travel.
 
-> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Live Bolna calling is implemented behind environment flags and remains unverified until a Bolna account and test number are supplied.
+> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. Live Bolna calling is implemented behind environment flags and remains unverified until a Bolna account and test number are supplied.
 
 ## The loop
 
@@ -141,3 +141,4 @@ busfeed/
 - [Architecture](docs/architecture.md)
 - [Demo script](docs/demo-script.md)
 - [Pitch deck outline](docs/pitch-deck.md)
+- [Pitch deck PDF](docs/BusFeed_Pitch_Deck.pdf)
