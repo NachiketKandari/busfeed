@@ -166,8 +166,8 @@ svg {
   color: var(--orange);
 }
 
-.sidebar-close,
-.mobile-menu {
+.sidebar .sidebar-close,
+.topbar .mobile-menu {
   display: none;
 }
 
@@ -4111,8 +4111,8 @@ svg {
     display: block;
   }
 
-  .mobile-menu,
-  .sidebar-close {
+  .sidebar .sidebar-close,
+  .topbar .mobile-menu {
     display: grid;
   }
 

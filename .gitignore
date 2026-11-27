@@ -46,6 +46,13 @@ logs/
 tmp/
 temp/
 
+# Generated media previews and recordings
+docs/demo/
+docs/deck_preview_*.png
+docs/vo_*.mp3
+docs/*.webm
+docs/*.mp4
+
 # Tooling and OS
 .DS_Store
 Thumbs.db
