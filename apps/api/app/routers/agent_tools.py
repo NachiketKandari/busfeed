@@ -62,7 +62,7 @@ def journey_context(body: JourneyContextRequest, db: Session = Depends(get_db)) 
         raise HTTPException(status_code=404, detail="Journey or passenger not found")
 
     company = db.scalar(select(Company).limit(1))
-    return {
+    response = {
         "call_id": call.id if call else None,
         "passenger": serialize_passenger_min(passenger),
         "journey": {
@@ -82,6 +82,21 @@ def journey_context(body: JourneyContextRequest, db: Session = Depends(get_db)) 
             "can_call": passenger.consent_status == "granted",
         },
     }
+    if call and not db.scalar(
+        select(AgentEvent).where(AgentEvent.call_id == call.id, AgentEvent.tool == "get_journey_context")
+    ):
+        db.add(
+            AgentEvent(
+                call_id=call.id,
+                tool="get_journey_context",
+                request={"call_id": call.id},
+                response={"route": journey.route, "delay_minutes": journey.delay_minutes},
+                latency_ms=0,
+                created_at=call.started_at or call.created_at,
+            )
+        )
+        db.commit()
+    return response
 
 
 @router.post("/faq", dependencies=[Depends(require_agent_token)])

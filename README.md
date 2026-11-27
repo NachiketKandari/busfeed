@@ -6,7 +6,7 @@ BusFeed is a voice-first passenger feedback platform for bus operators. When a j
 
 Built for the Wispr × Scaler hackathon, starting with intercity bus travel.
 
-> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. A 2:22 product demo and a PDF pitch deck are included. The live Bolna agent has been created and verified through the remote MCP; one real test call is pending a test phone number.
+> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. A 2:22 product demo and a PDF pitch deck are included. The live Bolna agent is created and verified through the remote MCP, and a real test call connected successfully. The first live call missed the final feedback-save tool, so a post-call fallback and a hardened prompt were added.
 
 ## The loop
 
@@ -130,8 +130,9 @@ busfeed/
 
 ## Known gaps
 
-- The live Bolna agent is created and verified; the real outbound test call still needs an explicit `TEST_PHONE_NUMBER`.
-- Live calls are locked to that configured test number in demo mode, so a public dashboard cannot dial arbitrary numbers.
+- The live Bolna agent is created and verified. A real test call connected and used journey context and FAQ tools; the agent missed its final feedback-save tool call on that first run.
+- A webhook/backfill fallback now derives structured feedback from Bolna's summary and transcript. The agent prompt has been hardened to save feedback earlier.
+- Live calls are locked to the configured `TEST_PHONE_NUMBER` in demo mode, so a public dashboard cannot dial arbitrary numbers.
 - Turso requires the optional `requirements-turso.txt` build; local SQLite is the tested path.
 - Agent summaries are template-based in mock mode; live Bolna summaries come from the provider payload.
 - The prototype does not integrate with a real booking system.

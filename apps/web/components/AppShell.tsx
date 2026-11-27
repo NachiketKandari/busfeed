@@ -97,10 +97,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sidebar-node">
           <div className="sidebar-node-head">
             <PlugZap size={15} />
-            <span>Mock engine</span>
+            <span>Voice engine</span>
             <span className="node-status">READY</span>
           </div>
-          <p>Live calling switches on when Bolna credentials are configured.</p>
+          <p>Simulator is ready. Live calling is opt-in when Bolna is configured.</p>
           <Link href="/settings#integrations" className="sidebar-node-link">
             View connections <ChevronRight size={13} />
           </Link>

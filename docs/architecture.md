@@ -1,6 +1,6 @@
 # BusFeed — architecture
 
-> Working prototype for the Wispr × Scaler Round 2 build. The mock path is fully demoable without keys. The live Bolna agent has been created and verified through the remote MCP; one real test call is pending a test phone number.
+> Working prototype for the Wispr × Scaler Round 2 build. The mock path is fully demoable without keys. The live Bolna agent is created and verified through the remote MCP, and a real test call connected successfully. The first live call missed its final save-tool call, so a webhook/backfill fallback and a hardened prompt were added.
 
 ## 1. Product thesis
 
@@ -260,7 +260,8 @@ Tests and CI:
 
 ## 13. Known gaps and next steps
 
-- Live Bolna agent is created and verified through MCP; one real outbound test call and execution comparison are still required.
+- Live Bolna agent is created and verified; a real call connected with transcript and webhook validation.
+- The first live agent run missed its final `record_feedback` tool call before hangup. A fallback now derives ratings/complaints from Bolna's summary and transcript; the prompt asks for feedback earlier.
 - Public live calls are locked to `TEST_PHONE_NUMBER` in demo mode.
 - Turso support requires the optional `requirements-turso.txt` build.
 - No real booking-system integration yet.

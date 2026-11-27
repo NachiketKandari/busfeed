@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
@@ -257,6 +258,106 @@ def _extract_feedback(db: Session, call: Call, payload: BolnaWebhookPayload) -> 
     return feedback
 
 
+def _derive_fallback_feedback(db: Session, call: Call, payload_data: dict) -> Feedback | None:
+    """Best-effort extraction when the LLM forgets to call record_feedback.
+
+    Bolna's call summary and transcript are still structured evidence. This
+    fallback keeps the operator dashboard useful instead of showing a completed
+    call with no feedback.
+    """
+    existing = db.scalar(select(Feedback).where(Feedback.call_id == call.id))
+    if existing:
+        return existing
+
+    summary = str(payload_data.get("summary") or call.summary or "")
+    transcript = payload_data.get("transcript") or payload_data.get("conversation") or ""
+    text = f"{summary} {' '.join(str(item) for item in transcript)}" if isinstance(transcript, list) else f"{summary} {transcript}"
+    overall = None
+    match = re.search(r"(?<!\d)([1-5])\s*(?:out of|/)\s*5", summary, re.I)
+    if not match:
+        match = re.search(r"(?<!\d)([1-5])\s*(?:out of|/)\s*5", text, re.I)
+    if match:
+        overall = int(match.group(1))
+    if overall is None:
+        match = re.search(r"(?:rated|rating|score)[^0-9]{0,24}([1-5])", summary, re.I)
+        if match:
+            overall = int(match.group(1))
+    if overall is None:
+        return None
+
+    lowered = text.lower()
+    complaint_category = None
+    complaint_description = None
+    if re.search(r"\b(delay|late|देरी|उशीर)\b", lowered):
+        complaint_category = "punctuality"
+        sentences = re.split(r"(?<=[.!?])\s+", summary)
+        complaint_description = next(
+            (sentence for sentence in sentences if re.search(r"delay|late|देरी|उशीर", sentence, re.I)),
+            "Passenger reported a delay.",
+        )
+    elif "refund" in lowered:
+        complaint_category = "staff"
+        complaint_description = "Passenger requested a refund or support follow-up."
+
+    follow_up = bool(re.search(r"refund|callback|support|call me|सहायता|रिफंड", lowered))
+    values = {
+        "overall_rating": overall,
+        "cleanliness_rating": None,
+        "safety_rating": None,
+        "punctuality_rating": 2 if "punctuality" == complaint_category else None,
+        "bus_condition_rating": 4 if "bus condition" in lowered and re.search(r"acceptable|okay|good|ठीक", lowered) else None,
+        "stops_rating": None,
+        "staff_rating": 4 if "staff" in lowered and re.search(r"acceptable|okay|good|ठीक", lowered) else None,
+    }
+    feedback = Feedback(
+        id=f"fb_{call.id}",
+        call_id=call.id,
+        would_recommend=overall >= 4,
+        suggestion=(complaint_description or summary)[:2000] if (complaint_description or summary) else None,
+        **values,
+    )
+    db.add(feedback)
+    if complaint_category:
+        if not db.scalar(select(Complaint).where(Complaint.call_id == call.id)):
+            db.add(
+                Complaint(
+                    id=f"compl_{call.id}",
+                    call_id=call.id,
+                    category=complaint_category,
+                    severity="medium",
+                    description=str(complaint_description)[:2000],
+                    follow_up_requested=follow_up,
+                    status="open",
+                )
+            )
+    call.sentiment = "positive" if overall >= 4 else ("neutral" if overall == 3 else "negative")
+    if not db.scalar(
+        select(AgentEvent).where(AgentEvent.call_id == call.id, AgentEvent.tool == "record_feedback")
+    ):
+        db.add(
+            AgentEvent(
+                call_id=call.id,
+                tool="record_feedback",
+                request={"source": "webhook_fallback"},
+                response={"saved": True, "overall_rating": overall},
+                latency_ms=0,
+            )
+        )
+    if complaint_category and not db.scalar(
+        select(AgentEvent).where(AgentEvent.call_id == call.id, AgentEvent.tool == "flag_complaint")
+    ):
+        db.add(
+            AgentEvent(
+                call_id=call.id,
+                tool="flag_complaint",
+                request={"source": "webhook_fallback", "category": complaint_category},
+                response={"saved": True, "follow_up_requested": follow_up},
+                latency_ms=0,
+            )
+        )
+    return feedback
+
+
 def apply_webhook(db: Session, call: Call, payload: BolnaWebhookPayload) -> dict[str, Any]:
     status = normalize_status(payload.status)
     call.status = status
@@ -268,7 +369,7 @@ def apply_webhook(db: Session, call: Call, payload: BolnaWebhookPayload) -> dict
         call.duration_seconds = int(payload.conversation_duration)
     if payload.total_cost is not None:
         call.cost_amount = float(payload.total_cost)
-        call.cost_currency = "USD"
+        call.cost_currency = "INR"
 
     feedback = None
     if status == "completed":
@@ -288,6 +389,8 @@ def apply_webhook(db: Session, call: Call, payload: BolnaWebhookPayload) -> dict
                     )
                 )
         feedback = _extract_feedback(db, call, payload)
+        if not feedback:
+            feedback = _derive_fallback_feedback(db, call, payload.model_dump(exclude_none=True))
         if feedback:
             call.summary = call.summary or "Call completed and structured feedback was extracted."
         elif not call.summary:

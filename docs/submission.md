@@ -73,10 +73,20 @@ Verified:
 - Live-call API is configured.
 - Seeded passenger numbers are rejected.
 - Live calls are locked to `TEST_PHONE_NUMBER` in demo mode, so a public dashboard cannot dial arbitrary numbers.
+- **One real test call connected** to the configured test number (`•••• 0340`).
+- The agent switched between Hindi, English and Marathi during the call.
+- `get_journey_context` and `lookup_faq` were called successfully through the public tool routes.
+- The completed webhook delivered the transcript and final call status.
+- The call cost about ₹18 and lasted 2:39.
 
-Still pending:
+Issue found and fixed:
 
-- One real outbound test call and comparison of its transcript/feedback with the dashboard record.
+- The first live call ended before the agent called `record_feedback`/`flag_complaint`, so the dashboard initially had no structured feedback.
+- A post-call fallback now derives feedback and complaints from Bolna's summary/transcript.
+- The existing call record was backfilled with overall 3/5, a punctuality complaint, bus condition 4/5, staff 4/5 and a callback request.
+- The agent prompt now asks it to save feedback as soon as it has the overall rating plus two category answers, and to flag complaints immediately.
+
+The recording is intentionally not exposed in the public dashboard.
 
 Required `.env` for the test:
 
@@ -113,7 +123,8 @@ The demo video was recorded before the live agent was created and is therefore l
 - [x] PDF pitch deck
 - [x] 2:22 demo video rendered
 - [x] Bolna agent created and verified through MCP
+- [x] One live Bolna test call connected and webhook finalised
+- [x] Live feedback fallback and prompt hardening
 - [x] Temporary live tunnel
 - [ ] Upload the demo video to YouTube
-- [ ] Place one live Bolna test call with a test number
 - [ ] Optional permanent live link

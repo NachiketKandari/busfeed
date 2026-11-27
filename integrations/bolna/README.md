@@ -9,9 +9,9 @@ This folder prepares the BusFeed voice agent for Bolna. The application already 
 - Bolna MCP: **used to create and verify the BusFeed agent** (`BusFeed — Sahyadri Roadways (Hindi)`).
 - Agent status: **processed**.
 - Public agent tools and webhook URL: **reachable through the current tunnel**.
-- Real outbound test call: **pending an explicit test phone number**.
+- Real outbound test call: **connected**. The transcript, language switching, journey-context tool and FAQ tool were verified. The agent missed the final `record_feedback` call before the passenger hung up; a post-call fallback recovered the structured record and the prompt was hardened.
 
-Do not describe the live path as fully verified until one real test call and its execution record have been checked.
+The live path is now verified end-to-end for call, transcript and webhook. The remaining quality item is making the in-call save tool fire reliably on every call; the fallback prevents empty dashboard records in the meantime.
 
 ## Required environment
 
