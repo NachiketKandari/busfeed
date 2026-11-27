@@ -4,7 +4,8 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_DIR = Path(__file__).resolve().parent.parent
-PROJECT_DIR = API_DIR.parents[1]
+# Local checkout: apps/api -> project root. Container: /app (no second parent).
+PROJECT_DIR = API_DIR.parents[1] if len(API_DIR.parents) > 1 else API_DIR.parent
 DEFAULT_DB_PATH = API_DIR / "data" / "busfeed.db"
 
 
