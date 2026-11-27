@@ -91,6 +91,17 @@ def create_live_call(body: LiveCallRequest, db: Session = Depends(get_db)) -> di
             status_code=400,
             detail="A real test phone number is required. Seeded passenger numbers are never dialled.",
         )
+    if settings.demo_mode:
+        if not settings.test_phone_number:
+            raise HTTPException(
+                status_code=400,
+                detail="Live demo calling is locked until TEST_PHONE_NUMBER is configured.",
+            )
+        if phone != settings.test_phone_number:
+            raise HTTPException(
+                status_code=403,
+                detail="Only the configured TEST_PHONE_NUMBER can be called from this demo.",
+            )
     demo_number = db.scalar(
         select(Passenger).where(Passenger.phone_e164 == phone, Passenger.is_demo_number.is_(True))
     )

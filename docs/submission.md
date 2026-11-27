@@ -51,9 +51,11 @@ The deck covers the problem, solution, target users, illustrative reach, busines
 
 ## 4. Live link (optional)
 
-Not deployed. The app is currently running locally through Docker Compose.
+**Temporary tunnel:** https://albany-roulette-richardson-strain.trycloudflare.com
 
-If deploying:
+This is a Cloudflare quick tunnel to the local Docker app. It is useful for an immediate test, but it is **not a permanent host**: it stops working if the machine, Docker, or the `cloudflared` process stops. Live calling remains locked to `TEST_PHONE_NUMBER`; the mock simulator works for every visitor.
+
+For a permanent deploy:
 
 - Use a host that can run the Dockerfile/web app and persistent storage for the SQLite volume, or point `DATABASE_URL` at Supabase Postgres or `TURSO_DATABASE_URL` at Turso.
 - Set `API_PUBLIC_URL` to the public web origin for Bolna tool/webhook URLs.
@@ -61,9 +63,22 @@ If deploying:
 
 ## 5. Live Bolna status
 
-**Not verified.** No Bolna API key or test number is present.
+**Agent created and verified through the Bolna MCP.** The agent is `BusFeed — Sahyadri Roadways (Hindi)`, status `processed`.
 
-To enable:
+Verified:
+
+- Agent prompt, welcome message and language settings read back from Bolna.
+- Four agent tools attached: journey context, FAQ, feedback capture and complaint escalation.
+- Public agent-tool and webhook URLs reachable through the tunnel.
+- Live-call API is configured.
+- Seeded passenger numbers are rejected.
+- Live calls are locked to `TEST_PHONE_NUMBER` in demo mode, so a public dashboard cannot dial arbitrary numbers.
+
+Still pending:
+
+- One real outbound test call and comparison of its transcript/feedback with the dashboard record.
+
+Required `.env` for the test:
 
 ```env
 CALL_MODE=live
@@ -71,18 +86,11 @@ BOLNA_API_KEY=...
 BOLNA_AGENT_ID=...
 AGENT_TOOL_TOKEN=...
 BOLNA_WEBHOOK_TOKEN=...
-API_PUBLIC_URL=https://your-web-origin.example
+API_PUBLIC_URL=https://<public-web-origin>
 TEST_PHONE_NUMBER=+91...
 ```
 
-Then:
-
-1. Create/verify the agent with `integrations/bolna/agent_prompt.md` and `integrations/bolna/tools.md`.
-2. Set the webhook to `https://<web-origin>/backend/webhooks/bolna`.
-3. Place one explicit test call to `TEST_PHONE_NUMBER`.
-4. Compare the execution transcript with the dashboard record.
-
-Until that is done, the UI correctly shows **Bolna not configured**.
+The demo video was recorded before the live agent was created and is therefore labelled mock mode. The live agent exists now; the video does not claim a live call.
 
 ## 6. Known gaps
 
@@ -104,6 +112,8 @@ Until that is done, the UI correctly shows **Bolna not configured**.
 - [x] Docker Compose smoke test
 - [x] PDF pitch deck
 - [x] 2:22 demo video rendered
+- [x] Bolna agent created and verified through MCP
+- [x] Temporary live tunnel
 - [ ] Upload the demo video to YouTube
-- [ ] Configure a live Bolna test call
-- [ ] Optional live link
+- [ ] Place one live Bolna test call with a test number
+- [ ] Optional permanent live link

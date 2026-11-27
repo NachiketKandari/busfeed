@@ -496,6 +496,16 @@ export function CallSimulator({
                 Connection settings <ChevronRight size={13} />
               </Link>
             </div>
+          ) : !integration.live_call_ready ? (
+            <div className="live-locked">
+              <p>
+                Live calling is configured, but public calls stay locked until a single test number is set in
+                <code>TEST_PHONE_NUMBER</code>.
+              </p>
+              <Link href="/settings#integrations" className="text-link">
+                Connection settings <ChevronRight size={13} />
+              </Link>
+            </div>
           ) : (
             <div className="live-form">
               <label className="field">

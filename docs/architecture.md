@@ -1,6 +1,6 @@
 # BusFeed — architecture
 
-> Working prototype for the Wispr × Scaler Round 2 build. The mock path is fully demoable without keys. The live Bolna path is implemented but unverified until credentials and a test number are available.
+> Working prototype for the Wispr × Scaler Round 2 build. The mock path is fully demoable without keys. The live Bolna agent has been created and verified through the remote MCP; one real test call is pending a test phone number.
 
 ## 1. Product thesis
 
@@ -182,7 +182,7 @@ The webhook handler:
 
 ### Bolna MCP
 
-The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a Bolna API key. It is not connected in the development environment used for this build. When access is available, use it to:
+The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a Bolna API key. It has been configured globally in OpenCode and used to create and verify the BusFeed Hindi agent. Use it to:
 
 1. Create or update the BusFeed agent.
 2. Attach the tool URLs and webhook URL.
@@ -190,7 +190,7 @@ The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a 
 4. Place one consented test call to a real number.
 5. Compare the execution transcript with the dashboard record.
 
-The current UI calls this state **Not configured** rather than pretending live calling works.
+The current UI shows live calling as configured only when the key, agent ID, public URL and webhook token are present. A real call remains locked to `TEST_PHONE_NUMBER` until one explicit test call is verified.
 
 The prepared agent prompt and tool contract live in `integrations/bolna/`.
 
@@ -260,7 +260,8 @@ Tests and CI:
 
 ## 13. Known gaps and next steps
 
-- Live Bolna agent must be configured and verified with a real key and test phone.
+- Live Bolna agent is created and verified through MCP; one real outbound test call and execution comparison are still required.
+- Public live calls are locked to `TEST_PHONE_NUMBER` in demo mode.
 - Turso support requires the optional `requirements-turso.txt` build.
 - No real booking-system integration yet.
 - No admin authentication yet.

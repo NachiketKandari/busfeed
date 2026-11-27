@@ -6,7 +6,7 @@ BusFeed is a voice-first passenger feedback platform for bus operators. When a j
 
 Built for the Wispr × Scaler hackathon, starting with intercity bus travel.
 
-> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. A 2:22 product demo and a PDF pitch deck are included. Live Bolna calling is implemented behind environment flags and remains unverified until a Bolna account and test number are supplied.
+> **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. A 2:22 product demo and a PDF pitch deck are included. The live Bolna agent has been created and verified through the remote MCP; one real test call is pending a test phone number.
 
 ## The loop
 
@@ -130,7 +130,8 @@ busfeed/
 
 ## Known gaps
 
-- The live Bolna agent has not been verified against a real account in this environment.
+- The live Bolna agent is created and verified; the real outbound test call still needs an explicit `TEST_PHONE_NUMBER`.
+- Live calls are locked to that configured test number in demo mode, so a public dashboard cannot dial arbitrary numbers.
 - Turso requires the optional `requirements-turso.txt` build; local SQLite is the tested path.
 - Agent summaries are template-based in mock mode; live Bolna summaries come from the provider payload.
 - The prototype does not integrate with a real booking system.

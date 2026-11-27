@@ -30,12 +30,19 @@ def integration_status() -> dict:
         warnings.append("BOLNA_WEBHOOK_TOKEN is empty. Configure it before accepting live callbacks.")
     if not settings.agent_tool_token and settings.bolna_configured:
         warnings.append("AGENT_TOOL_TOKEN is empty. Agent tools are not authenticated.")
+    if settings.bolna_configured and not settings.test_phone_number:
+        warnings.append("TEST_PHONE_NUMBER is not set. Public live calls stay locked until a test number is configured.")
 
     return {
         "timestamp": iso_utc(utcnow()),
         "demo_mode": settings.demo_mode,
         "call_mode": settings.call_mode,
-        "live_call_ready": bool(settings.bolna_configured and public_url and settings.bolna_webhook_token),
+        "live_call_ready": bool(
+            settings.bolna_configured
+            and public_url
+            and settings.bolna_webhook_token
+            and settings.test_phone_number
+        ),
         "bolna": {
             "configured": settings.bolna_configured,
             "api_key_present": bool(settings.bolna_api_key),

@@ -5,10 +5,13 @@ This folder prepares the BusFeed voice agent for Bolna. The application already 
 ## Status
 
 - Mock simulator: **working and tested**.
-- Bolna live adapter: **implemented, not verified**.
-- Bolna MCP: **not connected in the build environment** because no Bolna API key is available.
+- Bolna live adapter: **implemented**.
+- Bolna MCP: **used to create and verify the BusFeed agent** (`BusFeed — Sahyadri Roadways (Hindi)`).
+- Agent status: **processed**.
+- Public agent tools and webhook URL: **reachable through the current tunnel**.
+- Real outbound test call: **pending an explicit test phone number**.
 
-Do not describe live calling as working until an actual test call and its execution record have been verified.
+Do not describe the live path as fully verified until one real test call and its execution record have been checked.
 
 ## Required environment
 
@@ -67,7 +70,7 @@ Suggested sequence once access exists:
 }
 ```
 
-The API rejects seeded demo numbers, missing consent, incomplete journeys and missing credentials.
+The API rejects seeded demo numbers, missing consent, incomplete journeys, missing credentials and any number other than the configured `TEST_PHONE_NUMBER` in demo mode. This keeps the public tunnel from spending the account balance on arbitrary numbers.
 
 ## What the app sends to Bolna
 

@@ -14,6 +14,15 @@ os.unlink(_path)
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_path).as_posix()}"
 os.environ["DEMO_MODE"] = "true"
 os.environ["SEED_DEMO_DATA"] = "true"
+# Tests must not depend on the developer's private .env integrations.
+os.environ["CALL_MODE"] = "mock"
+os.environ["BOLNA_API_KEY"] = ""
+os.environ["BOLNA_AGENT_ID"] = ""
+os.environ["BOLNA_FROM_NUMBER"] = ""
+os.environ["BOLNA_WEBHOOK_TOKEN"] = ""
+os.environ["AGENT_TOOL_TOKEN"] = ""
+os.environ["API_PUBLIC_URL"] = ""
+os.environ["TEST_PHONE_NUMBER"] = ""
 
 from app.main import app  # noqa: E402
 from app.services.simulator import reset_sessions  # noqa: E402
