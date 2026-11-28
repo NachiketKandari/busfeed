@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BusFront,
   ChevronRight,
@@ -31,37 +31,71 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const LEGACY_TITLES: Record<string, string> = {
+  "/calls": "Calls",
+  "/journeys": "Journeys",
+  "/passengers": "Passengers",
+  "/settings": "Settings",
+  "/simulator": "Simulator",
+};
+
 function titleForPath(pathname: string): string {
   if (pathname === "/") return "Home";
   if (pathname.startsWith("/feedback/")) return "Feedback detail";
   if (pathname.startsWith("/issues/")) return "Issue detail";
   if (pathname.startsWith("/trips/")) return "Trip detail";
+  if (pathname.startsWith("/calls/")) return "Call detail";
   const match = NAV.find((item) => isActive(pathname, item.href));
-  return match?.label ?? "Home";
+  return match?.label ?? LEGACY_TITLES[pathname] ?? "Home";
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        window.requestAnimationFrame(() => menuRef.current?.focus());
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   // The conductor experience is a focused mobile surface, not the ops shell.
   if (pathname.startsWith("/conductor")) {
     return <>{children}</>;
   }
 
+  function closeMenu() {
+    setOpen(false);
+    window.requestAnimationFrame(() => menuRef.current?.focus());
+  }
+
   return (
     <div className={`shell ${open ? "nav-open" : ""}`}>
-      <div className="mobile-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
-      <aside className="sidebar">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <div className="mobile-scrim" onClick={closeMenu} aria-hidden="true" />
+      <aside className="sidebar" id="app-sidebar">
         <div className="sidebar-head">
           <BrandMark />
           <button
+            ref={closeRef}
+            type="button"
             className="icon-button sidebar-close"
-            onClick={() => setOpen(false)}
+            onClick={closeMenu}
             aria-label="Close menu"
           >
             <X size={18} />
@@ -69,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="workspace-label">Pilot workspace</div>
-        <nav className="nav">
+        <nav className="nav" aria-label="Operations">
           <div className="nav-label">Operations</div>
           {NAV.map((item) => {
             const Icon = item.icon;
@@ -79,6 +113,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={`nav-link ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setOpen(false)}
               >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                 <span>{item.label}</span>
@@ -103,13 +139,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="main">
+      <div className="main" inert={open}>
         <header className="topbar">
           <div className="topbar-left">
             <button
+              ref={menuRef}
+              type="button"
               className="icon-button mobile-menu"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
+              aria-expanded={open}
+              aria-controls="app-sidebar"
             >
               <Menu size={19} />
             </button>
@@ -130,7 +170,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="content">{children}</main>
+        <main className="content" id="main-content">
+          {children}
+        </main>
 
         <footer className="app-footer">
           <span>

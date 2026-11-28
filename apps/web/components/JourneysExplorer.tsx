@@ -74,6 +74,7 @@ export function JourneysExplorer({ journeys }: { journeys: JourneyItem[] }) {
               key={option.value}
               type="button"
               className={filter === option.value ? "active" : ""}
+              aria-pressed={filter === option.value}
               onClick={() => setFilter(option.value)}
             >
               {option.label}

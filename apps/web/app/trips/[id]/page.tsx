@@ -277,9 +277,6 @@ export default async function TripDetailPage({
                 <PhoneCall size={13} /> Call coverage
               </div>
               <h2 className={styles.panelTitle}>Every attempt, every retry.</h2>
-              <p className={styles.panelSubtitle}>
-                One attempt per row. A no-answer gets one retry after ten minutes.
-              </p>
             </div>
           </div>
 

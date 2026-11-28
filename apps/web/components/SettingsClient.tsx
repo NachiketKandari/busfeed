@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Activity,
@@ -43,6 +44,7 @@ export function SettingsClient({
   questions: Question[];
   integration: IntegrationStatus;
 }) {
+  const router = useRouter();
   const [campaign, setCampaign] = useState(initialCampaign);
   const [questions, setQuestions] = useState(initialQuestions);
   const [campaignSaving, setCampaignSaving] = useState(false);
@@ -144,7 +146,8 @@ export function SettingsClient({
     setResetError(null);
     try {
       await clientFetch("/demo/reset", { method: "POST" });
-      window.location.reload();
+      router.refresh();
+      setResetLoading(false);
     } catch (caught) {
       setResetError(caught instanceof Error ? caught.message : "Could not reset the demo.");
       setResetLoading(false);

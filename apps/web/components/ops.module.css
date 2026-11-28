@@ -154,6 +154,35 @@
   color: #fffaf0;
 }
 
+/* Keep dark-surface controls legible through hover and press. */
+.urgentActions :global(.button-ghost:hover:not(:disabled)) {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fffaf0;
+}
+
+.urgentActions :global(.button-ghost:active:not(:disabled)) {
+  border-color: rgba(255, 255, 255, 0.52);
+  background: rgba(255, 255, 255, 0.22);
+  color: #fffaf0;
+}
+
+.urgentActions :global(.button-primary) {
+  background: #fffaf0;
+  color: var(--forest);
+  box-shadow: 0 5px 16px rgba(4, 16, 11, 0.24);
+}
+
+.urgentActions :global(.button-primary:hover:not(:disabled)) {
+  background: #fffdf8;
+  color: var(--forest-2);
+}
+
+.urgentActions :global(.button-primary:active:not(:disabled)) {
+  background: var(--orange-pale);
+  color: var(--forest);
+}
+
 .homeGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.85fr);
@@ -266,10 +295,17 @@
   color: var(--forest-2);
   font-size: 10px;
   font-weight: 700;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
-.queueLink:hover {
-  color: var(--orange-deep);
+.queueLink:active {
+  color: var(--forest);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .queueLink:hover {
+    color: var(--orange-deep);
+  }
 }
 
 .tripList {
@@ -286,13 +322,22 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
-.tripCard:hover {
-  border-color: #cfbea8;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow);
+.tripCard:active {
+  transform: scale(0.994);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tripCard:not(.tripCardActive):hover {
+    border-color: #cfbea8;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
 }
 
 .tripCardActive {
@@ -425,11 +470,23 @@
   min-width: 1000px;
   padding: 11px 18px;
   border-top: 1px solid var(--line);
-  transition: background 150ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
-.feedbackRow:hover {
-  background: var(--surface-2);
+.feedbackRow:active {
+  background: var(--surface-3);
+}
+
+.feedbackRow:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .feedbackRow:hover {
+    background: var(--surface-2);
+  }
 }
 
 .feedbackHead {
@@ -566,11 +623,20 @@
   font-size: 9px;
   font-weight: 650;
   white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
 
-.filterChip:hover {
-  border-color: var(--line-strong);
-  color: var(--ink-soft);
+.filterChip:active {
+  background: var(--surface-3);
+}
+
+.filterChip[data-pending="true"],
+.filterReset[data-pending="true"] {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .filterChipActive {
@@ -579,15 +645,36 @@
   color: var(--orange-deep);
 }
 
+.filterChipActive:active {
+  background: var(--orange-soft);
+}
+
 .filterReset {
   margin-left: auto;
   color: var(--muted);
   font-size: 9px;
   font-weight: 650;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
-.filterReset:hover {
-  color: var(--orange-deep);
+.filterReset:active {
+  color: var(--forest);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filterChip:not(.filterChipActive):hover {
+    border-color: var(--line-strong);
+    color: var(--ink-soft);
+  }
+
+  .filterChipActive:hover {
+    border-color: #e1c39e;
+    color: var(--orange-deep);
+  }
+
+  .filterReset:hover {
+    color: var(--orange-deep);
+  }
 }
 
 .listCard {
@@ -606,11 +693,23 @@
   min-width: 980px;
   padding: 12px 18px;
   border-top: 1px solid var(--line);
-  transition: background 150ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
-.issueRow:hover {
-  background: var(--surface-2);
+.issueRow:active {
+  background: var(--surface-3);
+}
+
+.issueRow:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .issueRow:hover {
+    background: var(--surface-2);
+  }
 }
 
 .issueHead {
@@ -669,11 +768,17 @@
   min-width: 980px;
   padding: 12px 18px;
   border-top: 1px solid var(--line);
-  transition: background 150ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
-.tripRow:hover {
-  background: var(--surface-2);
+.tripRow:active {
+  background: var(--surface-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tripRow:hover {
+    background: var(--surface-2);
+  }
 }
 
 .tripHead {
@@ -705,6 +810,31 @@
   border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  transition:
+    border-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.tripHero:active {
+  transform: scale(0.995);
+}
+
+.tripHero:focus-visible {
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tripHero:not(.tripHeroActive):hover {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-deep);
+  }
+
+  .tripHeroActive:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+  }
 }
 
 .tripHeroActive {
@@ -886,6 +1016,7 @@
 .detailGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  align-items: start;
   gap: 18px;
   margin-bottom: 18px;
 }
@@ -1366,6 +1497,13 @@
 .textarea:focus {
   border-color: #c6ae91;
   outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
 }
 
 .ownerRow {
@@ -1447,6 +1585,7 @@
 .sectionGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 14px;
 }
 
@@ -1557,5 +1696,107 @@
 
   .tripCards {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Data-first mobile rows: no horizontal table scrolling. */
+@media (max-width: 820px) {
+  .listScroll {
+    overflow-x: visible;
+  }
+
+  .feedbackCompact .feedbackHead,
+  .issuesCompact .issueHead {
+    display: none;
+  }
+
+  .feedbackCompact .feedbackRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "person rating"
+      "stop issue"
+      "note note";
+    min-width: 0;
+    gap: 6px 12px;
+    padding: 12px 14px;
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(1) {
+    grid-area: person;
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(2) {
+    grid-area: stop;
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(3) {
+    grid-area: rating;
+    justify-self: end;
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(4) {
+    grid-area: note;
+    max-width: 100%;
+    padding-top: 5px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(5) {
+    grid-area: issue;
+    justify-self: end;
+  }
+
+  .feedbackCompact .feedbackRow > :nth-child(6),
+  .feedbackCompact .feedbackRow > :nth-child(7) {
+    display: none;
+  }
+
+  .issuesCompact .issueRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main status"
+      "owner severity";
+    min-width: 0;
+    gap: 7px 12px;
+    padding: 12px 14px;
+  }
+
+  .issuesCompact .issueRow > :nth-child(1) {
+    grid-area: main;
+  }
+
+  .issuesCompact .issueRow > :nth-child(2) {
+    display: none;
+  }
+
+  .issuesCompact .issueRow > :nth-child(3) {
+    grid-area: severity;
+    justify-self: end;
+  }
+
+  .issuesCompact .issueRow > :nth-child(4) {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .issuesCompact .issueRow > :nth-child(5) {
+    grid-area: owner;
+    justify-self: start;
+  }
+
+  .issuesCompact .issueRow > :nth-child(6),
+  .issuesCompact .issueRow > :nth-child(7) {
+    display: none;
+  }
+
+  .issuesCompact .issueMain strong {
+    white-space: normal;
+  }
+
+  .issuesCompact .issueMain small {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }

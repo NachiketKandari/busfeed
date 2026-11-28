@@ -263,7 +263,7 @@ export default async function IssueDetailPage({
               </div>
               <IssueStatusBadge status={issue.status} />
             </div>
-            <IssueResolution issue={issue} />
+            <IssueResolution key={issue.id} issue={issue} />
           </section>
 
           <section className={`card ${styles.panel}`}>

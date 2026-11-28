@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bus,
@@ -17,6 +17,7 @@ import {
 
 import { BrandMark } from "@/components/BrandMark";
 import { clientFetch } from "@/lib/api";
+import { scrollToTop } from "@/lib/motion";
 import type {
   AlertType,
   ArrivalResult,
@@ -111,6 +112,52 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
   const [error, setError] = useState<string | null>(null);
   const [arrival, setArrival] = useState<ArrivalResult | null>(null);
   const [panel, setPanel] = useState<"exception" | "alert" | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const sheetRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const busyRef = useRef(busy);
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+
+  useEffect(() => {
+    if (!panel) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (!busyRef.current) {
+          setPanel(null);
+          window.requestAnimationFrame(() => lastTriggerRef.current?.focus());
+        }
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = sheetRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [panel]);
 
   const [exceptionStopId, setExceptionStopId] = useState("");
   const [exceptionType, setExceptionType] = useState<ExceptionType>(
@@ -134,7 +181,21 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
   async function refreshTrip() {
     const next = await clientFetch<ConductorTripView>(`/conductor/trips/${trip.id}`);
     setTrip(next);
-    setArrival(null);
+  }
+
+  async function handleRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await refreshTrip();
+      setNotice("Trip refreshed.");
+    } catch (err) {
+      fail(err);
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   async function markArrived(stopId: string) {
@@ -151,7 +212,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
       setTrip(result.trip);
       setArrival(result);
       setNotice(result.message);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTop();
     } catch (err) {
       fail(err);
     } finally {
@@ -177,9 +238,14 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
     }
   }
 
+  function restoreFocus() {
+    window.requestAnimationFrame(() => lastTriggerRef.current?.focus());
+  }
+
   function closePanel() {
     if (busy === "exception" || busy === "alert") return;
     setPanel(null);
+    restoreFocus();
   }
 
   async function submitException(event: FormEvent<HTMLFormElement>) {
@@ -203,6 +269,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
         },
       );
       setPanel(null);
+      restoreFocus();
       setNotice(
         result.alert
           ? `${exceptionLabel(exceptionType)} recorded. An urgent safety alert was raised.`
@@ -240,6 +307,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
         },
       );
       setPanel(null);
+      restoreFocus();
       setNotice(`${alertTypeLabel(created.type)} alert raised.`);
       await refreshTrip();
     } catch (err) {
@@ -272,17 +340,20 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
 
   return (
     <main className={styles.page}>
-      <div className={styles.shell}>
+      <div className={styles.shell} inert={panel ? true : undefined}>
         <header className={styles.topbar}>
           <BrandMark compact />
           <div className={styles.topbarRight}>
             <span className={styles.role}>Conductor</span>
             <button
+              type="button"
               className={styles.iconButton}
-              onClick={() => void refreshTrip().catch(fail)}
+              onClick={() => void handleRefresh()}
+              disabled={refreshing}
               aria-label="Refresh trip"
+              aria-busy={refreshing}
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={16} className={refreshing ? "spin" : undefined} />
             </button>
             <Link href="/" className={styles.opsLink}>
               Ops view
@@ -360,9 +431,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
               {trip.manifest.allowlisted_live_testers === 1 ? "" : "s"} on the trip
             </p>
             <button
+              type="button"
               className={styles.arriveButton}
               onClick={() => void markArrived(nextStop.id)}
               disabled={Boolean(busy)}
+              aria-busy={busy === `arrive:${nextStop.id}`}
             >
               <MapPin size={20} />
               {busy === `arrive:${nextStop.id}`
@@ -456,14 +529,12 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
           </ol>
         </section>
 
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <h2>Attention</h2>
-            <span>{openAlerts} open</span>
-          </div>
-          {trip.alerts.length === 0 ? (
-            <p className={styles.empty}>No open alerts.</p>
-          ) : (
+        {trip.alerts.length > 0 && (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2>Attention</h2>
+              <span>{openAlerts} open</span>
+            </div>
             <div className={styles.alertList}>
               {trip.alerts.map((alert) => (
                 <article
@@ -499,9 +570,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   <div className={styles.alertActions}>
                     {alert.status === "open" ? (
                       <button
+                        type="button"
                         className={styles.ackButton}
                         onClick={() => void acknowledge(alert.id)}
                         disabled={Boolean(busy)}
+                        aria-busy={busy === `ack:${alert.id}`}
                       >
                         {busy === `ack:${alert.id}` ? "Acknowledging…" : "Acknowledge"}
                       </button>
@@ -515,17 +588,15 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                 </article>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <h2>Exceptions</h2>
-            <span>{trip.exceptions.length}</span>
-          </div>
-          {trip.exceptions.length === 0 ? (
-            <p className={styles.empty}>No exceptions recorded.</p>
-          ) : (
+        {trip.exceptions.length > 0 && (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2>Exceptions</h2>
+              <span>{trip.exceptions.length}</span>
+            </div>
             <ul className={styles.exceptionList}>
               {trip.exceptions.map((event) => (
                 <li key={event.id}>
@@ -539,20 +610,34 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        )}
+
+        {trip.alerts.length === 0 && trip.exceptions.length === 0 && (
+          <p className={styles.clearState}>
+            <CheckCircle2 size={14} /> No alerts or exceptions on this trip.
+          </p>
+        )}
 
         <div className={styles.bottomBar}>
           <button
+            type="button"
             className={styles.secondaryButton}
-            onClick={() => openPanel("exception")}
+            onClick={(event) => {
+              lastTriggerRef.current = event.currentTarget;
+              openPanel("exception");
+            }}
             disabled={Boolean(busy)}
           >
             <AlertTriangle size={18} /> Add exception
           </button>
           <button
+            type="button"
             className={styles.secondaryButton}
-            onClick={() => openPanel("alert")}
+            onClick={(event) => {
+              lastTriggerRef.current = event.currentTarget;
+              openPanel("alert");
+            }}
             disabled={Boolean(busy)}
           >
             <ShieldAlert size={18} /> Add alert
@@ -564,6 +649,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
         <>
           <div className={styles.scrim} onClick={closePanel} aria-hidden="true" />
           <section
+            ref={sheetRef}
             className={styles.sheet}
             role="dialog"
             aria-modal="true"
@@ -579,8 +665,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                 </h2>
               </div>
               <button
+                ref={closeRef}
+                type="button"
                 className={styles.closeButton}
                 onClick={closePanel}
+                disabled={busy === "exception" || busy === "alert"}
                 aria-label="Close"
               >
                 <X size={18} />
@@ -648,6 +737,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   type="submit"
                   className={styles.submitButton}
                   disabled={busy === "exception"}
+                  aria-busy={busy === "exception"}
                 >
                   {busy === "exception" ? "Saving…" : "Save exception"}
                 </button>
@@ -726,6 +816,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   type="submit"
                   className={styles.submitButton}
                   disabled={busy === "alert"}
+                  aria-busy={busy === "alert"}
                 >
                   {busy === "alert" ? "Raising…" : "Raise alert"}
                 </button>

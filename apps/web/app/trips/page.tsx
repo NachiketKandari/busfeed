@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/EmptyState";
+import { FilterLink } from "@/components/FilterLink";
 import { TripStatusBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
@@ -51,7 +52,7 @@ export default async function TripsPage({
             The road, <span className="serif-italic">end to end.</span>
           </>
         }
-        subtitle="Conductor, bus, manifest, call coverage and every issue raised after a stop. Open a trip to see the full evidence chain."
+        subtitle="Conductor, manifest, call coverage and issues by trip."
         meta={
           <>
             <span>
@@ -74,27 +75,29 @@ export default async function TripsPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Status</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href="/trips"
               className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
+              active={!status}
             >
               All
-            </Link>
+            </FilterLink>
             {STATUSES.map((value) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={`/trips?status=${value}`}
                 className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
+                active={status === value}
               >
                 {TRIP_STATUS_LABELS[value]}
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
         {status && (
-          <Link href="/trips" className={styles.filterReset}>
+          <FilterLink href="/trips" className={styles.filterReset}>
             Reset filter
-          </Link>
+          </FilterLink>
         )}
       </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2, RotateCcw, UserRound } from "lucide-react";
 
 import { IssueStatusBadge } from "@/components/OpsBadges";
@@ -22,20 +22,10 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
     issue.status === "resolved" ? (issue.resolution_note ?? "") : "",
   );
   const [status, setStatus] = useState<IssueStatus>(issue.status);
+  const [resolvedAt, setResolvedAt] = useState(issue.resolved_at);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setOwner(issue.owner_name ?? "");
-    setNote(issue.status === "resolved" ? (issue.resolution_note ?? "") : "");
-    setStatus(issue.status);
-  }, [
-    issue.id,
-    issue.owner_name,
-    issue.status,
-    issue.resolution_note,
-  ]);
 
   async function patch(nextStatus: IssueStatus, withNote: boolean) {
     setBusy(true);
@@ -52,6 +42,7 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
       setMessage(result.message);
       setStatus(result.issue.status);
       setOwner(result.issue.owner_name ?? "");
+      setResolvedAt(result.issue.resolved_at);
       if (result.issue.status === "resolved") {
         setNote(result.issue.resolution_note ?? "");
       }
@@ -78,10 +69,10 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
           <strong>
             <CheckCircle2 size={13} /> Closed with an action note
           </strong>
-          <p>{issue.resolution_note || "No resolution note recorded."}</p>
+          <p>{note || "No resolution note recorded."}</p>
           <span>
-            {issue.owner_name ? `Owner: ${issue.owner_name}` : "No owner"}
-            {issue.resolved_at ? ` · ${formatDateTime(issue.resolved_at)}` : ""}
+            {owner ? `Owner: ${owner}` : "No owner"}
+            {resolvedAt ? ` · ${formatDateTime(resolvedAt)}` : ""}
           </span>
         </div>
         <div className={styles.formActions}>
@@ -95,8 +86,16 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
             {busy ? "Reopening…" : "Reopen issue"}
           </button>
         </div>
-        {message && <div className={styles.inlineMessage}>{message}</div>}
-        {error && <div className={styles.inlineError}>{error}</div>}
+        {message && (
+          <div className={styles.inlineMessage} role="status" aria-live="polite">
+            {message}
+          </div>
+        )}
+        {error && (
+          <div className={styles.inlineError} role="alert">
+            {error}
+          </div>
+        )}
       </div>
     );
   }
@@ -161,8 +160,16 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
         </button>
       </div>
 
-      {message && <div className={styles.inlineMessage}>{message}</div>}
-      {error && <div className={styles.inlineError}>{error}</div>}
+      {message && (
+        <div className={styles.inlineMessage} role="status" aria-live="polite">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className={styles.inlineError} role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

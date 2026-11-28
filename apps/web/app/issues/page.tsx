@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/EmptyState";
+import { FilterLink } from "@/components/FilterLink";
 import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
@@ -94,7 +95,7 @@ export default async function IssuesPage({
             Close the loop, <span className="serif-italic">not the ticket.</span>
           </>
         }
-        subtitle="Every issue needs an owner and an action note before it can be resolved. Assign it, do the work, write down what changed."
+        subtitle="Owner and action note required to close. Newest and most severe first."
         meta={
           <>
             <span>
@@ -122,20 +123,22 @@ export default async function IssuesPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Status</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { status: undefined })}
               className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
+              active={!status}
             >
               All
-            </Link>
+            </FilterLink>
             {STATUSES.map((value) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={hrefWith(current, { status: value })}
                 className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
+                active={status === value}
               >
                 {ISSUE_STATUS_LABELS[value]}
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
@@ -143,20 +146,22 @@ export default async function IssuesPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Severity</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { severity: undefined })}
               className={`${styles.filterChip} ${!severity ? styles.filterChipActive : ""}`}
+              active={!severity}
             >
               All
-            </Link>
+            </FilterLink>
             {SEVERITIES.map((value) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={hrefWith(current, { severity: value })}
                 className={`${styles.filterChip} ${severity === value ? styles.filterChipActive : ""}`}
+                active={severity === value}
               >
                 {ISSUE_SEVERITY_LABELS[value]}
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
@@ -164,28 +169,30 @@ export default async function IssuesPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Category</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { category: undefined })}
               className={`${styles.filterChip} ${!category ? styles.filterChipActive : ""}`}
+              active={!category}
             >
               All
-            </Link>
+            </FilterLink>
             {CATEGORIES.map((value) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={hrefWith(current, { category: value })}
                 className={`${styles.filterChip} ${category === value ? styles.filterChipActive : ""}`}
+                active={category === value}
               >
                 {ISSUE_CATEGORY_LABELS[value]}
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
 
         {(status || severity || category) && (
-          <Link href="/issues" className={styles.filterReset}>
+          <FilterLink href="/issues" className={styles.filterReset}>
             Reset filters
-          </Link>
+          </FilterLink>
         )}
       </div>
 

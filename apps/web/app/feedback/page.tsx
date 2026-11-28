@@ -3,6 +3,7 @@ import { ArrowRight, MessageSquareText, Star } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
 import { EmptyState } from "@/components/EmptyState";
+import { FilterLink } from "@/components/FilterLink";
 import {
   IssueStatusBadge,
   LanguageBadge,
@@ -83,7 +84,7 @@ export default async function FeedbackPage({
             What riders <span className="serif-italic">actually said.</span>
           </>
         }
-        subtitle="Every completed call, the rider’s own words, the stop it belongs to and the issue it created. No rating grid, no transcript guesswork."
+        subtitle="Completed calls with rider words, stop, rating and issue."
         meta={
           <>
             <span>
@@ -106,20 +107,22 @@ export default async function FeedbackPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Rating</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { rating: undefined })}
               className={`${styles.filterChip} ${!rating ? styles.filterChipActive : ""}`}
+              active={!rating}
             >
               All
-            </Link>
+            </FilterLink>
             {["5", "4", "3", "2", "1"].map((value) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={hrefWith(current, { rating: value })}
                 className={`${styles.filterChip} ${rating === value ? styles.filterChipActive : ""}`}
+                active={rating === value}
               >
                 {value} ★
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
@@ -127,24 +130,26 @@ export default async function FeedbackPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Language</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { language: undefined })}
               className={`${styles.filterChip} ${!language ? styles.filterChipActive : ""}`}
+              active={!language}
             >
               All
-            </Link>
+            </FilterLink>
             {[
               ["en", "English"],
               ["hi", "Hinglish"],
               ["mr", "Marathi"],
             ].map(([value, label]) => (
-              <Link
+              <FilterLink
                 key={value}
                 href={hrefWith(current, { language: value })}
                 className={`${styles.filterChip} ${language === value ? styles.filterChipActive : ""}`}
+                active={language === value}
               >
                 {label}
-              </Link>
+              </FilterLink>
             ))}
           </div>
         </div>
@@ -152,31 +157,34 @@ export default async function FeedbackPage({
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Issue</span>
           <div className={styles.filterChips}>
-            <Link
+            <FilterLink
               href={hrefWith(current, { issue: undefined })}
               className={`${styles.filterChip} ${!issue ? styles.filterChipActive : ""}`}
+              active={!issue}
             >
               All
-            </Link>
-            <Link
+            </FilterLink>
+            <FilterLink
               href={hrefWith(current, { issue: "true" })}
               className={`${styles.filterChip} ${issue === "true" ? styles.filterChipActive : ""}`}
+              active={issue === "true"}
             >
               With issue
-            </Link>
-            <Link
+            </FilterLink>
+            <FilterLink
               href={hrefWith(current, { issue: "false" })}
               className={`${styles.filterChip} ${issue === "false" ? styles.filterChipActive : ""}`}
+              active={issue === "false"}
             >
               No issue
-            </Link>
+            </FilterLink>
           </div>
         </div>
 
         {(rating || language || issue) && (
-          <Link href="/feedback" className={styles.filterReset}>
+          <FilterLink href="/feedback" className={styles.filterReset}>
             Reset filters
-          </Link>
+          </FilterLink>
         )}
       </div>
 

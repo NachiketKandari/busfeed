@@ -57,6 +57,7 @@ export function PassengersTable({ passengers }: { passengers: PassengerListItem[
               key={option.value}
               type="button"
               className={consent === option.value ? "active" : ""}
+              aria-pressed={consent === option.value}
               onClick={() => setConsent(option.value)}
             >
               {option.label}

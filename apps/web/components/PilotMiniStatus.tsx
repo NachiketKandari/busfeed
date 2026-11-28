@@ -30,25 +30,36 @@ export function PilotMiniStatus() {
       }
     }
 
+    function refresh() {
+      void load();
+    }
+
+    window.addEventListener("busfeed:pilot-changed", refresh);
     void load();
     const timer = window.setInterval(load, 30_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("busfeed:pilot-changed", refresh);
     };
   }, []);
 
-  const paused = pilot?.calls_paused ?? true;
+  const paused = pilot?.calls_paused ?? false;
   const workerReady = health?.worker.ready ?? false;
+  const status = unavailable
+    ? "OFFLINE"
+    : pilot === null
+      ? "CHECKING"
+      : paused
+        ? "PAUSED"
+        : "LIVE";
 
   return (
     <div className="sidebar-node">
       <div className="sidebar-node-head">
-        <span className={`live-dot ${paused ? "amber" : ""}`} />
+        <span className={`live-dot ${unavailable || pilot === null ? "muted" : paused ? "amber" : ""}`} />
         <span>Pilot status</span>
-        <span className="node-status">
-          {unavailable ? "OFFLINE" : paused ? "PAUSED" : "LIVE"}
-        </span>
+        <span className="node-status">{status}</span>
       </div>
       <p>
         {unavailable

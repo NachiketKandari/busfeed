@@ -1,7 +1,7 @@
 .page {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 16px 14px 28px;
+  padding: 16px 14px calc(112px + env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at 90% -6%, rgba(217, 119, 44, 0.18), transparent 22rem),
     radial-gradient(circle at 0% 30%, rgba(13, 53, 41, 0.06), transparent 24rem),
@@ -48,6 +48,15 @@
   color: var(--forest-2);
   font-size: 12px;
   font-weight: 800;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.opsLink:active {
+  transform: scale(0.97);
+  background: var(--surface-3);
 }
 
 .iconButton {
@@ -61,6 +70,27 @@
   border-radius: 50%;
   background: var(--surface);
   color: var(--forest-2);
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.94);
+  background: var(--surface-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opsLink:hover {
+    border-color: var(--forest-2);
+    background: var(--surface-2);
+  }
+
+  .iconButton:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
 }
 
 .tripCard {
@@ -94,7 +124,11 @@
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--orange);
+  color: var(--orange-deep);
+}
+
+.tripCard .eyebrow {
+  color: #f0c08f;
 }
 
 .tripStatus {
@@ -232,16 +266,29 @@
   min-height: 58px;
   border: 0;
   border-radius: 16px;
-  background: linear-gradient(180deg, #e48438, var(--orange-deep));
+  background: linear-gradient(180deg, #bd5f1a, #93400f);
   color: #fffdf8;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
   box-shadow: 0 12px 24px rgba(183, 93, 29, 0.25);
+  transition:
+    box-shadow var(--motion-base) var(--ease-standard),
+    filter var(--motion-fast) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .arriveButton:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
+  filter: brightness(0.96);
+  box-shadow: 0 6px 14px rgba(183, 93, 29, 0.22);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arriveButton:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 15px 28px rgba(183, 93, 29, 0.28);
+  }
 }
 
 .arrivalCard {
@@ -384,7 +431,7 @@
 
 .statusPending {
   background: var(--surface-3);
-  color: var(--muted);
+  color: #5f6a62;
 }
 
 .statusArrived {
@@ -503,6 +550,22 @@
   color: var(--forest-2);
   font-size: 11px;
   font-weight: 800;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.ackButton:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--surface-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ackButton:hover:not(:disabled) {
+    border-color: var(--forest-2);
+    background: var(--surface-2);
+  }
 }
 
 .acked {
@@ -516,6 +579,20 @@
   padding: 8px 0 2px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.clearState {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.clearState svg {
+  color: var(--green);
 }
 
 .exceptionList {
@@ -558,14 +635,22 @@
 }
 
 .bottomBar {
+  position: fixed;
+  z-index: 12;
+  bottom: 0;
+  left: 50%;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 9px;
+  width: min(calc(100% - 28px), 560px);
+  padding: 9px 9px calc(9px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: rgba(244, 240, 231, 0.92);
-  box-shadow: 0 12px 28px rgba(23, 37, 30, 0.12);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: rgba(244, 240, 231, 0.94);
+  box-shadow: 0 -8px 28px rgba(23, 37, 30, 0.12);
+  backdrop-filter: blur(8px);
 }
 
 .secondaryButton {
@@ -581,6 +666,22 @@
   color: var(--forest-2);
   font-size: 12px;
   font-weight: 800;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.secondaryButton:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--surface-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .secondaryButton:hover:not(:disabled) {
+    border-color: var(--forest-2);
+    background: var(--surface-2);
+  }
 }
 
 .scrim {
@@ -589,6 +690,7 @@
   inset: 0;
   background: rgba(9, 28, 21, 0.38);
   backdrop-filter: blur(2px);
+  animation: scrim-in var(--motion-base) var(--ease-standard) both;
 }
 
 .sheet {
@@ -600,10 +702,30 @@
   max-height: 88vh;
   padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translateX(-50%);
   border-radius: 22px 22px 0 0;
   background: var(--surface);
   box-shadow: var(--shadow-deep);
+  animation: sheet-in var(--motion-slow) var(--ease-out) both;
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .sheetHead {
@@ -633,6 +755,22 @@
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--ink-soft);
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.closeButton:active:not(:disabled) {
+  transform: scale(0.94);
+  background: var(--surface-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .closeButton:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-3);
+  }
 }
 
 .form {
@@ -671,6 +809,17 @@
   background: var(--surface-2);
   color: var(--ink);
   font-size: 14px;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.select:focus,
+.textarea:focus {
+  border-color: var(--orange);
+  outline: 0;
+  box-shadow: var(--focus-ring);
 }
 
 .textarea {
@@ -722,6 +871,10 @@
   box-shadow: inset 0 0 0 1px var(--orange);
 }
 
+.optionActive span {
+  color: var(--ink-soft);
+}
+
 .optionCard:focus-within {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
@@ -755,6 +908,20 @@
   color: #f9f5ec;
   font-size: 15px;
   font-weight: 800;
+  transition:
+    background-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.submitButton:active:not(:disabled) {
+  transform: scale(0.99);
+  background: var(--forest-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .submitButton:hover:not(:disabled) {
+    background: var(--forest-2);
+  }
 }
 
 .unavailable {
@@ -794,9 +961,14 @@
   gap: 6px;
   min-height: 42px;
   padding: 0 13px;
+  border: 0;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
 }
 
 .primaryLink {
@@ -810,6 +982,15 @@
   color: var(--forest-2);
 }
 
+.primaryLink:active:not(:disabled),
+.secondaryLink:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.primaryLink:disabled {
+  opacity: 0.6;
+}
+
 @media (min-width: 520px) {
   .optionGrid {
     grid-template-columns: 1fr 1fr;
@@ -818,7 +999,7 @@
 
 @media (min-width: 640px) {
   .page {
-    padding: 28px 18px 36px;
+    padding: 28px 18px 112px;
   }
 
   .sheet {
@@ -826,5 +1007,18 @@
     bottom: auto;
     transform: translate(-50%, -50%);
     border-radius: 22px;
+    animation-name: sheet-in-centered;
+  }
+
+  @keyframes sheet-in-centered {
+    from {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% + 12px));
+    }
+
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
   }
 }

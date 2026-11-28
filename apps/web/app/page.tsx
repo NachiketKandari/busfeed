@@ -60,7 +60,7 @@ export default async function OpsHomePage() {
             What needs attention <span className="serif-italic">today.</span>
           </>
         }
-        subtitle="The pilot trip, rider feedback and every unresolved issue in one place. Close the loop with an owner and an action note."
+        subtitle="Pilot trip, unresolved issues and recent feedback in one view."
         meta={
           <>
             <span>
@@ -143,31 +143,27 @@ export default async function OpsHomePage() {
         <StatCard
           label="Open issues"
           value={data.stats.open_issues}
-          hint="Every closure needs an owner and an action note."
+          hint="Open or in review"
           icon={<CircleAlert size={16} />}
           tone={data.stats.open_issues > 0 ? "accent" : "default"}
         />
         <StatCard
           label="Urgent alerts"
           value={data.stats.open_urgent_alerts}
-          hint="Stop mismatch and safety flags waiting for ops."
+          hint="Stop mismatch + safety"
           icon={<Siren size={16} />}
           tone={data.stats.open_urgent_alerts > 0 ? "dark" : "default"}
         />
         <StatCard
           label="Feedback today"
           value={data.stats.feedback_today}
-          hint={
-            avg === null
-              ? "No ratings captured on today’s trips yet."
-              : `Average rating ${avg.toFixed(1)} / 5 across today’s calls.`
-          }
+          hint={avg === null ? "No ratings yet" : `${avg.toFixed(1)} / 5 average`}
           icon={<MessageSquareText size={16} />}
         />
         <StatCard
           label="Calls completed"
           value={data.stats.calls_completed_today}
-          hint={`${data.stats.trips_today} trip${data.stats.trips_today === 1 ? "" : "s"} on today’s service board.`}
+          hint={`${data.stats.trips_today} trip${data.stats.trips_today === 1 ? "" : "s"} today`}
           icon={<PhoneCall size={16} />}
         />
       </div>
@@ -180,9 +176,7 @@ export default async function OpsHomePage() {
                 <CircleAlert size={13} /> Attention queue
               </div>
               <h2 className={styles.panelTitle}>Issues that still need an owner.</h2>
-              <p className={styles.panelSubtitle}>
-                Sorted by severity. Resolve from the issue page; the action note is mandatory.
-              </p>
+              <p className={styles.panelSubtitle}>Severity first.</p>
             </div>
             <Link href="/issues" className="text-link">
               All issues <ArrowRight size={13} />
@@ -230,9 +224,7 @@ export default async function OpsHomePage() {
                 <BusFront size={13} /> Today’s trips
               </div>
               <h2 className={styles.panelTitle}>The road, right now.</h2>
-              <p className={styles.panelSubtitle}>
-                Conductor, bus, call coverage and open flags per service.
-              </p>
+              <p className={styles.panelSubtitle}>Call coverage and flags by service.</p>
             </div>
             <Link href="/trips" className="text-link">
               Trip board <ArrowRight size={13} />
@@ -308,9 +300,7 @@ export default async function OpsHomePage() {
               <MessageSquareText size={13} /> Recent rider feedback
             </div>
             <h2>What riders actually said.</h2>
-            <p>
-              Every completed call with its own words, rating, stop and issue status.
-            </p>
+            <p>Latest completed calls.</p>
           </div>
           <Link href="/feedback" className="button button-small button-ghost">
             Full feedback list <ArrowUpRight size={13} />

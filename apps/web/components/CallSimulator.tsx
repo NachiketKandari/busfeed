@@ -25,6 +25,7 @@ import {
 import { Badge } from "@/components/Badge";
 import { clientFetch } from "@/lib/api";
 import { formatClock, formatShortDate } from "@/lib/format";
+import { scrollToTop } from "@/lib/motion";
 import type {
   IntegrationStatus,
   JourneyItem,
@@ -107,7 +108,7 @@ export function CallSimulator({
   }, [totalMessages, quickReplies.length]);
 
   useEffect(() => {
-    if (callId) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (callId) scrollToTop();
   }, [callId]);
 
   useEffect(() => {
@@ -184,7 +185,8 @@ export function CallSimulator({
     setSending(true);
     setError(null);
     setInput("");
-    setMessages((current) => [...current, { speaker: "passenger", text, language }]);
+    const optimistic = { speaker: "passenger" as const, text, language };
+    setMessages((current) => [...current, optimistic]);
     try {
       const response = await clientFetch<SimulatorResponse>(`/simulator/sessions/${callId}/turns`, {
         method: "POST",
@@ -200,6 +202,8 @@ export function CallSimulator({
       if (response.duration_seconds) setElapsed(response.duration_seconds);
       speakMessages(response.messages);
     } catch (caught) {
+      setMessages((current) => current.filter((message) => message !== optimistic));
+      setInput(text);
       setError(caught instanceof Error ? caught.message : "The agent could not process that response.");
     } finally {
       setSending(false);
@@ -210,6 +214,11 @@ export function CallSimulator({
     if (!callId || done || sending) return;
     setSending(true);
     setError(null);
+    recognitionRef.current?.stop();
+    setListening(false);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
     try {
       const response = await clientFetch<SimulatorResponse>(`/simulator/sessions/${callId}/end`, { method: "POST" });
       setMessages((current) => [...current, ...response.messages]);
@@ -228,6 +237,8 @@ export function CallSimulator({
   }
 
   function resetCall() {
+    recognitionRef.current?.stop();
+    setListening(false);
     setCallId(null);
     setStartedJourney(null);
     setMessages([]);
@@ -243,7 +254,7 @@ export function CallSimulator({
   }
 
   function startListening() {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || listening) return;
     const speechWindow = window as typeof window & {
       SpeechRecognition?: new () => RecognitionLike;
       webkitSpeechRecognition?: new () => RecognitionLike;
@@ -267,9 +278,15 @@ export function CallSimulator({
       setError("I could not hear that. Try again, or type the response.");
     };
     recognition.onend = () => setListening(false);
+    recognitionRef.current?.stop();
     recognitionRef.current = recognition;
     setListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      setError("I could not start listening. Try again, or type the response.");
+    }
   }
 
   async function placeLiveCall() {
@@ -354,6 +371,7 @@ export function CallSimulator({
                     key={item.value}
                     type="button"
                     className={`language-chip ${language === item.value ? "active" : ""}`}
+                    aria-pressed={language === item.value}
                     onClick={() => setLanguage(item.value)}
                   >
                     <span>{item.native}</span>
@@ -363,7 +381,12 @@ export function CallSimulator({
               </div>
             </div>
 
-            <button type="button" className="toggle-row" onClick={() => setVoiceEnabled((value) => !value)}>
+            <button
+              type="button"
+              className="toggle-row"
+              aria-pressed={voiceEnabled}
+              onClick={() => setVoiceEnabled((value) => !value)}
+            >
               <span className={`toggle ${voiceEnabled ? "on" : ""}`}>
                 <span />
               </span>
@@ -436,12 +459,19 @@ export function CallSimulator({
                 type="button"
                 className="phone-control phone-end"
                 onClick={done ? resetCall : endCall}
+                disabled={!done && sending}
                 aria-label={done ? "Start another call" : "End call"}
               >
                 {done ? <RefreshIcon /> : <PhoneOff size={18} />}
                 <span>{done ? "Again" : "End"}</span>
               </button>
-              <button type="button" className="phone-control" onClick={startListening} disabled={done || sending}>
+              <button
+                type="button"
+                className="phone-control"
+                onClick={startListening}
+                disabled={done || sending || listening}
+                aria-pressed={listening}
+              >
                 <Mic size={18} />
                 <span>{listening ? "Listening" : "Speak"}</span>
               </button>
@@ -564,6 +594,12 @@ export function CallSimulator({
           )}
         </div>
 
+        {active && error && (
+          <div className="inline-error" role="alert">
+            {error}
+          </div>
+        )}
+
         {!active ? (
           <div className="simulator-intro">
             <div className="intro-mark">
@@ -683,6 +719,8 @@ export function CallSimulator({
                   type="button"
                   className={`composer-mic ${listening ? "listening" : ""}`}
                   onClick={startListening}
+                  disabled={listening || sending}
+                  aria-pressed={listening}
                   aria-label="Speak as the passenger"
                   title="Speak as the passenger"
                 >
@@ -693,9 +731,14 @@ export function CallSimulator({
                   onChange={(event) => setInput(event.target.value)}
                   placeholder="Type the passenger response…"
                   aria-label="Passenger response"
-                  disabled={sending}
+                  readOnly={sending}
                 />
-                <button type="submit" className="composer-send" disabled={!input.trim() || sending}>
+                <button
+                  type="submit"
+                  className="composer-send"
+                  disabled={!input.trim() || sending}
+                  aria-label="Send passenger response"
+                >
                   <Send size={16} />
                 </button>
               </form>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
@@ -19,6 +19,7 @@ export function PilotStrip({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const paused = pilot.calls_paused;
 
   async function toggle() {
@@ -33,7 +34,8 @@ export function PilotStrip({
           body: JSON.stringify({ reason: "Paused from the ops workspace" }),
         });
       }
-      router.refresh();
+      window.dispatchEvent(new Event("busfeed:pilot-changed"));
+      startTransition(() => router.refresh());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update the pilot.");
     } finally {
@@ -73,13 +75,18 @@ export function PilotStrip({
             paused ? "button-primary" : "button-ghost"
           }`}
           onClick={toggle}
-          disabled={busy}
+          disabled={busy || isPending}
+          aria-busy={busy || isPending}
         >
           {paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
-          {busy ? "Updating…" : paused ? "Resume calls" : "Pause calls"}
+          {busy ? "Updating…" : isPending ? "Refreshing…" : paused ? "Resume calls" : "Pause calls"}
         </button>
       </div>
-      {error && <div className={styles.pilotError}>{error}</div>}
+      {error && (
+        <div className={styles.pilotError} role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

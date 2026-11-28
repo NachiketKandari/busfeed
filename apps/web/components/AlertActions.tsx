@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Check, CheckCheck } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
@@ -21,6 +21,7 @@ export function AlertActions({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   if (status === "resolved") {
     return (
@@ -38,7 +39,7 @@ export function AlertActions({
         method: "POST",
         body: JSON.stringify({ actor: "Ops Lead" }),
       });
-      router.refresh();
+      startTransition(() => router.refresh());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update the alert.");
     } finally {
@@ -53,22 +54,28 @@ export function AlertActions({
           type="button"
           className={`button ${compact ? "button-small" : ""} button-ghost`}
           onClick={() => act("acknowledge")}
-          disabled={busy !== null}
+          disabled={busy !== null || isPending}
+          aria-busy={busy === "acknowledge" || isPending}
         >
           <Check size={13} />
-          {busy === "acknowledge" ? "Saving…" : "Acknowledge"}
+          {busy === "acknowledge" ? "Saving…" : isPending ? "Refreshing…" : "Acknowledge"}
         </button>
       )}
       <button
         type="button"
         className={`button ${compact ? "button-small" : ""} button-primary`}
         onClick={() => act("resolve")}
-        disabled={busy !== null}
+        disabled={busy !== null || isPending}
+        aria-busy={busy === "resolve" || isPending}
       >
         <CheckCheck size={13} />
-        {busy === "resolve" ? "Saving…" : "Resolve"}
+        {busy === "resolve" ? "Saving…" : isPending ? "Refreshing…" : "Resolve"}
       </button>
-      {error && <span className={styles.inlineError}>{error}</span>}
+      {error && (
+        <span className={styles.inlineError} role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
