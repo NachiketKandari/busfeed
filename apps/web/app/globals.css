@@ -4524,3 +4524,10 @@ svg {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Clean ops shell */
+@media (max-width: 860px) {
+  .topbar-conductor {
+    display: none;
+  }
+}

@@ -1,0 +1,85 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
+
+import { Badge } from "@/components/Badge";
+import { clientFetch } from "@/lib/api";
+import type { PilotStatus, WorkerHealth } from "@/lib/ops";
+import styles from "./ops.module.css";
+
+export function PilotStrip({
+  pilot,
+  worker,
+}: {
+  pilot: PilotStatus;
+  worker: WorkerHealth;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const paused = pilot.calls_paused;
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (paused) {
+        await clientFetch<PilotStatus>("/pilot/resume", { method: "POST" });
+      } else {
+        await clientFetch<PilotStatus>("/pilot/pause", {
+          method: "POST",
+          body: JSON.stringify({ reason: "Paused from the ops workspace" }),
+        });
+      }
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update the pilot.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className={`${styles.pilotStrip} ${
+        paused ? styles.pilotStripPaused : styles.pilotStripLive
+      }`}
+    >
+      <span className={`live-dot ${paused ? "amber" : ""}`} />
+      <div className={styles.pilotStripCopy}>
+        <strong>{paused ? "Calls are paused" : "Calls are live"}</strong>
+        <span>
+          {paused
+            ? pilot.reason || "No calls will be dialled until the pilot resumes."
+            : `${pilot.allowlist_entries} allowlisted tester${
+                pilot.allowlist_entries === 1 ? "" : "s"
+              } · ${pilot.live_testers} live tester${
+                pilot.live_testers === 1 ? "" : "s"
+              } in the manifest`}
+        </span>
+      </div>
+      <div className={styles.pilotStripActions}>
+        <Badge tone={worker.ready ? "success" : "warning"} dot>
+          <Server size={11} /> Worker {worker.ready ? "ready" : worker.status}
+        </Badge>
+        <Badge tone={paused ? "warning" : "success"} dot>
+          <Radio size={11} /> {paused ? "Paused" : "Live"}
+        </Badge>
+        <button
+          type="button"
+          className={`button button-small ${
+            paused ? "button-primary" : "button-ghost"
+          }`}
+          onClick={toggle}
+          disabled={busy}
+        >
+          {paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
+          {busy ? "Updating…" : paused ? "Resume calls" : "Pause calls"}
+        </button>
+      </div>
+      {error && <div className={styles.pilotError}>{error}</div>}
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+from __future__ import annotations
+
+CALL_DELAY_MINUTES = 8
+RETRY_DELAY_MINUTES = 10
+MAX_CALL_ATTEMPTS = 2
+CONDUCTOR_ALERT_LIMIT = 20

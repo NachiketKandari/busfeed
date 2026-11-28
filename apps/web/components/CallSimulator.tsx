@@ -567,7 +567,7 @@ export function CallSimulator({
         {!active ? (
           <div className="simulator-intro">
             <div className="intro-mark">
-              <span className="intro-bubble">नमस्ते! मैं प्रिया बोल रही हूँ.</span>
+              <span className="intro-bubble">Hi! मैं Priya बोल रही हूँ.</span>
               <span className="intro-caption">Priya · AI assistant</span>
             </div>
             <h3>One call. Seven signals.</h3>

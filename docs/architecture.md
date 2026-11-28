@@ -35,7 +35,7 @@ Deliberately excluded:
 
 1. The operator opens the overview and sees 22 completed calls, a 64% answer rate and open complaints.
 2. They open a completed Pune → Mumbai journey and start a simulated call.
-3. Priya introduces herself as an AI assistant and switches to the passenger’s language.
+3. Priya introduces herself as an AI assistant, starts in natural Hinglish and follows the passenger’s language and code-switching.
 4. The passenger rates the journey, reports a delay and asks about refunds.
 5. Priya follows up, offers a support callback and confirms the summary.
 6. The call record appears with ratings, complaint, transcript and agent tool trace.
@@ -126,9 +126,10 @@ Passengers can decline, skip a question or end at any point. An opt-out is store
 
 Language handling:
 
-- English, Hindi and Marathi.
+- English, natural Hinglish and code-switched Marathi.
 - Start in the passenger’s preferred language.
-- Accept code-switching.
+- Accept mid-sentence code-switching.
+- Avoid Sanskritised Hindi and literary Marathi; use the words passengers actually use for bus, seat, stop, delay, refund and support.
 - Ask for repetition or confirmation instead of guessing.
 - Skip after repeated failure rather than looping.
 - Aim for a two-minute happy path.

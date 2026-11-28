@@ -1,0 +1,739 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+import {
+  AlertTriangle,
+  Bus,
+  CheckCircle2,
+  MapPin,
+  PauseCircle,
+  RefreshCw,
+  ShieldAlert,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
+
+import { BrandMark } from "@/components/BrandMark";
+import { clientFetch } from "@/lib/api";
+import type {
+  AlertType,
+  ArrivalResult,
+  ConductorAlert,
+  ConductorTripView,
+  ExceptionResult,
+  ExceptionType,
+  StopStatus,
+} from "@/lib/conductor";
+import styles from "./conductor.module.css";
+
+const EXCEPTION_OPTIONS: { value: ExceptionType; label: string; hint: string }[] = [
+  {
+    value: "passenger_did_not_get_off",
+    label: "Passenger did not get off",
+    hint: "Rider stayed on the bus.",
+  },
+  {
+    value: "stop_changed",
+    label: "Stop changed or skipped",
+    hint: "The stop moved or was not served.",
+  },
+  {
+    value: "safety_medical",
+    label: "Safety or medical",
+    hint: "Raises an urgent alert.",
+  },
+  {
+    value: "other",
+    label: "Other",
+    hint: "Anything else worth noting.",
+  },
+];
+
+const ALERT_TYPE_OPTIONS = [
+  { value: "operational", label: "Operational" },
+  { value: "passenger", label: "Passenger" },
+  { value: "safety", label: "Safety" },
+  { value: "other", label: "Other" },
+] as const;
+
+type ConductorAlertKind = (typeof ALERT_TYPE_OPTIONS)[number]["value"];
+
+function formatTime(value: string | null): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+function formatDate(value: string): string {
+  return new Date(`${value}T00:00:00+05:30`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+function tripStatusLabel(value: ConductorTripView["status"]): string {
+  if (value === "in_progress") return "In progress";
+  if (value === "completed") return "Completed";
+  if (value === "cancelled") return "Cancelled";
+  return "Scheduled";
+}
+
+function stopStatusLabel(value: StopStatus): string {
+  if (value === "arrived") return "Arrived";
+  if (value === "departed") return "Departed";
+  return "Pending";
+}
+
+function exceptionLabel(value: ExceptionType): string {
+  return EXCEPTION_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+function alertTypeLabel(value: AlertType): string {
+  if (value === "stop_mismatch") return "Stop mismatch";
+  if (value === "safety") return "Safety";
+  if (value === "operational") return "Operational";
+  if (value === "passenger") return "Passenger";
+  return "Other";
+}
+
+export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView }) {
+  const [trip, setTrip] = useState(initialTrip);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [arrival, setArrival] = useState<ArrivalResult | null>(null);
+  const [panel, setPanel] = useState<"exception" | "alert" | null>(null);
+
+  const [exceptionStopId, setExceptionStopId] = useState("");
+  const [exceptionType, setExceptionType] = useState<ExceptionType>(
+    "passenger_did_not_get_off",
+  );
+  const [exceptionNote, setExceptionNote] = useState("");
+
+  const [alertStopId, setAlertStopId] = useState("");
+  const [alertType, setAlertType] = useState<ConductorAlertKind>("operational");
+  const [alertSeverity, setAlertSeverity] = useState<"warning" | "urgent">("warning");
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const nextStop = trip.stops.find((stop) => stop.id === trip.next_stop_id) ?? null;
+  const openAlerts = trip.alerts.filter((alert) => alert.status === "open").length;
+  const markedStops = trip.stops.filter((stop) => stop.status !== "pending").length;
+
+  function fail(err: unknown) {
+    setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+  }
+
+  async function refreshTrip() {
+    const next = await clientFetch<ConductorTripView>(`/conductor/trips/${trip.id}`);
+    setTrip(next);
+    setArrival(null);
+  }
+
+  async function markArrived(stopId: string) {
+    if (busy) return;
+    setBusy(`arrive:${stopId}`);
+    setError(null);
+    setNotice(null);
+    setArrival(null);
+    try {
+      const result = await clientFetch<ArrivalResult>(
+        `/conductor/trips/${trip.id}/stops/${stopId}/arrive`,
+        { method: "POST" },
+      );
+      setTrip(result.trip);
+      setArrival(result);
+      setNotice(result.message);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function openPanel(nextPanel: "exception" | "alert") {
+    const defaultStop = trip.next_stop_id ?? trip.stops[0]?.id ?? "";
+    setPanel(nextPanel);
+    setError(null);
+    setNotice(null);
+    setArrival(null);
+    if (nextPanel === "exception") {
+      setExceptionStopId(defaultStop);
+      setExceptionType("passenger_did_not_get_off");
+      setExceptionNote("");
+    } else {
+      setAlertStopId(defaultStop);
+      setAlertType("operational");
+      setAlertSeverity("warning");
+      setAlertMessage("");
+    }
+  }
+
+  function closePanel() {
+    if (busy === "exception" || busy === "alert") return;
+    setPanel(null);
+  }
+
+  async function submitException(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!exceptionStopId) {
+      setError("Choose a stop first.");
+      return;
+    }
+    setBusy("exception");
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await clientFetch<ExceptionResult>(
+        `/conductor/trips/${trip.id}/stops/${exceptionStopId}/exceptions`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            exception_type: exceptionType,
+            note: exceptionNote.trim() || null,
+          }),
+        },
+      );
+      setPanel(null);
+      setNotice(
+        result.alert
+          ? `${exceptionLabel(exceptionType)} recorded. An urgent safety alert was raised.`
+          : `${exceptionLabel(exceptionType)} recorded.`,
+      );
+      await refreshTrip();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function submitAlert(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = alertMessage.trim();
+    if (message.length < 3) {
+      setError("Add a short alert message.");
+      return;
+    }
+    setBusy("alert");
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await clientFetch<ConductorAlert>(
+        `/conductor/trips/${trip.id}/alerts`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            type: alertType,
+            severity: alertType === "safety" ? "urgent" : alertSeverity,
+            message,
+            stop_id: alertStopId || null,
+          }),
+        },
+      );
+      setPanel(null);
+      setNotice(`${alertTypeLabel(created.type)} alert raised.`);
+      await refreshTrip();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function acknowledge(alertId: string) {
+    setBusy(`ack:${alertId}`);
+    setError(null);
+    setNotice(null);
+    try {
+      await clientFetch<ConductorAlert>(
+        `/conductor/alerts/${alertId}/acknowledge`,
+        {
+          method: "POST",
+          body: JSON.stringify({ acknowledged_by: "Conductor" }),
+        },
+      );
+      setNotice("Alert acknowledged.");
+      await refreshTrip();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.topbar}>
+          <BrandMark compact />
+          <div className={styles.topbarRight}>
+            <span className={styles.role}>Conductor</span>
+            <button
+              className={styles.iconButton}
+              onClick={() => void refreshTrip().catch(fail)}
+              aria-label="Refresh trip"
+            >
+              <RefreshCw size={16} />
+            </button>
+            <Link href="/" className={styles.opsLink}>
+              Ops view
+            </Link>
+          </div>
+        </header>
+
+        <section className={styles.tripCard}>
+          <div className={styles.tripTop}>
+            <div>
+              <div className={styles.eyebrow}>
+                {trip.service} · {formatDate(trip.service_date)}
+              </div>
+              <h1>{trip.route}</h1>
+            </div>
+            <span
+              className={`${styles.tripStatus} ${
+                trip.status === "in_progress"
+                  ? styles.tripInProgress
+                  : trip.status === "completed"
+                    ? styles.tripCompleted
+                    : trip.status === "cancelled"
+                      ? styles.tripCancelled
+                      : styles.tripScheduled
+              }`}
+            >
+              {tripStatusLabel(trip.status)}
+            </span>
+          </div>
+          <div className={styles.tripMeta}>
+            <span>
+              <Bus size={14} /> {trip.bus_number}
+            </span>
+            <span>
+              <UserRound size={14} /> {trip.conductor}
+            </span>
+            <span>
+              <Users size={14} /> {trip.manifest.total} riders
+            </span>
+          </div>
+        </section>
+
+        {trip.calls_paused && (
+          <div className={styles.pausedBanner} role="status">
+            <PauseCircle size={18} />
+            <div>
+              <strong>Calls are paused</strong>
+              <span>Arrivals are recorded, but no calls will be queued.</span>
+            </div>
+          </div>
+        )}
+
+        {notice && (
+          <div className={styles.notice} role="status" aria-live="polite">
+            {notice}
+          </div>
+        )}
+        {error && (
+          <div className={styles.error} role="alert">
+            {error}
+          </div>
+        )}
+
+        {nextStop ? (
+          <section className={styles.nextCard}>
+            <div className={styles.nextTop}>
+              <span>Next stop</span>
+              <span>{formatTime(nextStop.scheduled_arrival_at)}</span>
+            </div>
+            <h2 className={styles.nextStopName}>{nextStop.name}</h2>
+            <p className={styles.nextCopy}>
+              {nextStop.passengers_destined} rider
+              {nextStop.passengers_destined === 1 ? "" : "s"} destined here ·{" "}
+              {trip.manifest.allowlisted_live_testers} allowlisted live tester
+              {trip.manifest.allowlisted_live_testers === 1 ? "" : "s"} on the trip
+            </p>
+            <button
+              className={styles.arriveButton}
+              onClick={() => void markArrived(nextStop.id)}
+              disabled={Boolean(busy)}
+            >
+              <MapPin size={20} />
+              {busy === `arrive:${nextStop.id}`
+                ? "Recording arrival…"
+                : `Reached ${nextStop.name}`}
+            </button>
+          </section>
+        ) : (
+          <section className={styles.nextCard}>
+            <h2 className={styles.nextStopName}>All stops marked</h2>
+            <p className={styles.nextCopy}>No pending stops remain on this trip.</p>
+          </section>
+        )}
+
+        {arrival && (
+          <section
+            className={`${styles.arrivalCard} ${
+              arrival.jobs_created > 0 ? styles.arrivalSuccess : ""
+            }`}
+            aria-live="polite"
+          >
+            <CheckCircle2 size={21} />
+            <div>
+              <strong>
+                {arrival.jobs_created > 0
+                  ? `${arrival.jobs_created} call${arrival.jobs_created === 1 ? "" : "s"} queued`
+                  : "Arrival recorded"}
+              </strong>
+              <span>{arrival.message}</span>
+            </div>
+          </section>
+        )}
+
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <h2>Stops</h2>
+            <span>
+              {markedStops}/{trip.stops.length} marked
+            </span>
+          </div>
+          <ol className={styles.stopList}>
+            {trip.stops.map((stop) => {
+              const statusClass =
+                stop.status === "arrived"
+                  ? styles.statusArrived
+                  : stop.status === "departed"
+                    ? styles.statusDeparted
+                    : styles.statusPending;
+              return (
+                <li
+                  key={stop.id}
+                  className={`${styles.stopRow} ${stop.is_next ? styles.stopNext : ""} ${
+                    stop.status === "departed" ? styles.stopDone : ""
+                  }`}
+                >
+                  <span className={styles.stopDot} aria-hidden="true" />
+                  <div className={styles.stopCopy}>
+                    <div className={styles.stopTitle}>
+                      <strong>{stop.name}</strong>
+                      <span className={`${styles.statusChip} ${statusClass}`}>
+                        {stopStatusLabel(stop.status)}
+                      </span>
+                    </div>
+                    <div className={styles.stopMeta}>
+                      <span>
+                        {stop.actual_arrival_at
+                          ? `Arrived ${formatTime(stop.actual_arrival_at)}`
+                          : `Scheduled ${formatTime(stop.scheduled_arrival_at)}`}
+                      </span>
+                      <span>
+                        {stop.passengers_destined} rider
+                        {stop.passengers_destined === 1 ? "" : "s"}
+                      </span>
+                      {stop.calls_queued > 0 && <span>{stop.calls_queued} queued</span>}
+                      {stop.calls_completed > 0 && (
+                        <span>{stop.calls_completed} completed</span>
+                      )}
+                      {stop.calls_failed > 0 && <span>{stop.calls_failed} failed</span>}
+                    </div>
+                    {stop.exceptions.length > 0 && (
+                      <div className={styles.stopFlags}>
+                        {stop.exceptions.map((event) => (
+                          <span key={event.id}>{exceptionLabel(event.exception_type)}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <h2>Attention</h2>
+            <span>{openAlerts} open</span>
+          </div>
+          {trip.alerts.length === 0 ? (
+            <p className={styles.empty}>No open alerts.</p>
+          ) : (
+            <div className={styles.alertList}>
+              {trip.alerts.map((alert) => (
+                <article
+                  key={alert.id}
+                  className={`${styles.alertCard} ${
+                    alert.severity === "urgent" ? styles.alertUrgent : ""
+                  }`}
+                >
+                  <div className={styles.alertTop}>
+                    <span className={styles.alertBadge}>{alertTypeLabel(alert.type)}</span>
+                    <span
+                      className={
+                        alert.severity === "urgent" ? styles.urgentText : styles.warningText
+                      }
+                    >
+                      {alert.severity === "urgent" ? "Urgent" : "Warning"}
+                    </span>
+                  </div>
+                  <p>{alert.message}</p>
+                  <div className={styles.alertMeta}>
+                    {alert.stop_name && <span>{alert.stop_name}</span>}
+                    {alert.passenger_name && (
+                      <span>
+                        {alert.passenger_name}
+                        {alert.seat ? ` · ${alert.seat}` : ""}
+                      </span>
+                    )}
+                    <span>{formatTime(alert.created_at)}</span>
+                    {alert.still_onboard && (
+                      <span className={styles.urgentText}>Still on board</span>
+                    )}
+                  </div>
+                  <div className={styles.alertActions}>
+                    {alert.status === "open" ? (
+                      <button
+                        className={styles.ackButton}
+                        onClick={() => void acknowledge(alert.id)}
+                        disabled={Boolean(busy)}
+                      >
+                        {busy === `ack:${alert.id}` ? "Acknowledging…" : "Acknowledge"}
+                      </button>
+                    ) : (
+                      <span className={styles.acked}>
+                        Acknowledged
+                        {alert.acknowledged_by ? ` by ${alert.acknowledged_by}` : ""}
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <h2>Exceptions</h2>
+            <span>{trip.exceptions.length}</span>
+          </div>
+          {trip.exceptions.length === 0 ? (
+            <p className={styles.empty}>No exceptions recorded.</p>
+          ) : (
+            <ul className={styles.exceptionList}>
+              {trip.exceptions.map((event) => (
+                <li key={event.id}>
+                  <div>
+                    <strong>{exceptionLabel(event.exception_type)}</strong>
+                    <span>
+                      {event.stop_name} · {formatTime(event.created_at)}
+                    </span>
+                  </div>
+                  {event.note && <p>{event.note}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <div className={styles.bottomBar}>
+          <button
+            className={styles.secondaryButton}
+            onClick={() => openPanel("exception")}
+            disabled={Boolean(busy)}
+          >
+            <AlertTriangle size={18} /> Add exception
+          </button>
+          <button
+            className={styles.secondaryButton}
+            onClick={() => openPanel("alert")}
+            disabled={Boolean(busy)}
+          >
+            <ShieldAlert size={18} /> Add alert
+          </button>
+        </div>
+      </div>
+
+      {panel && (
+        <>
+          <div className={styles.scrim} onClick={closePanel} aria-hidden="true" />
+          <section
+            className={styles.sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="conductor-sheet-title"
+          >
+            <div className={styles.sheetHead}>
+              <div>
+                <span className={styles.eyebrow}>
+                  {panel === "exception" ? "Record an exception" : "Raise an alert"}
+                </span>
+                <h2 id="conductor-sheet-title">
+                  {panel === "exception" ? "What happened?" : "What should ops know?"}
+                </h2>
+              </div>
+              <button
+                className={styles.closeButton}
+                onClick={closePanel}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {panel === "exception" ? (
+              <form onSubmit={submitException} className={styles.form}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Stop</span>
+                  <select
+                    className={styles.select}
+                    value={exceptionStopId}
+                    onChange={(event) => setExceptionStopId(event.target.value)}
+                    required
+                  >
+                    {trip.stops.map((stop) => (
+                      <option key={stop.id} value={stop.id}>
+                        {stop.sequence}. {stop.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <fieldset className={styles.fieldset}>
+                  <legend className={styles.label}>Exception type</legend>
+                  <div className={styles.optionGrid}>
+                    {EXCEPTION_OPTIONS.map((option) => (
+                      <label
+                        key={option.value}
+                        className={`${styles.optionCard} ${
+                          exceptionType === option.value ? styles.optionActive : ""
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="exception_type"
+                          value={option.value}
+                          checked={exceptionType === option.value}
+                          onChange={() => setExceptionType(option.value)}
+                          className={styles.radioInput}
+                        />
+                        <strong>{option.label}</strong>
+                        <span>{option.hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <label className={styles.field}>
+                  <span className={styles.label}>
+                    Note <span className={styles.optional}>(optional)</span>
+                  </span>
+                  <textarea
+                    className={styles.textarea}
+                    value={exceptionNote}
+                    onChange={(event) => setExceptionNote(event.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    placeholder="What should the ops lead know?"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={busy === "exception"}
+                >
+                  {busy === "exception" ? "Saving…" : "Save exception"}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={submitAlert} className={styles.form}>
+                <div className={styles.twoColumn}>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Type</span>
+                    <select
+                      className={styles.select}
+                      value={alertType}
+                      onChange={(event) =>
+                        setAlertType(event.target.value as ConductorAlertKind)
+                      }
+                    >
+                      {ALERT_TYPE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Severity</span>
+                    <select
+                      className={styles.select}
+                      value={alertType === "safety" ? "urgent" : alertSeverity}
+                      onChange={(event) =>
+                        setAlertSeverity(event.target.value as "warning" | "urgent")
+                      }
+                      disabled={alertType === "safety"}
+                    >
+                      <option value="warning">Warning</option>
+                      <option value="urgent">Urgent</option>
+                    </select>
+                  </label>
+                </div>
+                {alertType === "safety" && (
+                  <p className={styles.fieldHint}>Safety alerts are always urgent.</p>
+                )}
+
+                <label className={styles.field}>
+                  <span className={styles.label}>
+                    Related stop <span className={styles.optional}>(optional)</span>
+                  </span>
+                  <select
+                    className={styles.select}
+                    value={alertStopId}
+                    onChange={(event) => setAlertStopId(event.target.value)}
+                  >
+                    <option value="">Whole trip</option>
+                    {trip.stops.map((stop) => (
+                      <option key={stop.id} value={stop.id}>
+                        {stop.sequence}. {stop.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={styles.field}>
+                  <span className={styles.label}>Message</span>
+                  <textarea
+                    className={styles.textarea}
+                    value={alertMessage}
+                    onChange={(event) => setAlertMessage(event.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    placeholder="e.g. AC not cooling in the rear half"
+                    required
+                    minLength={3}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={busy === "alert"}
+                >
+                  {busy === "alert" ? "Raising…" : "Raise alert"}
+                </button>
+              </form>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

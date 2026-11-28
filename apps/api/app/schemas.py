@@ -1,11 +1,26 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .domain.schemas import WorkerHealthOut
+
 Language = Literal["en", "hi", "mr"]
 ComplaintStatus = Literal["open", "in_review", "resolved"]
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    service: str
+    time: datetime
+    database: str
+    schema_revision: str | None
+    db_ok: bool
+    mode: str
+    bolna_configured: bool
+    worker: WorkerHealthOut
 
 
 class SimulatorStartRequest(BaseModel):
@@ -30,7 +45,10 @@ class LiveCallRequest(BaseModel):
         if value is None:
             return None
         value = value.strip()
-        if not value.startswith("+") or len("".join(char for char in value if char.isdigit())) < 10:
+        if (
+            not value.startswith("+")
+            or len("".join(char for char in value if char.isdigit())) < 10
+        ):
             raise ValueError("Use an E.164 phone number, for example +919876543210.")
         return value
 

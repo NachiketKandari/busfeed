@@ -80,99 +80,99 @@ SERVICES = ["Shivneri Express", "Deccan Voyager", "Konkan Rider", "Sahyadri Slee
 COMPLAINT_TEXTS = {
     "punctuality": {
         "en": "The bus left about {delay} minutes late and nobody informed us.",
-        "hi": "बस लगभग {delay} मिनट देर से चली और किसी ने हमें बताया नहीं।",
-        "mr": "बस सुमारे {delay} मिनिटे उशिरा निघाली आणि कोणीही सांगितले नाही.",
+        "hi": "बस लगभग {delay} minutes late थी, और किसी ने हमें update नहीं दिया।",
+        "mr": "Bus सुमारे {delay} minutes late निघाली, आणि कोणीही update दिला नाही.",
     },
     "cleanliness": {
         "en": "The washroom was not clean and the floor near my seat was sticky.",
-        "hi": "वॉशरूम साफ़ नहीं था और मेरी सीट के पास फ़र्श चिपचिपा था।",
-        "mr": "वॉशरूम स्वच्छ नव्हते आणि माझ्या सीटजवळचा फरशी चिकट होती.",
+        "hi": "Washroom clean नहीं था, और मेरी seat के पास floor sticky था।",
+        "mr": "Washroom clean नव्हतं, आणि माझ्या seat जवळचा floor sticky होता.",
     },
     "safety": {
         "en": "The driver braked very hard near Talegaon. It did not feel safe.",
-        "hi": "तालेगाँव के पास ड्राइवर ने बहुत ज़ोर से ब्रेक लगाए। सुरक्षित महसूस नहीं हुआ।",
-        "mr": "तळेगावजवळ चालकाने खूप जोरात ब्रेक लावले. सुरक्षित वाटले नाही.",
+        "hi": "Talegaon के पास driver ने sudden brake लगाया। Safe feel नहीं हुआ।",
+        "mr": "Talegaon जवळ driver ने sudden brake लावला. Safe वाटलं नाही.",
     },
     "staff": {
         "en": "The conductor was rude when I asked about the stop.",
-        "hi": "जब मैंने स्टॉप के बारे में पूछा तो कंडक्टर ने रूखा व्यवहार किया।",
-        "mr": "मी थांब्याबद्दल विचारले तेव्हा वाहकाने उद्धट वर्तन केले.",
+        "hi": "Stop के बारे में पूछा तो conductor ने rude behaviour किया।",
+        "mr": "Stop बद्दल विचारलं तर conductor ने rude behaviour केलं.",
     },
     "stops": {
         "en": "The boarding point changed at the last minute and there was no shelter.",
-        "hi": "बोर्डिंग पॉइंट आख़िरी समय पर बदल गया और वहाँ कोई शेल्टर नहीं था।",
-        "mr": "बोर्डिंग पॉइंट शेवटच्या क्षणी बदलला आणि तिथे शेल्टर नव्हते.",
+        "hi": "Boarding point last minute पर change हो गया, और वहाँ कोई shelter नहीं था।",
+        "mr": "Boarding point last minute ला change झाला, आणि तिथे shelter नव्हतं.",
     },
     "bus_condition": {
         "en": "The AC stopped working for the last hour of the journey.",
-        "hi": "यात्रा के आख़िरी घंटे में AC काम नहीं कर रहा था।",
-        "mr": "प्रवासाच्या शेवटच्या तासात AC काम करत नव्हते.",
+        "hi": "Journey के last hour में AC काम नहीं कर रहा था।",
+        "mr": "Journey च्या last hour मध्ये AC काम करत नव्हतं.",
     },
 }
 
 COMPLAINT_FOLLOWUP = {
     "punctuality": {
         "en": "I'm sorry about that. Was the delay communicated to you?",
-        "hi": "मुझे खेद है। क्या देरी के बारे में आपको बताया गया था?",
-        "mr": "मला वाईट वाटते. उशिराबद्दल तुम्हाला सांगितले होते का?",
+        "hi": "Oh, sorry. Delay के बारे में आपको update मिला था?",
+        "mr": "Oh, sorry. Delay बद्दल तुम्हाला update मिळाला होता का?",
     },
     "cleanliness": {
         "en": "I'm sorry to hear that. Did you report it to the crew?",
-        "hi": "यह सुनकर खेद हुआ। क्या आपने क्रू को बताया?",
-        "mr": "हे ऐकून वाईट वाटले. तुम्ही कर्मचाऱ्यांना सांगितले का?",
+        "hi": "Oh, sorry. Crew को बताया था?",
+        "mr": "Oh, sorry. Crew ला सांगितलं होतं का?",
     },
     "safety": {
         "en": "I'm sorry. Did you feel unsafe at any point?",
-        "hi": "माफ़ कीजिए। क्या कभी असुरक्षित महसूस हुआ?",
-        "mr": "माफ करा. कधी असुरक्षित वाटले का?",
+        "hi": "Sorry about that. कहीं unsafe feel हुआ?",
+        "mr": "Sorry. कुठे unsafe वाटलं का?",
     },
     "staff": {
         "en": "I'm sorry about that. Would you like our support team to follow up?",
-        "hi": "इसके लिए खेद है। क्या आप चाहेंगे कि सहायता टीम फ़ॉलो-अप करे?",
-        "mr": "याबद्दल माफी. आमची सहाय्य टीम फॉलो-अप करावी का?",
+        "hi": "Sorry. Support team follow-up करे?",
+        "mr": "Sorry. Support team follow-up करेल का?",
     },
     "stops": {
         "en": "I'm sorry. Which stop was affected?",
-        "hi": "माफ़ कीजिए। कौन सा स्टॉप प्रभावित हुआ?",
-        "mr": "माफ करा. कोणते थांबे बाधित झाले?",
+        "hi": "Sorry. कौन सा stop affected हुआ?",
+        "mr": "Sorry. कोणतं stop affected झालं?",
     },
     "bus_condition": {
         "en": "I'm sorry. Did the crew try to fix it?",
-        "hi": "माफ़ कीजिए। क्या क्रू ने ठीक करने की कोशिश की?",
-        "mr": "माफ करा. कर्मचाऱ्यांनी दुरुस्त करण्याचा प्रयत्न केला का?",
+        "hi": "Sorry. Crew ने fix करने की try की?",
+        "mr": "Sorry. Crew ने fix करायची try केली का?",
     },
 }
 
 COMPLAINT_DETAIL = {
     "punctuality": {
         "en": "No, there was no message.",
-        "hi": "नहीं, कोई संदेश नहीं आया।",
-        "mr": "नाही, कोणताही संदेश आला नाही.",
+        "hi": "नहीं, कोई message नहीं आया।",
+        "mr": "नाही, काही message आला नाही.",
     },
     "cleanliness": {
         "en": "I told the conductor, but nothing was done.",
-        "hi": "मैंने कंडक्टर को बताया, लेकिन कुछ नहीं हुआ।",
-        "mr": "मी वाहकाला सांगितले, पण काही झाले नाही.",
+        "hi": "Conductor को बताया, but कुछ हुआ नहीं।",
+        "mr": "Conductor ला सांगितलं, पण काही झालं नाही.",
     },
     "safety": {
         "en": "Yes, during the sudden braking.",
-        "hi": "हाँ, अचानक ब्रेक के समय।",
-        "mr": "हो, अचानक ब्रेकच्या वेळी.",
+        "hi": "हाँ, sudden brake के time।",
+        "mr": "हो, sudden brake च्या वेळी.",
     },
     "staff": {
         "en": "Yes, please.",
-        "hi": "हाँ, कृपया।",
-        "mr": "हो, कृपया.",
+        "hi": "हाँ, please।",
+        "mr": "हो, please.",
     },
     "stops": {
         "en": "The Wakad boarding point.",
-        "hi": "वाकड बोर्डिंग पॉइंट।",
-        "mr": "वाकड बोर्डिंग पॉइंट.",
+        "hi": "Wakad boarding point।",
+        "mr": "Wakad boarding point.",
     },
     "bus_condition": {
         "en": "They said it would be fixed at the next stop, but it wasn't.",
-        "hi": "उन्होंने कहा अगले स्टॉप पर ठीक हो जाएगा, लेकिन नहीं हुआ।",
-        "mr": "त्यांनी म्हणाले पुढच्या थांब्यावर ठीक होईल, पण झाले नाही.",
+        "hi": "उन्होंने कहा next stop पर fix हो जाएगा, but नहीं हुआ।",
+        "mr": "त्यांनी म्हणाले next stop ला fix होईल, पण झालं नाही.",
     },
 }
 
@@ -181,40 +181,40 @@ FAQ_ROWS = [
         "faq_refund",
         "Will I get a refund?",
         "Refunds for cancelled or downgraded services are processed to the original payment method within 5–7 working days. Our support team can check your booking.",
-        "रद्द या डाउनग्रेड सेवा के लिए रिफंड 5–7 कार्य दिवसों में मूल भुगतान विधि में दिया जाता है। हमारी सहायता टीम आपकी बुकिंग जाँच सकती है।",
-        "रद्द किंवा डाउनग्रेड सेवेसाठी परतावा 5–7 कामकाजाच्या दिवसांत मूळ पेमेंट पद्धतीत दिला जातो. आमची सहाय्य टीम तुमचं बुकिंग तपासू शकते.",
+        "Cancel या downgrade सेवा के लिए refund 5–7 working days में original payment method पर आ जाता है। Support team आपकी booking check कर सकती है।",
+        "Cancel किंवा downgrade सेवेसाठी refund 5–7 working days मध्ये original payment method वर येतो. Support team तुमचं booking check करू शकते.",
         ["refund", "रिफंड", "परतावा", "पैसे", "money", "cancelled", "cancel"],
     ),
     (
         "faq_lost_item",
         "I left something on the bus",
         "Please call our support line with your seat number and journey details. We will check with the depot and update you within 24 hours.",
-        "कृपया अपनी सीट संख्या और यात्रा विवरण के साथ हमारी सहायता लाइन पर कॉल करें। हम डिपो से जाँच कर 24 घंटे में आपको अपडेट देंगे।",
-        "कृपया तुमच्या सीट क्रमांकासह आणि प्रवासाच्या तपशीलांसह आमच्या सहाय्य लाइनवर कॉल करा. आम्ही डेपोशी तपासून 24 तासांत तुम्हाला कळवू.",
+        "Seat number और journey details के साथ support line पर call करें। हम depot से check करके 24 hours में update देंगे।",
+        "Seat number आणि journey details घेऊन support line वर call करा. आम्ही depot कडून check करून 24 hours मध्ये update देऊ.",
         ["lost", "left", "bag", "luggage", "सामान", "बॅग", "खो", "forgot"],
     ),
     (
         "faq_seat_change",
         "Can I change my seat?",
         "Seat changes depend on availability. Please contact support before departure and we will try to accommodate you.",
-        "सीट बदलना उपलब्धता पर निर्भर है। कृपया प्रस्थान से पहले सहायता से संपर्क करें, हम आपको समायोजित करने की कोशिश करेंगे।",
-        "सीट बदलणे उपलब्धतेवर अवलंबून आहे. कृपया निघण्यापूर्वी सहाय्याशी संपर्क करा, आम्ही सोय करण्याचा प्रयत्न करू.",
+        "Seat change availability पर depend करता है। Departure से पहले support से contact करें, हम try करेंगे।",
+        "Seat change availability वर depend करतं. Departure च्या आधी support ला contact करा, आम्ही try करू.",
         ["seat", "change", "सीट", "जागा", "बदल", "booking"],
     ),
     (
         "faq_luggage",
         "How much luggage can I carry?",
         "Each passenger may carry up to 15 kg of luggage. Extra luggage is subject to space and a small charge.",
-        "प्रत्येक यात्री 15 किलो तक सामान ले जा सकता है। अतिरिक्त सामान जगह और छोटे शुल्क पर निर्भर है।",
-        "प्रत्येक प्रवाशाला 15 किलोपर्यंत सामान नेता येईल. जास्त सामान जागा आणि थोड्या शुल्कावर अवलंबून आहे.",
+        "हर passenger 15 kg तक luggage ले सकता है। Extra luggage space और small charge पर depend करता है।",
+        "प्रत्येक passenger 15 kg पर्यंत luggage घेऊ शकतो. Extra luggage space आणि थोड्या charge वर depend करतं.",
         ["luggage", "baggage", "weight", "सामान", "वजन", "15 kg"],
     ),
     (
         "faq_support",
         "Can someone call me back?",
         "Of course. Our support team can call you back on the number registered with your booking, usually within one working day.",
-        "बिल्कुल। हमारी सहायता टीम आपकी बुकिंग में दर्ज नंबर पर आमतौर पर एक कार्य दिवस में कॉल कर सकती है।",
-        "अर्थात. आमची सहाय्य टीम तुमच्या बुकिंगमधील क्रमांकावर सहसा एका कामकाजाच्या दिवसात कॉल करू शकते.",
+        "Of course. हमारी support team booking में registered number पर, usually एक working day में call कर सकती है।",
+        "Of course. आमची support team booking मधील registered number वर, usually एका working day मध्ये call करू शकते.",
         ["call back", "callback", "support", "help", "मदत", "सहायता", "कॉल"],
     ),
 ]
@@ -240,28 +240,28 @@ def _build_transcript(
     turns: list[tuple[str, str]] = []
 
     greeting = {
-        "en": f"Hi {first_name}, this is Priya, an AI assistant from Sahyadri Roadways. Thank you for travelling with us. Do you have two minutes to share how your journey was?",
-        "hi": f"नमस्ते {first_name}, मैं प्रिया बोल रही हूँ, साह्यद्री रोडवेज की AI सहायक। हमारे साथ यात्रा करने के लिए धन्यवाद। क्या आप अपनी यात्रा के बारे में दो मिनट बात कर सकते हैं?",
-        "mr": f"नमस्कार {first_name}, मी प्रिया बोलत आहे, सह्याद्री रोडवेजची AI सहाय्यक. आमच्यासोबत प्रवास केल्याबद्दल धन्यवाद. तुमच्या प्रवासाबद्दल दोन मिनिटे बोलू शकता का?",
+        "en": f"Hi {first_name}, this is Priya, an AI assistant from Sahyadri Roadways. Thanks for travelling with us today. Do you have two minutes to share how your journey was?",
+        "hi": f"Hi {first_name}, मैं Priya बोल रही हूँ, Sahyadri Roadways से. आज की journey कैसी रही? 2 minutes बात कर सकते हैं?",
+        "mr": f"Hi {first_name}, मी Priya बोलतेय, Sahyadri Roadways कडून. आजची journey कशी होती? 2 minutes बोलू शकता का?",
     }[lang]
     yes = {"en": "Yes, go ahead.", "hi": "हाँ, बोलिए।", "mr": "हो, बोला."}[lang]
     overall_q = {
         "en": "Overall, how would you rate the journey out of five?",
-        "hi": "आप इस यात्रा को पाँच में से कितने अंक देंगे?",
-        "mr": "तुम्ही या प्रवासाला पाचपैकी किती गुण देईल?",
+        "hi": "Overall, journey 5 में से कितनी रहेगी?",
+        "mr": "Overall, journey 5 पैकी किती marks?",
     }[lang]
 
     if complaint_category and complaint_text:
         overall_a = {
             "en": f"{rating} out of five. {complaint_text}",
-            "hi": f"{rating} अंक। {complaint_text}",
-            "mr": f"{rating} गुण. {complaint_text}",
+            "hi": f"{rating}/5. {complaint_text}",
+            "mr": f"{rating}/5. {complaint_text}",
         }[lang]
     else:
         overall_a = {
             "en": f"{rating} out of five. The bus was comfortable and the crew was helpful.",
-            "hi": f"{rating} अंक। बस आरामदायक थी और स्टाफ अच्छा था।",
-            "mr": f"{rating} गुण. बस आरामदायक होती आणि कर्मचारी चांगले होते.",
+            "hi": f"{rating}/5. Bus comfortable थी और staff helpful था।",
+            "mr": f"{rating}/5. Bus comfortable होती आणि staff helpful होता.",
         }[lang]
 
     turns.extend([("agent", greeting), ("passenger", yes), ("agent", overall_q), ("passenger", overall_a)])
@@ -273,50 +273,50 @@ def _build_transcript(
 
     cleanliness_q = {
         "en": "Thanks. How was the cleanliness on board?",
-        "hi": "धन्यवाद। बस की सफ़ाई कैसी थी?",
-        "mr": "धन्यवाद. बसची स्वच्छता कशी होती?",
+        "hi": "Thanks. Bus की cleanliness कैसी थी?",
+        "mr": "Thanks. Bus ची cleanliness कशी होती?",
     }[lang]
     cleanliness_bad = complaint_category == "cleanliness"
     cleanliness_a = {
         "en": "The washroom was not clean." if cleanliness_bad else "It was clean.",
-        "hi": "वॉशरूम साफ़ नहीं था।" if cleanliness_bad else "साफ़ थी।",
-        "mr": "वॉशरूम स्वच्छ नव्हते." if cleanliness_bad else "स्वच्छ होती.",
+        "hi": "Washroom clean नहीं था।" if cleanliness_bad else "Clean थी।",
+        "mr": "Washroom clean नव्हतं." if cleanliness_bad else "Clean होती.",
     }[lang]
 
     safety_q = {
-        "en": "Did you feel safe throughout the journey?",
-        "hi": "यात्रा में आपको सुरक्षित महसूस हुआ?",
-        "mr": "प्रवासात तुम्हाला सुरक्षित वाटले का?",
+        "en": "Did you feel safe during the journey?",
+        "hi": "आपको journey में safe feel हुआ?",
+        "mr": "तुम्हाला journey मध्ये safe वाटलं?",
     }[lang]
     safety_bad = complaint_category == "safety"
     safety_a = {
         "en": "Not at one point, because of the sudden braking." if safety_bad else "Yes, I did.",
-        "hi": "एक बार नहीं, अचानक ब्रेक की वजह से।" if safety_bad else "हाँ।",
-        "mr": "एकदा नाही, अचानक ब्रेकमुळे." if safety_bad else "हो.",
+        "hi": "एक बार नहीं, sudden brake की वजह से।" if safety_bad else "हाँ, safe था।",
+        "mr": "एकदा नाही, sudden brake मुळे." if safety_bad else "हो, safe होतं.",
     }[lang]
 
     punctuality_q = {
         "en": "And was the bus on time?",
-        "hi": "बस समय पर चली?",
-        "mr": "बस वेळेवर निघाली का?",
+        "hi": "Bus time पर चली?",
+        "mr": "Bus time वर निघाली?",
     }[lang]
     punctuality_bad = complaint_category == "punctuality" or delay_minutes >= 20
     punctuality_a = {
         "en": "No, it was late." if punctuality_bad else "Yes, it left on time.",
-        "hi": "नहीं, देर से चली।" if punctuality_bad else "हाँ, समय पर।",
-        "mr": "नाही, उशिरा निघाली." if punctuality_bad else "हो, वेळेवर.",
+        "hi": f"नहीं, {delay_minutes or 25} minutes late चली।" if punctuality_bad else "हाँ, time पर।",
+        "mr": f"नाही, {delay_minutes or 25} minutes late निघाली." if punctuality_bad else "हो, time वर.",
     }[lang]
 
     staff_q = {
-        "en": "How was the driver and conductor?",
-        "hi": "ड्राइवर और कंडक्टर का व्यवहार कैसा था?",
-        "mr": "चालक आणि वाहकाचे वर्तन कसे होते?",
+        "en": "How were the driver and conductor?",
+        "hi": "Driver और conductor का behaviour कैसा था?",
+        "mr": "Driver आणि conductor चं behaviour कसं होतं?",
     }[lang]
     staff_bad = complaint_category == "staff"
     staff_a = {
         "en": "The conductor was not helpful." if staff_bad else "They were helpful.",
-        "hi": "कंडक्टर का व्यवहार ठीक नहीं था।" if staff_bad else "अच्छा था।",
-        "mr": "वाहकाचे वर्तन ठीक नव्हते." if staff_bad else "चांगले होते.",
+        "hi": "Conductor का behaviour ठीक नहीं था।" if staff_bad else "दोनों helpful थे।",
+        "mr": "Conductor चं behaviour ठीक नव्हतं." if staff_bad else "दोघे helpful होते.",
     }[lang]
 
     turns.extend(
@@ -335,30 +335,30 @@ def _build_transcript(
     if faq_answer:
         faq_q = {
             "en": "One last thing — will I get a refund?",
-            "hi": "एक आख़िरी बात — मुझे रिफंड मिलेगा?",
-            "mr": "शेवटची एक गोष्ट — मला परतावा मिळेल का?",
+            "hi": "एक last thing — refund मिलेगा?",
+            "mr": "शेवटची एक गोष्ट — refund मिळेल का?",
         }[lang]
         turns.extend([("passenger", faq_q), ("agent", faq_answer)])
 
     if complaint_category:
         callback_q = {
             "en": "Would you like our support team to call you about this?",
-            "hi": "क्या आप चाहेंगे कि हमारी सहायता टीम आपको इस बारे में कॉल करे?",
-            "mr": "याबद्दल आमची सहाय्य टीम तुम्हाला कॉल करावी का?",
+            "hi": "Support team आपको इस बारे में call करे?",
+            "mr": "Support team तुम्हाला याबद्दल call करेल का?",
         }[lang]
         callback_a = {
             "en": "Yes, please." if follow_up else "No, just note it.",
-            "hi": "हाँ, कृपया।" if follow_up else "नहीं, बस नोट कर लीजिए।",
-            "mr": "हो, कृपया." if follow_up else "नाही, फक्त नोंद करा.",
+            "hi": "हाँ, please।" if follow_up else "नहीं, just note कर लीजिए।",
+            "mr": "हो, please." if follow_up else "नाही, just note करा.",
         }[lang]
         turns.extend([("agent", callback_q), ("passenger", callback_a)])
 
     closing = {
-        "en": f"Thank you, {first_name}. I've noted an overall rating of {rating} out of five. Have a good day.",
-        "hi": f"धन्यवाद {first_name}। मैंने पाँच में से {rating} अंक नोट कर लिए हैं। आपका दिन शुभ हो।",
-        "mr": f"धन्यवाद {first_name}. मी पाचपैकी {rating} गुण नोंदवले आहेत. तुमचा दिवस चांगला जावो.",
+        "en": f"Thanks {first_name}. Overall {rating}/5 noted. Have a good day.",
+        "hi": f"Thanks {first_name}. Overall {rating}/5 note कर लिया. Have a good day!",
+        "mr": f"Thanks {first_name}. Overall {rating}/5 नोंद केलं. Have a good day!",
     }[lang]
-    thanks = {"en": "Thank you.", "hi": "धन्यवाद।", "mr": "धन्यवाद."}[lang]
+    thanks = {"en": "Thanks.", "hi": "Thanks.", "mr": "Thanks."}[lang]
     turns.extend([("agent", closing), ("passenger", thanks)])
     return turns
 
@@ -384,9 +384,89 @@ def _summary(rating: int, complaint_category: str | None, follow_up: bool, faq_a
     )
 
 
+def _refresh_demo_copy(db: Session) -> None:
+    """Keep demo copy current without wiping live call history."""
+    for faq_id, question, answer_en, answer_hi, answer_mr, keywords in FAQ_ROWS:
+        faq = db.get(Faq, faq_id)
+        if not faq:
+            continue
+        faq.question = question
+        faq.answer_en = answer_en
+        faq.answer_hi = answer_hi
+        faq.answer_mr = answer_mr
+        faq.keywords = keywords
+
+    question_labels = {
+        "overall": ("Overall journey rating", "Overall journey rating"),
+        "cleanliness": ("Bus cleanliness", "Bus cleanliness"),
+        "safety": ("Safety", "Safety"),
+        "punctuality": ("Time पर चलना", "Time वर निघणं"),
+        "bus_condition": ("Bus condition", "Bus condition"),
+        "stops": ("Boarding और stops", "Boarding आणि stops"),
+        "staff": ("Driver/conductor behaviour", "Driver/conductor behaviour"),
+    }
+    for question in db.scalars(select(Question)).all():
+        labels = question_labels.get(question.key)
+        if labels:
+            question.label_hi, question.label_mr = labels
+
+    seeded_calls = db.scalars(
+        select(Call).where(
+            Call.provider_call_id.like("mock_call_%"),
+            Call.status == "completed",
+        )
+    ).all()
+    for call in seeded_calls:
+        if not call.feedback or not call.journey or not call.passenger:
+            continue
+        language = call.language if call.language in {"en", "hi", "mr"} else "en"
+        category = call.complaint.category if call.complaint else None
+        complaint_text = (
+            COMPLAINT_TEXTS[category][language].format(delay=call.journey.delay_minutes or 25)
+            if category
+            else None
+        )
+        faq_used = any(event.tool == "lookup_faq" for event in call.events)
+        faq_answer = None
+        if faq_used:
+            faq_row = next(row for row in FAQ_ROWS if row[0] == "faq_refund")
+            faq_answer = {"en": faq_row[2], "hi": faq_row[3], "mr": faq_row[4]}[language]
+        turns = _build_transcript(
+            language=language,
+            first_name=call.passenger.name.split()[0],
+            route=call.journey.route,
+            rating=call.feedback.overall_rating or 4,
+            complaint_category=category,
+            complaint_text=complaint_text,
+            follow_up=bool(call.complaint and call.complaint.follow_up_requested),
+            delay_minutes=call.journey.delay_minutes,
+            faq_answer=faq_answer,
+        )
+        call.turns.clear()
+        db.flush()
+        for turn_index, (speaker, text) in enumerate(turns):
+            db.add(
+                CallTurn(
+                    id=f"turn_{call.id}_{turn_index + 1:02d}",
+                    call_id=call.id,
+                    sequence=turn_index,
+                    speaker=speaker,
+                    text=text,
+                    language=language,
+                    at_ms=turn_index * 6100,
+                )
+            )
+        if call.complaint and complaint_text:
+            call.complaint.description = complaint_text
+        if complaint_text:
+            call.feedback.suggestion = complaint_text
+    db.commit()
+
+
 def seed_database() -> None:
     with SessionLocal() as db:
         if db.scalar(select(func.count(Company.id))) > 0:
+            _refresh_demo_copy(db)
             return
         rng = random.Random(42)
         now = utcnow().replace(tzinfo=None)
@@ -415,56 +495,56 @@ def seed_database() -> None:
                 id="q_overall",
                 key="overall",
                 label_en="Overall journey rating",
-                label_hi="कुल यात्रा रेटिंग",
-                label_mr="एकूण प्रवास रेटिंग",
+                label_hi="Overall journey rating",
+                label_mr="Overall journey rating",
                 sort_order=0,
             ),
             Question(
                 id="q_cleanliness",
                 key="cleanliness",
                 label_en="Cleanliness",
-                label_hi="सफ़ाई",
-                label_mr="स्वच्छता",
+                label_hi="Bus cleanliness",
+                label_mr="Bus cleanliness",
                 sort_order=1,
             ),
             Question(
                 id="q_safety",
                 key="safety",
                 label_en="Safety",
-                label_hi="सुरक्षा",
-                label_mr="सुरक्षा",
+                label_hi="Safety",
+                label_mr="Safety",
                 sort_order=2,
             ),
             Question(
                 id="q_punctuality",
                 key="punctuality",
                 label_en="Punctuality",
-                label_hi="समय-पालन",
-                label_mr="वेळपालन",
+                label_hi="Time पर चलना",
+                label_mr="Time वर निघणं",
                 sort_order=3,
             ),
             Question(
                 id="q_bus_condition",
                 key="bus_condition",
                 label_en="Bus condition",
-                label_hi="बस की स्थिति",
-                label_mr="बसची स्थिती",
+                label_hi="Bus condition",
+                label_mr="Bus condition",
                 sort_order=4,
             ),
             Question(
                 id="q_stops",
                 key="stops",
                 label_en="Boarding and stops",
-                label_hi="बोर्डिंग और स्टॉप",
-                label_mr="बोर्डिंग आणि थांबे",
+                label_hi="Boarding और stops",
+                label_mr="Boarding आणि stops",
                 sort_order=5,
             ),
             Question(
                 id="q_staff",
                 key="staff",
                 label_en="Driver and conductor behaviour",
-                label_hi="ड्राइवर और कंडक्टर का व्यवहार",
-                label_mr="चालक आणि वाहकाचे वर्तन",
+                label_hi="Driver/conductor behaviour",
+                label_mr="Driver/conductor behaviour",
                 sort_order=6,
             ),
         ]

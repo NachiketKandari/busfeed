@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const API_BASE = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+const API_BASE = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

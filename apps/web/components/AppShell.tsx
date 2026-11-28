@@ -4,29 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  AudioLines,
-  Bus,
+  BusFront,
   ChevronRight,
+  CircleAlert,
   LayoutDashboard,
   Menu,
-  PhoneCall,
-  PlugZap,
-  Route,
-  SlidersHorizontal,
-  Sparkles,
-  Users,
+  MessageSquareText,
+  ShieldCheck,
+  Smartphone,
   X,
 } from "lucide-react";
 
 import { BrandMark } from "@/components/BrandMark";
+import { PilotMiniStatus } from "@/components/PilotMiniStatus";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/calls", label: "Calls", icon: PhoneCall },
-  { href: "/journeys", label: "Journeys", icon: Route },
-  { href: "/passengers", label: "Passengers", icon: Users },
-  { href: "/simulator", label: "Test call", icon: AudioLines },
-  { href: "/settings", label: "Settings", icon: SlidersHorizontal },
+  { href: "/", label: "Home", icon: LayoutDashboard },
+  { href: "/feedback", label: "Feedback", icon: MessageSquareText },
+  { href: "/issues", label: "Issues", icon: CircleAlert },
+  { href: "/trips", label: "Trips", icon: BusFront },
+  { href: "/conductor", label: "Conductor view", icon: Smartphone },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -35,10 +32,12 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 function titleForPath(pathname: string): string {
-  if (pathname === "/") return "Overview";
-  if (pathname.startsWith("/calls/")) return "Call detail";
+  if (pathname === "/") return "Home";
+  if (pathname.startsWith("/feedback/")) return "Feedback detail";
+  if (pathname.startsWith("/issues/")) return "Issue detail";
+  if (pathname.startsWith("/trips/")) return "Trip detail";
   const match = NAV.find((item) => isActive(pathname, item.href));
-  return match?.label ?? "Overview";
+  return match?.label ?? "Home";
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -49,25 +48,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setOpen(false);
   }, [pathname]);
 
+  // The conductor experience is a focused mobile surface, not the ops shell.
+  if (pathname.startsWith("/conductor")) {
+    return <>{children}</>;
+  }
+
   return (
     <div className={`shell ${open ? "nav-open" : ""}`}>
       <div className="mobile-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className="sidebar">
         <div className="sidebar-head">
           <BrandMark />
-          <button className="icon-button sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu">
+          <button
+            className="icon-button sidebar-close"
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div className="workspace-label">Sahyadri Roadways</div>
+        <div className="workspace-label">Pilot workspace</div>
         <nav className="nav">
-          <div className="nav-label">Workspace</div>
+          <div className="nav-label">Operations</div>
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item.href);
             return (
-              <Link key={item.href} href={item.href} className={`nav-link ${active ? "active" : ""}`}>
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link ${active ? "active" : ""}`}
+              >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                 <span>{item.label}</span>
               </Link>
@@ -77,49 +89,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="sidebar-spacer" />
 
-        <div className="campaign-mini">
-          <div className="campaign-mini-top">
-            <span className="live-dot" />
-            <span>Campaign live</span>
-            <ChevronRight size={14} />
-          </div>
-          <strong>Post-journey feedback</strong>
-          <span className="campaign-mini-copy">10:00–19:00 IST · 2 attempts max</span>
-          <div className="mini-progress">
-            <span style={{ width: "74%" }} />
-          </div>
-          <div className="campaign-mini-foot">
-            <span>74% covered</span>
-            <span>120 daily cap</span>
-          </div>
-        </div>
+        <PilotMiniStatus />
 
         <div className="sidebar-node">
           <div className="sidebar-node-head">
-            <PlugZap size={15} />
-            <span>Voice engine</span>
-            <span className="node-status">READY</span>
+            <ShieldCheck size={15} />
+            <span>Private pilot</span>
           </div>
-          <p>Simulator is ready. Live calling is opt-in when Bolna is configured.</p>
-          <Link href="/settings#integrations" className="sidebar-node-link">
-            View connections <ChevronRight size={13} />
-          </Link>
-        </div>
-
-        <div className="user-card">
-          <span className="user-avatar">AK</span>
-          <span className="user-copy">
-            <strong>Aditi Kulkarni</strong>
-            <span>Operations lead</span>
-          </span>
-          <Sparkles size={16} className="user-spark" />
+          <p>
+            Internal operations only. Live testers are privately allowlisted; synthetic
+            passengers are never dialled.
+          </p>
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="icon-button mobile-menu" onClick={() => setOpen(true)} aria-label="Open menu">
+            <button
+              className="icon-button mobile-menu"
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
+            >
               <Menu size={19} />
             </button>
             <div className="breadcrumb">
@@ -129,9 +120,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="topbar-actions">
+            <Link href="/conductor" className="button button-small button-ghost topbar-conductor">
+              <Smartphone size={14} /> Conductor view
+            </Link>
             <span className="topbar-mode">
-              <span className="live-dot amber" />
-              Demo workspace
+              <span className="live-dot muted" />
+              Internal pilot
             </span>
           </div>
         </header>
@@ -140,9 +134,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <footer className="app-footer">
           <span>
-            <Bus size={14} /> BusFeed · every journey ends with a conversation
+            <BusFront size={14} /> BusFeed · internal operations
           </span>
-          <span>Synthetic passengers · no live calls from demo numbers</span>
+          <span>Synthetic demo calls are labelled · live testers are allowlisted</span>
         </footer>
       </div>
     </div>

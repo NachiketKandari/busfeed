@@ -2,7 +2,7 @@
 
 ## 1. Code
 
-- **Public repository:** https://github.com/NachiketKandari/BusFeed
+- **Workspace:** local `D:\BusFeed` build. The GitHub repository was deleted at the user's request, so there is no public repo link.
 - **One-command start:**
   ```bash
   docker compose up --build
@@ -20,10 +20,10 @@ Verified locally and in GitHub Actions:
 
 ## 2. Demo video
 
-- **File:** `docs/demo/BusFeed_Demo.mp4` (2:22)
+- **File:** `docs/demo/BusFeed_Demo.mp4` (2:35)
 - **Captions:** `docs/demo/BusFeed_Demo.srt`
 - **Format:** 1440×900, H.264/AAC, synthetic narration.
-- **Content:** dashboard, journey selection, multilingual simulator, complaint/FAQ flow, call record, dashboard update and integrations.
+- **Content:** dashboard, journey selection, natural Hinglish simulator, complaint/FAQ flow, call record, dashboard update and integrations.
 
 Suggested YouTube title:
 
@@ -33,13 +33,11 @@ Suggested description:
 
 > BusFeed turns every completed bus journey into a two-minute AI phone conversation. The prototype captures multilingual feedback, follows up on complaints, answers company FAQs and puts structured ratings into an operator dashboard.
 >
-> This demo uses the labelled mock simulator because no live Bolna credentials were available at recording time. The same API, agent tools and database path are used for live calls.
->
-> Code: https://github.com/NachiketKandari/BusFeed
+> This demo uses the labelled mock simulator and does not dial a real number. The live Bolna path has separately been verified with a test call, using the same API, agent tools and database.
 >
 > Built for the Wispr × Scaler hackathon.
 
-The video is intentionally recorded in mock mode. Do not describe it as a live Bolna call.
+The video is intentionally recorded in mock mode. Do not describe it as a live Bolna call. It demonstrates the natural Hinglish conversation style and the same structured feedback path used by live calls.
 
 ## 3. Pitch deck
 
@@ -68,6 +66,7 @@ For a permanent deploy:
 Verified:
 
 - Agent prompt, welcome message and language settings read back from Bolna.
+- Prompt explicitly steers the voice away from Sanskritised Hindi and literary Marathi, with everyday Hinglish and code-switched Marathi examples.
 - Four agent tools attached: journey context, FAQ, feedback capture and complaint escalation.
 - Public agent-tool and webhook URLs reachable through the tunnel.
 - Live-call API is configured.
@@ -100,19 +99,21 @@ API_PUBLIC_URL=https://<public-web-origin>
 TEST_PHONE_NUMBER=+91...
 ```
 
-The demo video was recorded before the live agent was created and is therefore labelled mock mode. The live agent exists now; the video does not claim a live call.
+The demo video is intentionally mock mode and does not claim a live call. The live agent exists separately; its real test call is documented above.
 
 ## 6. Known gaps
 
-- Live Bolna call not verified.
+- The live agent's rewritten natural-language prompt has not yet had a second outbound test call.
+- The GitHub repository was deleted at the user's request; the code lives in the local workspace.
 - Turso requires the optional libSQL build (`INSTALL_TURSO=true`).
 - No admin authentication; synthetic demo data only.
 - No real booking-system integration.
-- No public live link.
+- No permanent public host.
 
 ## 7. Final checks
 
-- [x] Public GitHub repository
+- [x] Local codebase with one-command Docker start
+- [ ] Public GitHub repository (deleted at the user's request; local workspace only)
 - [x] `docker-compose.yml` with port 3000
 - [x] No secrets committed; `.env.example` present
 - [x] App starts with no `.env`
@@ -121,10 +122,11 @@ The demo video was recorded before the live agent was created and is therefore l
 - [x] API tests and production web build
 - [x] Docker Compose smoke test
 - [x] PDF pitch deck
-- [x] 2:22 demo video rendered
+- [x] 2:35 demo video rendered
 - [x] Bolna agent created and verified through MCP
 - [x] One live Bolna test call connected and webhook finalised
 - [x] Live feedback fallback and prompt hardening
+- [x] Natural Hinglish and code-switched Marathi copy in simulator, seed and agent prompt
 - [x] Temporary live tunnel
 - [ ] Upload the demo video to YouTube
 - [ ] Optional permanent live link

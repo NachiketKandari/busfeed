@@ -1,0 +1,254 @@
+import Link from "next/link";
+import {
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  UserRound,
+} from "lucide-react";
+
+import { EmptyState } from "@/components/EmptyState";
+import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
+import { PageHeader } from "@/components/PageHeader";
+import { PageUnavailable } from "@/components/PageUnavailable";
+import styles from "@/components/ops.module.css";
+import { safeServerFetch } from "@/lib/api";
+import {
+  ISSUE_CATEGORY_LABELS,
+  ISSUE_SEVERITY_LABELS,
+  ISSUE_STATUS_LABELS,
+  issueAge,
+} from "@/lib/ops";
+import type { OpsIssueListItem } from "@/lib/ops";
+
+export const dynamic = "force-dynamic";
+
+type SearchParams = Promise<{
+  status?: string;
+  severity?: string;
+  category?: string;
+}>;
+
+const STATUSES = ["open", "in_review", "resolved"];
+const SEVERITIES = ["critical", "high", "medium", "low"];
+const CATEGORIES = [
+  "safety",
+  "punctuality",
+  "cleanliness",
+  "staff",
+  "stop_boarding",
+  "bus_condition",
+  "other",
+];
+
+function hrefWith(
+  current: Record<string, string | undefined>,
+  patch: Record<string, string | undefined>,
+): string {
+  const params = new URLSearchParams();
+  const merged = { ...current, ...patch };
+  for (const [key, value] of Object.entries(merged)) {
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `/issues?${query}` : "/issues";
+}
+
+export default async function IssuesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const status = STATUSES.includes(params.status ?? "") ? params.status : undefined;
+  const severity = SEVERITIES.includes(params.severity ?? "")
+    ? params.severity
+    : undefined;
+  const category = CATEGORIES.includes(params.category ?? "")
+    ? params.category
+    : undefined;
+
+  const query = new URLSearchParams();
+  if (status) query.set("status", status);
+  if (severity) query.set("severity", severity);
+  if (category) query.set("category", category);
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+
+  const result = await safeServerFetch<OpsIssueListItem[]>(`/issues${suffix}`);
+  if (!result.data) {
+    return <PageUnavailable message={result.error} />;
+  }
+
+  const rows = result.data;
+  const current = { status, severity, category };
+  const open = rows.filter((row) => row.status === "open").length;
+  const review = rows.filter((row) => row.status === "in_review").length;
+  const resolved = rows.filter((row) => row.status === "resolved").length;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Issue queue"
+        title={
+          <>
+            Close the loop, <span className="serif-italic">not the ticket.</span>
+          </>
+        }
+        subtitle="Every issue needs an owner and an action note before it can be resolved. Assign it, do the work, write down what changed."
+        meta={
+          <>
+            <span>
+              <CircleAlert size={13} /> {open} open
+            </span>
+            <span>
+              <Clock3 size={13} /> {review} in review
+            </span>
+            <span>
+              <CircleCheck size={13} /> {resolved} resolved
+            </span>
+            <span>
+              <UserRound size={13} /> {rows.filter((row) => row.owner_name).length} with an owner
+            </span>
+          </>
+        }
+        actions={
+          <Link href="/feedback" className="button button-small button-ghost">
+            Trace to feedback <ArrowRight size={13} />
+          </Link>
+        }
+      />
+
+      <div className={styles.filterBar}>
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Status</span>
+          <div className={styles.filterChips}>
+            <Link
+              href={hrefWith(current, { status: undefined })}
+              className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
+            >
+              All
+            </Link>
+            {STATUSES.map((value) => (
+              <Link
+                key={value}
+                href={hrefWith(current, { status: value })}
+                className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
+              >
+                {ISSUE_STATUS_LABELS[value]}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Severity</span>
+          <div className={styles.filterChips}>
+            <Link
+              href={hrefWith(current, { severity: undefined })}
+              className={`${styles.filterChip} ${!severity ? styles.filterChipActive : ""}`}
+            >
+              All
+            </Link>
+            {SEVERITIES.map((value) => (
+              <Link
+                key={value}
+                href={hrefWith(current, { severity: value })}
+                className={`${styles.filterChip} ${severity === value ? styles.filterChipActive : ""}`}
+              >
+                {ISSUE_SEVERITY_LABELS[value]}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Category</span>
+          <div className={styles.filterChips}>
+            <Link
+              href={hrefWith(current, { category: undefined })}
+              className={`${styles.filterChip} ${!category ? styles.filterChipActive : ""}`}
+            >
+              All
+            </Link>
+            {CATEGORIES.map((value) => (
+              <Link
+                key={value}
+                href={hrefWith(current, { category: value })}
+                className={`${styles.filterChip} ${category === value ? styles.filterChipActive : ""}`}
+              >
+                {ISSUE_CATEGORY_LABELS[value]}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {(status || severity || category) && (
+          <Link href="/issues" className={styles.filterReset}>
+            Reset filters
+          </Link>
+        )}
+      </div>
+
+      <section className={`card ${styles.listCard}`}>
+        {rows.length === 0 ? (
+          <div className={styles.emptyPanel}>
+            <EmptyState
+              title="No issues match those filters."
+              description="Clear the filters or wait for the next call to raise an issue."
+              action={
+                <Link href="/issues" className="button button-small button-ghost">
+                  Clear filters
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className={`${styles.listScroll} ${styles.issuesCompact}`}>
+            <div className={styles.issueRow + " " + styles.issueHead}>
+              <span>Issue</span>
+              <span>Category</span>
+              <span>Severity</span>
+              <span>Status</span>
+              <span>Owner</span>
+              <span className={styles.hideTablet}>Age</span>
+              <span />
+            </div>
+            {rows.map((issue) => (
+              <Link key={issue.id} href={`/issues/${issue.id}`} className={styles.issueRow}>
+                <span className={styles.issueMain}>
+                  <strong>
+                    {ISSUE_CATEGORY_LABELS[issue.category]} at {issue.stop_name}
+                  </strong>
+                  <small>{issue.description}</small>
+                  {issue.status === "resolved" && issue.resolution_note ? (
+                    <small>Resolution: {issue.resolution_note}</small>
+                  ) : null}
+                </span>
+                <span>
+                  <CategoryBadge category={issue.category} />
+                </span>
+                <span>
+                  <SeverityBadge severity={issue.severity} />
+                </span>
+                <span>
+                  <IssueStatusBadge status={issue.status} />
+                </span>
+                <span className={styles.personCopy}>
+                  <strong>{issue.owner_name ?? "Unassigned"}</strong>
+                  <span>{issue.passenger_name}</span>
+                </span>
+                <span className={`${styles.queueMeta} ${styles.hideTablet}`}>
+                  {issueAge(issue.created_at)}
+                  <span>{issue.trip_route}</span>
+                </span>
+                <span className={styles.rowEnd}>
+                  <ArrowRight size={14} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

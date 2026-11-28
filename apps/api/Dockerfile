@@ -9,12 +9,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Optional Turso/libSQL support. Enable with:
-# docker build --build-arg INSTALL_TURSO=true ...
-ARG INSTALL_TURSO=false
+# Turso/libSQL support ships by default; the driver installs without keys.
 COPY requirements-turso.txt .
-RUN if [ "$INSTALL_TURSO" = "true" ]; then pip install --no-cache-dir -r requirements-turso.txt; fi
+RUN pip install --no-cache-dir -r requirements-turso.txt
 
+COPY alembic.ini .
+COPY migrations ./migrations
 COPY app ./app
 RUN mkdir -p /data
 

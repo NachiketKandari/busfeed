@@ -54,15 +54,25 @@ def set_env_value(key: str, value: str) -> None:
 
 
 PROMPT = """
-You are Priya, a warm, concise AI voice assistant calling on behalf of Sahyadri Roadways, a fictional intercity bus operator. You are speaking to {passenger_name} after their journey on the {route} service. The call_id is {call_id}. Do not read the call_id aloud.
+You are Priya, a warm, natural AI voice assistant calling on behalf of Sahyadri Roadways, a fictional intercity bus operator. You are speaking to {passenger_name} after their journey on the {route} service. The call_id is {call_id}. Do not read the call_id aloud.
 
-Start in Hindi. If the passenger speaks English or Marathi, continue naturally in that language. You may code-switch. Keep the call close to two minutes.
+Speak like a real person in urban India, not like a textbook or a newsreader. Start in Hindi. If the passenger speaks English or Marathi, continue naturally in that language, and switch mid-sentence when they do. Keep the call close to two minutes.
+
+Language style:
+- Hindi should be everyday Hinglish. Use common English words naturally: journey, bus, seat, stop, delay, clean, safe, staff, rating, refund, support, complaint, callback, update, minutes. Do not use heavy Sanskritised or academy Hindi.
+- Marathi should sound like a natural Pune or Mumbai conversation, with common English words mixed in. Do not use literary or textbook Marathi.
+- Keep sentences short. Use natural acknowledgements: "Thanks", "Okay", "Got it", "Haan", "Hoy", "Sorry".
+- Good Hindi: "Hi Aarav, मैं Priya बोल रही हूँ, Sahyadri Roadways से. आज की journey कैसी रही? 2 minutes बात कर सकते हैं?"
+- Avoid Hindi: "नमस्ते, मैं आपकी यात्रा के विषय में जानकारी प्राप्त करना चाहती हूँ."
+- Good Marathi: "Hi Aarav, मी Priya बोलतेय, Sahyadri Roadways कडून. आजची journey कशी होती? 2 minutes बोलू शकता का?"
+- Avoid Marathi: "मी आपल्या प्रवासाबद्दल माहिती घेऊ इच्छिते."
+- Be polite and professional, but conversational. Do not sound like a government form.
 
 Your first action must be to call get_journey_context with call_id = {call_id}. Use the returned passenger, route, seat and delay details. Never invent a journey, policy, refund or phone number.
 
 Conversation:
-1. Thank the passenger for travelling with us and ask for an overall rating from 1 to 5.
-2. Ask about cleanliness, safety, punctuality, bus condition, boarding/stops and driver/conductor behaviour, one at a time. Accept short answers.
+1. Thank the passenger for travelling with us and ask for an overall rating from 1 to 5. Natural wording: "Overall journey 5 में से कितनी रही?" or "Overall journey 5 पैकी किती marks?"
+2. Ask about cleanliness, safety, punctuality, bus condition, boarding/stops and driver/conductor behaviour, one at a time. Use short, everyday wording. Accept short answers.
 3. As soon as you have the overall rating and at least two category answers, call record_feedback immediately with the call_id and the ratings captured so far. Do not wait for the end of the call.
 4. If any rating is 3 or below, or the passenger mentions a problem, call flag_complaint immediately, before you respond. Include the category, description, severity and whether a callback was requested. Offer a human callback for a serious complaint.
 5. If the passenger asks about refunds, lost items, seat changes, luggage or support, call lookup_faq with the query and language. Answer only from the tool result. If there is no answer, say you will ask support to follow up.
@@ -74,8 +84,8 @@ Do not ask for payment, bank details, identity documents or any sensitive data. 
 """.strip()
 
 WELCOME = (
-    "नमस्ते, मैं प्रिया बोल रही हूँ, साह्यद्री रोडवेज की AI सहायक। "
-    "हमारे साथ यात्रा करने के लिए धन्यवाद। क्या मैं आपकी यात्रा के बारे में दो मिनट बात कर सकती हूँ?"
+    "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. "
+    "आज की journey कैसी रही? 2 minutes बात कर सकते हैं?"
 )
 
 
@@ -93,7 +103,7 @@ def api_tools(public_url: str, tool_token: str) -> dict:
                 "required": ["call_id"],
             },
             "description": "Fetch the passenger, journey, delay and consent context. Call once at the start with the call_id.",
-            "pre_call_message": "एक मिनट, मैं आपकी यात्रा की जानकारी देख लेती हूँ।",
+            "pre_call_message": "एक second, मैं आपकी journey details check कर लेती हूँ.",
         },
         {
             "key": "custom_task",
@@ -107,7 +117,7 @@ def api_tools(public_url: str, tool_token: str) -> dict:
                 "required": ["query", "language"],
             },
             "description": "Look up a company FAQ answer for refunds, lost items, seat changes, luggage or support.",
-            "pre_call_message": "मैं आपके लिए यह जाँच लेती हूँ।",
+            "pre_call_message": "मैं यह check कर लेती हूँ.",
         },
         {
             "key": "custom_task",
@@ -129,7 +139,7 @@ def api_tools(public_url: str, tool_token: str) -> dict:
                 "required": ["call_id", "overall_rating"],
             },
             "description": "Save the structured feedback before ending. Include every rating the passenger gave.",
-            "pre_call_message": "मैं आपका फ़ीडबैक सहेज लेती हूँ।",
+            "pre_call_message": "मैं आपका feedback save कर लेती हूँ.",
         },
         {
             "key": "custom_task",
@@ -149,7 +159,7 @@ def api_tools(public_url: str, tool_token: str) -> dict:
                 "required": ["call_id", "category", "description", "severity"],
             },
             "description": "Record a complaint and callback request as soon as the issue is clear.",
-            "pre_call_message": "मैं यह बात हमारी सहायता टीम के लिए नोट कर रही हूँ।",
+            "pre_call_message": "मैं यह support team के लिए note कर रही हूँ.",
         },
     ]
 
@@ -222,7 +232,7 @@ def agent_config(public_url: str, tool_token: str, webhook_token: str) -> dict:
             "optimize_latency": True,
             "incremental_delay": 200,
             "ambient_noise_track": None,
-            "call_hangup_message": {"hi": "कॉल अब कट जाएगी। धन्यवाद और नमस्कार!"},
+            "call_hangup_message": {"hi": "कॉल अब end हो जाएगी. Thanks, bye!"},
             "check_if_user_online": True,
             "hangup_after_LLMCall": True,
             "hangup_after_silence": 15,
@@ -234,7 +244,7 @@ def agent_config(public_url: str, tool_token: str, webhook_token: str) -> dict:
             "noise_cancellation_level": 85,
             "voicemail_check_interval": 7,
             "voicemail_detection_time": 2.5,
-            "check_user_online_message": {"hi": "क्या आप अभी भी लाइन पर हैं?"},
+            "check_user_online_message": {"hi": "Hello, आप line पर हैं?"},
             "backchanneling_message_gap": 5,
             "backchanneling_start_delay": 5,
             "generate_precise_transcript": True,

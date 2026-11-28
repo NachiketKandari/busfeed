@@ -105,8 +105,8 @@ def faq_tool(body: FaqRequest, db: Session = Depends(get_db)) -> dict:
     if not result:
         fallback = {
             "en": "I don't have that detail with me. I can ask our support team to follow up.",
-            "hi": "यह जानकारी मेरे पास नहीं है। मैं हमारी सहायता टीम से फ़ॉलो-अप के लिए कह सकती हूँ।",
-            "mr": "ही माहिती माझ्याकडे नाही. मी आमच्या सहाय्य टीमला फॉलो-अपसाठी सांगू शकते.",
+            "hi": "यह detail मेरे पास नहीं है, but मैं support team से follow-up करा दूँगी.",
+            "mr": "ही detail माझ्याकडे नाही, पण मी support team कडून follow-up करते.",
         }[body.language]
         return {"found": False, "answer": fallback, "query": body.query}
     return {"found": True, **result}

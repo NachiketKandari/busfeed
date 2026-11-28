@@ -1,23 +1,38 @@
 name: busfeed
 
+x-api-environment: &api-environment
+  APP_ENV: production
+  # sqlite is the zero-key local default. Set DB_BACKEND=turso for the pilot.
+  DB_BACKEND: ${DB_BACKEND:-sqlite}
+  DEMO_MODE: ${DEMO_MODE:-true}
+  SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+  SEED_PILOT_DATA: ${SEED_PILOT_DATA:-true}
+  SEED_OPS_DEMO: ${SEED_OPS_DEMO:-true}
+  CALL_MODE: ${CALL_MODE:-mock}
+  COMPANY_TIMEZONE: Asia/Kolkata
+  DATABASE_URL: sqlite:////data/busfeed.db
+  TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
+  TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
+  API_PUBLIC_URL: ${API_PUBLIC_URL:-}
+  AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:-}
+  BOLNA_API_KEY: ${BOLNA_API_KEY:-}
+  BOLNA_AGENT_ID: ${BOLNA_AGENT_ID:-}
+  BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
+  BOLNA_WEBHOOK_TOKEN: ${BOLNA_WEBHOOK_TOKEN:-}
+  TEST_PHONE_NUMBER: ${TEST_PHONE_NUMBER:-}
+  LIVE_TESTER_NUMBERS: ${LIVE_TESTER_NUMBERS:-}
+  WORKER_PROVIDER: ${WORKER_PROVIDER:-mock}
+  MOCK_CALL_OUTCOME: ${MOCK_CALL_OUTCOME:-answered}
+  WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-3}
+  WORKER_HEARTBEAT_SECONDS: ${WORKER_HEARTBEAT_SECONDS:-15}
+  WORKER_HEARTBEAT_STALE_SECONDS: ${WORKER_HEARTBEAT_STALE_SECONDS:-90}
+  WORKER_STALE_SECONDS: ${WORKER_STALE_SECONDS:-180}
+
 services:
   api:
     build:
       context: ./apps/api
-    environment:
-      APP_ENV: production
-      DEMO_MODE: "true"
-      SEED_DEMO_DATA: "true"
-      CALL_MODE: ${CALL_MODE:-mock}
-      COMPANY_TIMEZONE: Asia/Kolkata
-      DATABASE_URL: sqlite:////data/busfeed.db
-      API_PUBLIC_URL: ${API_PUBLIC_URL:-}
-      AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:-}
-      BOLNA_API_KEY: ${BOLNA_API_KEY:-}
-      BOLNA_AGENT_ID: ${BOLNA_AGENT_ID:-}
-      BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
-      BOLNA_WEBHOOK_TOKEN: ${BOLNA_WEBHOOK_TOKEN:-}
-      TEST_PHONE_NUMBER: ${TEST_PHONE_NUMBER:-}
+    environment: *api-environment
     volumes:
       - busfeed-data:/data
     expose:
@@ -34,6 +49,30 @@ services:
       timeout: 4s
       retries: 24
       start_period: 10s
+
+  worker:
+    build:
+      context: ./apps/api
+    command: ["python", "-m", "app.worker"]
+    environment: *api-environment
+    volumes:
+      - busfeed-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from app.worker import check_health; raise SystemExit(0 if check_health() else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   web:
     build:
@@ -53,7 +92,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3000').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3000/conductor').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s

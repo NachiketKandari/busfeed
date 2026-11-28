@@ -240,6 +240,13 @@ export interface IntegrationStatus {
     message: string;
   };
   database: { kind: string; label: string; ready: boolean };
+  worker: {
+    status: string;
+    ready: boolean;
+    last_seen_at: string | null;
+    age_seconds: number | null;
+    version: string | null;
+  };
   simulator: { ready: boolean; mode: string; message: string };
   agent_tools: { token_present: boolean; base: string | null };
   warnings: string[];

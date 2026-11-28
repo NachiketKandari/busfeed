@@ -5,6 +5,8 @@ def test_health_and_overview(client):
     health = client.get("/api/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
+    assert health.json()["db_ok"] is True
+    assert health.json()["schema_revision"]
 
     response = client.get("/api/overview")
     assert response.status_code == 200
@@ -58,28 +60,28 @@ def test_simulator_creates_structured_feedback(client):
 
     complaint = client.post(
         f"/api/simulator/sessions/{call_id}/turns",
-        json={"text": "बस 25 मिनट देर से चली और किसी ने नहीं बताया", "language": "hi"},
+        json={"text": "Bus 25 minutes late थी और किसी ने update नहीं दिया", "language": "hi"},
     )
     assert complaint.status_code == 200
     assert complaint.json()["state"] == "callback"
 
     callback = client.post(
         f"/api/simulator/sessions/{call_id}/turns",
-        json={"text": "हाँ, कॉल कीजिए", "language": "hi"},
+        json={"text": "हाँ, call कीजिए", "language": "hi"},
     )
     assert callback.status_code == 200
     assert callback.json()["state"] == "extra"
 
     faq = client.post(
         f"/api/simulator/sessions/{call_id}/turns",
-        json={"text": "रिफंड नीति", "language": "hi"},
+        json={"text": "Refund policy", "language": "hi"},
     )
     assert faq.status_code == 200
-    assert any("रिफंड" in message["text"] for message in faq.json()["messages"])
+    assert any("refund" in message["text"].lower() for message in faq.json()["messages"])
 
     done = client.post(
         f"/api/simulator/sessions/{call_id}/turns",
-        json={"text": "बस इतना ही", "language": "hi"},
+        json={"text": "Bas इतना ही", "language": "hi"},
     )
     assert done.status_code == 200
     assert done.json()["state"] == "confirm"
@@ -101,6 +103,36 @@ def test_simulator_creates_structured_feedback(client):
     assert record["complaint"]["follow_up_requested"] is True
     assert len(record["turns"]) >= 15
     assert {event["tool"] for event in record["tool_events"]} >= {"get_journey_context", "record_feedback", "flag_complaint"}
+
+
+def test_marathi_simulator_uses_natural_quick_replies(client):
+    start = client.post(
+        "/api/simulator/sessions",
+        json={"journey_id": "jny_2059", "language": "mr"},
+    )
+    assert start.status_code == 200
+    session = start.json()
+    assert "हो, बोला" in session["quick_replies"]
+    call_id = session["call_id"]
+
+    for text in ["हो, बोला", "4", "5", "4", "5", "4", "5", "4", "Etkech"]:
+        turn = client.post(
+            f"/api/simulator/sessions/{call_id}/turns",
+            json={"text": text, "language": "mr"},
+        )
+        assert turn.status_code == 200, turn.text
+    assert turn.json()["state"] == "confirm"
+
+    finish = client.post(
+        f"/api/simulator/sessions/{call_id}/turns",
+        json={"text": "हो, बरोबर आहे", "language": "mr"},
+    )
+    assert finish.status_code == 200
+    assert finish.json()["done"] is True
+
+    record = client.get(f"/api/calls/{call_id}").json()
+    assert record["feedback"]["overall_rating"] == 4
+    assert record["complaint"] is None
 
 
 def test_opt_out_is_recorded(client):

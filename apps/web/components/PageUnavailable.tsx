@@ -22,7 +22,7 @@ export function PageUnavailable({ message }: { message?: string | null }) {
           <Link href="/" className="button button-primary">
             <RefreshCcw size={15} /> Retry dashboard
           </Link>
-          <a href="http://localhost:8000/api/docs" className="button button-ghost" target="_blank" rel="noreferrer">
+          <a href="/backend/docs" className="button button-ghost" target="_blank" rel="noreferrer">
             API docs <ArrowUpRight size={14} />
           </a>
         </div>

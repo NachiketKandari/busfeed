@@ -3,13 +3,15 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ..config import settings
+from ..services.call_jobs import worker_health
 from ..timeutils import iso_utc, utcnow
+from .deps import DbSession
 
 router = APIRouter(tags=["integrations"])
 
 
 @router.get("/integrations/status")
-def integration_status() -> dict:
+def integration_status(db: DbSession) -> dict:
     public_url = settings.api_public_url.rstrip("/")
     webhook_url = f"{public_url}/backend/webhooks/bolna" if public_url else None
     tools_base = f"{public_url}/backend/agent/tools" if public_url else None
@@ -21,17 +23,30 @@ def integration_status() -> dict:
     }
     warnings: list[str] = []
     if not settings.bolna_configured:
-        warnings.append("Bolna is not configured. Simulated calls and the dashboard are fully available.")
+        warnings.append(
+            "Bolna is not configured. Simulated calls and the dashboard are fully available."
+        )
     if settings.call_mode == "live" and not settings.bolna_configured:
         warnings.append("Live mode is selected, but Bolna credentials are incomplete.")
     if settings.bolna_configured and not public_url:
-        warnings.append("API_PUBLIC_URL is not set, so Bolna cannot reach agent tools or webhooks.")
+        warnings.append(
+            "API_PUBLIC_URL is not set, so Bolna cannot reach agent tools or webhooks."
+        )
     if settings.bolna_configured and not settings.bolna_webhook_token:
-        warnings.append("BOLNA_WEBHOOK_TOKEN is empty. Configure it before accepting live callbacks.")
+        warnings.append(
+            "BOLNA_WEBHOOK_TOKEN is empty. Configure it before accepting live callbacks."
+        )
     if not settings.agent_tool_token and settings.bolna_configured:
         warnings.append("AGENT_TOOL_TOKEN is empty. Agent tools are not authenticated.")
     if settings.bolna_configured and not settings.test_phone_number:
-        warnings.append("TEST_PHONE_NUMBER is not set. Public live calls stay locked until a test number is configured.")
+        warnings.append(
+            "TEST_PHONE_NUMBER is not set. Public live calls stay locked until a test number is configured."
+        )
+    worker = worker_health(db)
+    if not worker.ready:
+        warnings.append(
+            "Worker heartbeat is missing or stale. Scheduled call jobs will not be dialled."
+        )
 
     return {
         "timestamp": iso_utc(utcnow()),
@@ -47,7 +62,9 @@ def integration_status() -> dict:
             "configured": settings.bolna_configured,
             "api_key_present": bool(settings.bolna_api_key),
             "agent_id_present": bool(settings.bolna_agent_id),
-            "agent_id_tail": settings.bolna_agent_id[-4:] if settings.bolna_agent_id else None,
+            "agent_id_tail": settings.bolna_agent_id[-4:]
+            if settings.bolna_agent_id
+            else None,
             "from_number_present": bool(settings.bolna_from_number),
             "webhook_token_present": bool(settings.bolna_webhook_token),
             "public_url_configured": bool(public_url),
@@ -64,6 +81,7 @@ def integration_status() -> dict:
             "label": database_labels.get(settings.database_kind, "Database"),
             "ready": True,
         },
+        "worker": worker.model_dump(mode="json"),
         "simulator": {
             "ready": True,
             "mode": "mock",

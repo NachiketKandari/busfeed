@@ -1,0 +1,168 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { CheckCircle2, RotateCcw, UserRound } from "lucide-react";
+
+import { IssueStatusBadge } from "@/components/OpsBadges";
+import { clientFetch } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import type { IssueStatus, OpsIssueDetail } from "@/lib/ops";
+import styles from "./ops.module.css";
+
+type UpdateResponse = {
+  issue: OpsIssueDetail;
+  message: string;
+};
+
+export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
+  const router = useRouter();
+  const [owner, setOwner] = useState(issue.owner_name ?? "");
+  const [note, setNote] = useState(
+    issue.status === "resolved" ? (issue.resolution_note ?? "") : "",
+  );
+  const [status, setStatus] = useState<IssueStatus>(issue.status);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOwner(issue.owner_name ?? "");
+    setNote(issue.status === "resolved" ? (issue.resolution_note ?? "") : "");
+    setStatus(issue.status);
+  }, [
+    issue.id,
+    issue.owner_name,
+    issue.status,
+    issue.resolution_note,
+  ]);
+
+  async function patch(nextStatus: IssueStatus, withNote: boolean) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const body: Record<string, unknown> = { status: nextStatus };
+      if (owner.trim()) body.owner_name = owner.trim();
+      if (withNote && note.trim()) body.resolution_note = note.trim();
+      const result = await clientFetch<UpdateResponse>(`/issues/${issue.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      });
+      setMessage(result.message);
+      setStatus(result.issue.status);
+      setOwner(result.issue.owner_name ?? "");
+      if (result.issue.status === "resolved") {
+        setNote(result.issue.resolution_note ?? "");
+      }
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the issue.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function resolve() {
+    if (!owner.trim() || !note.trim()) {
+      setError("Add an owner and an action note before resolving this issue.");
+      return;
+    }
+    void patch("resolved", true);
+  }
+
+  if (status === "resolved") {
+    return (
+      <div className={styles.resolutionCard}>
+        <div className={styles.resolvedSummary}>
+          <strong>
+            <CheckCircle2 size={13} /> Closed with an action note
+          </strong>
+          <p>{issue.resolution_note || "No resolution note recorded."}</p>
+          <span>
+            {issue.owner_name ? `Owner: ${issue.owner_name}` : "No owner"}
+            {issue.resolved_at ? ` · ${formatDateTime(issue.resolved_at)}` : ""}
+          </span>
+        </div>
+        <div className={styles.formActions}>
+          <button
+            type="button"
+            className="button button-small button-ghost"
+            onClick={() => void patch("open", false)}
+            disabled={busy}
+          >
+            <RotateCcw size={13} />
+            {busy ? "Reopening…" : "Reopen issue"}
+          </button>
+        </div>
+        {message && <div className={styles.inlineMessage}>{message}</div>}
+        {error && <div className={styles.inlineError}>{error}</div>}
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.resolutionCard}>
+      <div className={styles.formActions}>
+        <IssueStatusBadge status={status} />
+        <span className={styles.metaLabel}>
+          Owner + action note required to close
+        </span>
+      </div>
+
+      <label className={styles.field}>
+        <span className={styles.label}>Owner</span>
+        <div className={styles.ownerRow}>
+          <input
+            className={styles.input}
+            value={owner}
+            onChange={(event) => setOwner(event.target.value)}
+            placeholder="Ops Lead"
+            maxLength={160}
+          />
+          <button
+            type="button"
+            className="button button-small button-ghost"
+            onClick={() => setOwner("Ops Lead")}
+          >
+            <UserRound size={13} /> Assign to me
+          </button>
+        </div>
+      </label>
+
+      <label className={styles.field}>
+        <span className={styles.label}>Action note</span>
+        <textarea
+          className={styles.textarea}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="What did you do, and what happens next?"
+          maxLength={4000}
+        />
+      </label>
+
+      <div className={styles.formActions}>
+        <button
+          type="button"
+          className="button button-small button-primary"
+          onClick={resolve}
+          disabled={busy}
+        >
+          <CheckCircle2 size={13} />
+          {busy ? "Saving…" : "Resolve issue"}
+        </button>
+        <button
+          type="button"
+          className="button button-small button-ghost"
+          onClick={() => void patch("in_review", true)}
+          disabled={busy}
+        >
+          {status === "in_review" ? "Save owner / note" : "Move to in review"}
+        </button>
+      </div>
+
+      {message && <div className={styles.inlineMessage}>{message}</div>}
+      {error && <div className={styles.inlineError}>{error}</div>}
+    </div>
+  );
+}

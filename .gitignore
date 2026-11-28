@@ -11,6 +11,7 @@ credentials/
 # JavaScript / Next.js
 node_modules/
 .next/
+apps/web/AGENTS.md
 out/
 dist/
 build/
@@ -39,6 +40,7 @@ htmlcov/
 *.db
 *.sqlite
 *.sqlite3
+backups/
 postgres-data/
 pgdata/
 *.log

@@ -1,3 +1,4 @@
-# Optional Turso/libSQL support for Linux containers and hosted deployments.
-# The local Windows development path uses Python's built-in sqlite3 driver.
-sqlalchemy-libsql>=0.1,<1.0
+# Optional Turso/libSQL support for hosted deployments.
+# The `libsql` package ships prebuilt wheels for Windows and Linux and speaks
+# HTTP, which avoids a Rust build and works with Turso Cloud.
+libsql>=0.1.11,<0.2

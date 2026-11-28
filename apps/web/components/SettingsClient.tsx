@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Activity,
   AlertTriangle,
   Bot,
   CheckCircle2,
@@ -24,6 +25,7 @@ import {
 
 import { Badge } from "@/components/Badge";
 import { clientFetch } from "@/lib/api";
+import { formatTime } from "@/lib/format";
 import type { Campaign, IntegrationStatus, Language, Question } from "@/lib/types";
 
 const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
@@ -433,6 +435,34 @@ export function SettingsClient({
               </Badge>
             </div>
             <p>SQLite by default. Point the environment at Turso for a hosted, edge-replicated database.</p>
+          </div>
+
+          <div className="integration-block">
+            <div className="integration-head">
+              <span className="integration-icon">
+                <Activity size={16} />
+              </span>
+              <div>
+                <strong>Call worker</strong>
+                <span>
+                  {integration.worker.ready
+                    ? `Heartbeat live · ${integration.worker.status}`
+                    : "No recent heartbeat"}
+                </span>
+              </div>
+              <Badge tone={integration.worker.ready ? "success" : "warning"} dot>
+                {integration.worker.ready ? "Ready" : "Offline"}
+              </Badge>
+            </div>
+            <p>
+              Polls due call jobs, records one call attempt, and retries a no-answer once after
+              10 minutes.
+            </p>
+            <p className="fine-print">
+              {integration.worker.last_seen_at
+                ? `Last seen ${formatTime(integration.worker.last_seen_at)} IST`
+                : "Start the worker to process scheduled jobs."}
+            </p>
           </div>
 
           <div className="integration-block">

@@ -1,4 +1,4 @@
-"""Update the existing BusFeed Bolna agent prompt through the remote MCP."""
+"""Update the existing BusFeed Bolna agent prompt and welcome message through the remote MCP."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from create_busfeed_agent import PROMPT, required_env  # noqa: E402
+from create_busfeed_agent import PROMPT, WELCOME, required_env  # noqa: E402
 
 MCP_URL = "https://mcp.bolna.ai/api/mcp"
 
@@ -33,7 +33,11 @@ async def run() -> None:
                 await session.initialize()
                 result = await session.call_tool(
                     "update_agent",
-                    {"agent_id": agent_id, "agent_prompts": {"task_1": {"system_prompt": PROMPT}}},
+                    {
+                        "agent_id": agent_id,
+                        "agent_config": {"agent_welcome_message": WELCOME},
+                        "agent_prompts": {"task_1": {"system_prompt": PROMPT}},
+                    },
                 )
                 print(json.dumps(getattr(result, "structured_content", None) or {}, indent=2)[:1000])
                 print("updated" if not getattr(result, "is_error", False) else "error")
