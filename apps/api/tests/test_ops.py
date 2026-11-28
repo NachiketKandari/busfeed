@@ -127,6 +127,8 @@ def test_feedback_filters_detail_and_masked_phone(ops_client):
     assert body["issue"]["category"] == "stop_boarding"
     assert [alert["type"] for alert in body["alerts"]] == ["stop_mismatch"]
     assert body["conductor"] == "Suresh Pawar"
+    tool_names = {event["tool"] for event in body["tool_events"]}
+    assert {"trip_context", "flag_stop_mismatch", "record_feedback"} <= tool_names
 
     missing = ops_client.get("/api/feedback/call_missing")
     assert missing.status_code == 404
@@ -223,13 +225,19 @@ def test_trip_list_and_detail(ops_client):
     body = detail.json()
     assert len(body["stops"]) == 9
     assert len(body["manifest"]) == 8
-    assert len(body["calls"]) == 6
+    assert len(body["calls"]) == 8
     assert len(body["issues"]) == 5
     assert len(body["alerts"]) == 3
     assert all(row["phone_masked"].startswith("••••") for row in body["manifest"])
+    assert {call["status"] for call in body["calls"]} == {
+        "completed",
+        "no_answer",
+        "failed",
+    }
     assert all(
         attempt["status"] == "completed"
         for call in body["calls"]
+        if call["status"] == "completed"
         for attempt in call["attempts"]
     )
     assert any(row["is_live_tester"] is False for row in body["manifest"])
@@ -312,4 +320,4 @@ def test_ops_demo_seed_is_idempotent(ops_client):
         assert issue is not None
         assert issue.owner_name and issue.resolution_note and issue.resolved_at
         call_jobs = db.scalars(select(CallJob)).all()
-        assert len(call_jobs) == 6
+        assert len(call_jobs) == 8

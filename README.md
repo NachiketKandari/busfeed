@@ -8,7 +8,7 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 
 > **Status:** working prototype. The dashboard, seeded data, FastAPI agent tools, mock voice simulator, call records, complaints and campaign settings are implemented. Docker Compose is verified locally and in GitHub Actions. A 2:35 product demo and a PDF pitch deck are included. The live Bolna agent is created and verified through the remote MCP, and a real test call connected successfully. The first live call missed the final feedback-save tool, so a post-call fallback and a hardened prompt were added.
 >
-> **Build in progress:** the clean-subset schema, seed, conductor flow, mock call worker and ops workspace (M0–M4) are in place on Alembic, with local SQLite and Turso/libSQL support. The live Bolna path is next. Legacy demo routes remain accessible by URL until M7 removes them.
+> **Build in progress:** the clean-subset schema, seed, conductor flow, mock/live call worker and ops workspace (M0–M5) are in place on Alembic, with local SQLite and Turso/libSQL support. M5's live Bolna path, pilot agent tools, webhook and named-tunnel config are implemented; one real allowlisted call is pending the tunnel hostname and tester confirmation. Legacy demo routes remain accessible by URL until M7 removes them.
 
 ## The loop
 
@@ -26,21 +26,25 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 - **Issues** — a filterable queue and an issue detail page with the call evidence, transcript, linked alerts and a note history. Resolution requires an owner and an action note; reopening keeps the history.
 - **Trips** — a trip board and detail page with conductor, bus, stop timeline, manifest, masked phone numbers, call jobs and attempts, issues, alerts and conductor exceptions.
 - **Conductor mobile view** — mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs only for allowlisted live testers destined for that stop.
-- **Call worker** — a separate process polls due jobs, places one mock attempt, retries a no-answer once after 10 minutes, and exposes a heartbeat. The kill switch cancels scheduled and queued work.
+- **Call worker** — a separate process polls due jobs, places a mock or live Bolna attempt, retries a no-answer once after 10 minutes, and exposes a heartbeat. The kill switch cancels scheduled and queued work.
+- **Live Bolna path** — the pilot agent calls four token-protected tools (trip context, record feedback, flag stop mismatch, flag safety). The webhook finalizes the attempt and transcript. A live attempt stays dialing until the terminal webhook, and recovery leaves it alone for 30 minutes instead of redialling.
+- **Post-call capture** — the full terminal webhook is stored gzip-compressed in `stored_webhooks` (not as raw JSON on every row). Explicit Bolna `extracted_data` is processed into feedback, one issue and any stop-mismatch or safety alert; if structured data is absent, a conservative "N out of 5" transcript fallback records only the rating and summary. Agent tool evidence wins over the post-call fallback. `scripts/inspect_webhook.py` decompresses a stored payload for debugging.
+- **Demo use cases** — a local historical trip covers clean, punctuality, cleanliness, stop mismatch, safety, resolved staff, a no-answer retry and a failed dial, with the same tool trace the live agent produces. See [docs/planning/demo-use-cases.md](docs/planning/demo-use-cases.md).
 - **Legacy surfaces** — the original overview, journeys, passengers, call records, simulator and campaign settings remain by URL for the local demo until M7 removes them. They are not in the primary ops navigation.
 
-The local demo seeds one active pilot trip and one completed historical trip with labelled simulator calls, feedback, issues and alerts. Synthetic riders are never dialled. Live testers are privately allowlisted.
+The local demo seeds one active pilot trip and one completed historical trip with labelled simulator calls, feedback, issues, alerts, a retry and a failed dial. Synthetic riders are never dialled. Live testers are privately allowlisted.
 
 ## Stack
 
-- **Next.js 16** web app: conductor mobile pages now, ops desktop pages in M4
+- **Next.js 16** web app: ops desktop and conductor mobile in one responsive app
 - **FastAPI** API, agent tools, simulator, webhook and business logic
-- **Worker** separate process for durable call jobs and retries
+- **Worker** separate process for durable call jobs, retries and the live Bolna provider
 - **SQLAlchemy** data layer
 - **SQLite** for the zero-key local and Docker demo
 - **Turso / libSQL** optional hosted SQLite
 - **Supabase / PostgreSQL** optional hosted Postgres via `DATABASE_URL`
 - **Bolna** live outbound calling and multilingual voice orchestration
+- **Cloudflare Tunnel** optional named-tunnel profile for the two Bolna paths only
 - **Docker Compose** one-command startup for web, API and worker
 
 The data layer defaults to SQLite so judges can start the app with no secrets. Docker Compose also defaults to SQLite (`DB_BACKEND=sqlite`); set `DB_BACKEND=turso` plus the Turso variables only for the hosted pilot. Supabase is a Postgres connection-string change. See [docs/architecture.md](docs/architecture.md).
@@ -112,7 +116,7 @@ cd apps/api
 python -m pytest
 ```
 
-The test suite covers the API, full Hindi and Marathi simulator conversations, opt-out handling, webhook idempotency, the post-call feedback fallback, the clean-subset seed, conductor matching/idempotency/kill switch, the worker retry/terminal-state/recovery paths, the ops home/feedback/issues/trips APIs, issue resolution rules, alert acknowledgement/resolution, the database backend switch and the Alembic upgrade path.
+The test suite covers the API, full Hindi and Marathi simulator conversations, opt-out handling, webhook idempotency, the post-call feedback fallback, the clean-subset seed, conductor matching/idempotency/kill switch, the worker retry/terminal-state/recovery paths, the live Bolna provider, the pilot agent tools and token gates, live-call webhook finalization, the one-retry policy, the allowlist and demo-number gates, ops home/feedback/issues/trips APIs, issue resolution rules, alert acknowledgement/resolution, the database backend switch and the Alembic upgrade path.
 
 ### Clean-subset pilot seed
 
@@ -135,11 +139,29 @@ python -m app.seed_clean --with-ops-demo
 
 Docker Compose enables this with `SEED_OPS_DEMO=true` on local SQLite. It is never applied to the hosted Turso pilot.
 
+## Live pilot path
+
+M5 turns the same worker into a real Bolna caller. Do this only for the private
+pilot, never on a public dashboard.
+
+1. **Named tunnel.** Follow [infra/cloudflared/README.md](infra/cloudflared/README.md). The tunnel routes only `/api/agent/tools/pilot/*` and `/api/webhooks/bolna` to FastAPI; the ops and conductor UI return 404 from the public hostname.
+2. **Private configuration.** In `.env`, set `API_PUBLIC_URL` to the tunnel origin, generate `AGENT_TOOL_TOKEN` and `BOLNA_WEBHOOK_TOKEN`, set `BOLNA_API_KEY`, `LIVE_TESTER_NUMBERS` and `TEST_PHONE_NUMBER`. Keep `DEMO_MODE=true` to lock dialling to the test number; set it to `false` only when the private allowlist is the intended gate.
+3. **Create the pilot agent.** The prompt is versioned at `integrations/bolna/pilot_agent_prompt.md`:
+   ```bash
+   python scripts/create_pilot_agent.py
+   ```
+   The script creates the agent with the four pilot tools, points its webhook at `API_PUBLIC_URL/api/webhooks/bolna`, and writes `BOLNA_AGENT_ID` back to `.env` without printing the full id.
+4. **Start the live stack.** Set `CALL_MODE=live` and `WORKER_PROVIDER=bolna`, then start the API and worker. `GET /api/integrations/status` should report `live_call_ready: true`.
+5. **One real call.** Resume calls, mark the tester's stop arrived in the conductor view, and wait eight minutes. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes.
+6. **Stop immediately** with the ops Pause calls button. It cancels scheduled and queued jobs and prevents new dials; it does not hang up a call already in progress.
+
+Only numbers on the private allowlist can be dialled, and demo mode additionally locks the dial to `TEST_PHONE_NUMBER`. Synthetic manifest numbers are blocked at scheduling and again immediately before dialling.
+
 Open **http://localhost:3000/conductor** for the mobile conductor view.
 
 Calls start paused. `LIVE_TESTER_NUMBERS` controls which real numbers can be dialled; synthetic manifest numbers are never allowlisted. On a local SQLite database the clean trip is seeded at API startup when `SEED_PILOT_DATA=true`.
 
-The worker uses the deterministic mock provider in M3. `MOCK_CALL_OUTCOME=answered|no_answer|failed` selects the outcome; `WORKER_POLL_SECONDS` controls the poll interval. A due job becomes one `CallAttempt`. A no-answer or provider failure gets exactly one retry after 10 minutes. A worker restart requeues a claimed-but-not-started job and fails a job that was already dialing instead of redialling it.
+The worker uses the deterministic mock provider by default. `WORKER_PROVIDER=bolna` switches to the live pilot provider. `MOCK_CALL_OUTCOME=answered|no_answer|failed` selects the mock outcome; `WORKER_POLL_SECONDS` controls the poll interval. A due job becomes one `CallAttempt`. A no-answer or provider failure gets exactly one retry after 10 minutes. A worker restart requeues a claimed-but-not-started job and fails a job that was already dialing instead of redialling it. A live attempt with a Bolna execution id stays dialing until its terminal webhook; recovery leaves it alone for `WORKER_LIVE_STALE_SECONDS`.
 
 ## Environment
 
@@ -152,16 +174,23 @@ Copy `.env.example` to `.env` only when you need to override the demo. Do not co
 | `DATABASE_URL` | SQLite by default; set a Supabase/Postgres URL for hosted Postgres |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Turso/libSQL for the hosted private pilot; local SQLite remains the default |
 | `SEED_PILOT_DATA` | Seed the clean pilot trip on local SQLite at startup |
-| `WORKER_PROVIDER` | `mock` in M3; the live Bolna provider arrives in M5 |
+| `WORKER_PROVIDER` | `mock` (default) or `bolna` for the live pilot |
 | `MOCK_CALL_OUTCOME` | `answered`, `no_answer`, or `failed` for worker tests/demos |
 | `WORKER_POLL_SECONDS` | Worker poll interval, default 3 seconds |
 | `WORKER_HEARTBEAT_SECONDS` | Minimum interval between heartbeat writes, default 15 seconds |
 | `WORKER_HEARTBEAT_STALE_SECONDS` | Age after which the worker is reported unhealthy |
+| `WORKER_LIVE_STALE_SECONDS` | How long recovery leaves a live call with a provider id alone, default 1800 |
+| `WEBHOOK_STORE_PAYLOADS` | Store the full terminal webhook gzip-compressed, default true |
+| `WEBHOOK_PAYLOAD_STATUSES` | Statuses captured in full, default `completed,no_answer,failed,declined` |
+| `WEBHOOK_GZIP_LEVEL` | Compression level for stored payloads, default 6 |
+| `WEBHOOK_PAYLOAD_MAX_BYTES` | Skip storage above this raw size, default 10 MB; 0 disables |
 | `BOLNA_API_KEY` | Bolna live calling |
-| `BOLNA_AGENT_ID` | Bolna agent created/verified with the MCP or API |
-| `BOLNA_WEBHOOK_TOKEN` | Shared secret for inbound webhooks |
-| `AGENT_TOOL_TOKEN` | Shared secret for Bolna agent tool calls |
-| `API_PUBLIC_URL` | Public web origin used in agent tool and webhook URLs |
+| `BOLNA_AGENT_ID` | Pilot agent created by `scripts/create_pilot_agent.py` |
+| `BOLNA_FROM_NUMBER` | Optional Bolna outbound number |
+| `BOLNA_WEBHOOK_TOKEN` | Required shared secret for pilot webhooks |
+| `BOLNA_HTTP_TIMEOUT_SECONDS` | Bolna API timeout, default 30 seconds |
+| `AGENT_TOOL_TOKEN` | Required shared secret for pilot agent tools |
+| `API_PUBLIC_URL` | Named-tunnel origin used in the pilot tool and webhook URLs |
 | `TEST_PHONE_NUMBER` | Real E.164 number for an explicit live test call |
 | `LIVE_TESTER_NUMBERS` | Comma-separated E.164 numbers allowed to receive pilot calls |
 
@@ -174,8 +203,9 @@ busfeed/
 ├── apps/
 │   ├── web/                    # Next.js app: ops desktop + conductor mobile
 │   └── api/                    # FastAPI service, worker, tests and seed data
-├── integrations/bolna/         # agent prompt and tool contract
-├── docs/                       # architecture, demo script, pitch notes
+├── integrations/bolna/         # legacy prompt, pilot prompt and tool contract
+├── infra/cloudflared/          # named-tunnel config example and setup
+├── docs/                       # architecture, planning, demo script, pitch notes
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -192,10 +222,9 @@ busfeed/
 
 ## Known gaps
 
-- The live Bolna agent is created and verified. A real test call connected and used journey context and FAQ tools; the agent missed its final feedback-save tool call on that first run.
-- A webhook/backfill fallback now derives structured feedback from Bolna's summary and transcript. The agent prompt has been hardened to save feedback earlier.
-- The natural Hinglish/Marathi prompt and welcome message have been updated in Bolna, but have not yet been tested on a second live call.
-- M3's worker uses the mock provider only. The live Bolna provider, agent tools and webhook for the clean schema are M5.
+- M5's live path is implemented and covered by the local suite. One real allowlisted call is still pending the named tunnel hostname and tester confirmation.
+- The earlier prototype agent and real-call evidence are separate from the clean pilot agent. Run `scripts/create_pilot_agent.py` to create the agent that uses the four M5 tools.
+- The natural Hinglish/Marathi prompt has not yet passed a live Marathi quality test; M6 either verifies it or marks Marathi as a Hindi fallback.
 - M4's ops pages replace the primary navigation, but the old dashboard routes still exist until M7.
 - Live calls are locked to the configured `TEST_PHONE_NUMBER` in demo mode, so a public dashboard cannot dial arbitrary numbers.
 - Turso requires the optional `requirements-turso.txt` build; local SQLite is the default and tested path.
@@ -206,6 +235,10 @@ busfeed/
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Milestones](docs/planning/milestones.md)
+- [Demo use cases](docs/planning/demo-use-cases.md)
+- [Pilot agent prompt](integrations/bolna/pilot_agent_prompt.md)
+- [Named tunnel setup](infra/cloudflared/README.md)
 - [Submission checklist](docs/submission.md)
 - [Demo script](docs/demo-script.md)
 - [Demo video](docs/demo/BusFeed_Demo.mp4) — generated screen recording with synthetic narration

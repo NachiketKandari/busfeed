@@ -15,6 +15,7 @@ from .enums import (
     AlertType,
     CallJobStatus,
     CallStatus,
+    EventSource,
     FeedbackSource,
     IssueCategory,
     IssueNoteKind,
@@ -33,6 +34,7 @@ from .models import (
     Issue,
     IssueNote,
     ManifestPassenger,
+    ToolEvent,
     Trip,
     TripStop,
 )
@@ -86,6 +88,7 @@ class DemoCallSpec:
     reported_stop_name: str | None = None
     reached_safely: bool | None = None
     safety_detail: str | None = None
+    late_night: bool = False
 
 
 CALL_SPECS: tuple[DemoCallSpec, ...] = (
@@ -187,7 +190,7 @@ def _turns(
 ) -> list[tuple[str, str]]:
     first = _first_name(name)
     if language == Language.EN:
-        return [
+        turns = [
             (
                 "agent",
                 f"Hi {first}, this is BusFeed calling after your trip to {stop_name}. Is now a good time?",
@@ -198,8 +201,14 @@ def _turns(
             ("agent", "Thank you. I have noted that for the operations team."),
             ("passenger", "Okay, thank you."),
         ]
-    if language == Language.MR:
-        return [
+        safety = (
+            "It's late. Have you reached home safely?",
+            "Yes, I'm home now."
+            if spec.reached_safely is not False
+            else "No, I don't feel safe yet.",
+        )
+    elif language == Language.MR:
+        turns = [
             (
                 "agent",
                 f"Namaskar {first}, BusFeed madhun bolat aahot. {stop_name} nantarcha pravass kasa hota?",
@@ -210,17 +219,216 @@ def _turns(
             ("agent", "Theek aahe, mi ha feedback ops team la sangto."),
             ("passenger", "Dhanyavaad."),
         ]
-    return [
+        safety = (
+            "Ushira zala. Tumhi ghari surakshit pahunchlat ka?",
+            "Ho, mi ghari aahot."
+            if spec.reached_safely is not False
+            else "Nahi, mi ajun surakshit nahi.",
+        )
+    else:
+        turns = [
+            (
+                "agent",
+                f"Namaste {first}, BusFeed se baat kar rahi hoon. {stop_name} ke baad aapka safar kaisa raha?",
+            ),
+            ("passenger", "Haan, boliye."),
+            ("agent", "Overall journey ko paanch mein se kitna rating denge?"),
+            ("passenger", f"{spec.rating} out of 5. {spec.note}"),
+            ("agent", "Theek hai, main yeh feedback ops team ko de rahi hoon."),
+            ("passenger", "Dhanyavaad."),
+        ]
+        safety = (
+            "Raat ho gayi hai. Aap safely ghar pahunch gaye?",
+            "Haan, main ghar pahunch gaya."
+            if spec.reached_safely is not False
+            else "Nahi, main abhi safe nahi hoon.",
+        )
+    if spec.late_night:
+        turns.insert(-2, ("agent", safety[0]))
+        turns.insert(-1, ("passenger", safety[1]))
+    return turns
+
+
+def _seed_tool_events(
+    db: Session,
+    attempt: CallAttempt,
+    spec: DemoCallSpec,
+    *,
+    prefix: str,
+    trip: Trip,
+    stop: TripStop,
+    language: Language,
+) -> None:
+    """Mirror the clean pilot tool contract in the local demo data."""
+    created = attempt.started_at or utcnow()
+    db.add(
+        ToolEvent(
+            id=f"tev_{prefix}_01_context",
+            call_attempt_id=attempt.id,
+            tool="trip_context",
+            request={"call_attempt_id": attempt.id},
+            response={
+                "trip_id": trip.id,
+                "stop": stop.name,
+                "language": language.value,
+                "late_night": spec.late_night,
+            },
+            latency_ms=0,
+            source=EventSource.AGENT,
+            created_at=created + timedelta(seconds=2),
+        )
+    )
+    feedback_request = {
+        "call_attempt_id": attempt.id,
+        "overall_rating": spec.rating,
+        "feedback_note": spec.note,
+        "stop_confirmed": spec.stop_confirmed,
+        "callback_requested": spec.callback_requested,
+    }
+    if spec.issue_category is not None:
+        feedback_request["issue_category"] = spec.issue_category.value
+        feedback_request["issue_description"] = spec.note
+    if spec.reported_stop_name:
+        feedback_request["reported_stop_name"] = spec.reported_stop_name
+    if spec.reached_safely is not None:
+        feedback_request["reached_safely"] = spec.reached_safely
+    db.add(
+        ToolEvent(
+            id=f"tev_{prefix}_03_feedback",
+            call_attempt_id=attempt.id,
+            tool="record_feedback",
+            request=feedback_request,
+            response={
+                "saved": True,
+                "feedback_id": f"fb_demo_hist_{attempt.id.rsplit('_', 1)[-1]}",
+                "issue_id": (
+                    f"iss_demo_hist_{attempt.id.rsplit('_', 1)[-1]}"
+                    if spec.issue_category is not None
+                    else None
+                ),
+            },
+            latency_ms=0,
+            source=EventSource.AGENT,
+            created_at=created + timedelta(seconds=70),
+        )
+    )
+    if spec.alert_type == AlertType.STOP_MISMATCH:
+        db.add(
+            ToolEvent(
+                id=f"tev_{prefix}_02_mismatch",
+                call_attempt_id=attempt.id,
+                tool="flag_stop_mismatch",
+                request={
+                    "call_attempt_id": attempt.id,
+                    "reported_stop_name": spec.reported_stop_name,
+                    "still_onboard": spec.still_onboard,
+                },
+                response={"saved": True, "urgent": spec.still_onboard is True},
+                latency_ms=0,
+                source=EventSource.AGENT,
+                created_at=created + timedelta(seconds=45),
+            )
+        )
+    if spec.alert_type == AlertType.SAFETY:
+        db.add(
+            ToolEvent(
+                id=f"tev_{prefix}_02_safety",
+                call_attempt_id=attempt.id,
+                tool="flag_safety",
+                request={
+                    "call_attempt_id": attempt.id,
+                    "detail": spec.safety_detail or spec.note,
+                    "still_onboard": spec.still_onboard,
+                },
+                response={"saved": True, "urgent": True},
+                latency_ms=0,
+                source=EventSource.AGENT,
+                created_at=created + timedelta(seconds=45),
+            )
+        )
+
+
+def _seed_retry_jobs(
+    db: Session,
+    trip: Trip,
+    manifest: dict[str, ManifestPassenger],
+    stops: list[TripStop],
+    trip_start: datetime,
+) -> None:
+    """Add one exhausted retry and one failed dial to the demo trip."""
+    destination = stops[8]
+    no_answer_manifest = manifest["demo_007"]
+    no_answer_passenger = no_answer_manifest.passenger
+    no_answer = CallJob(
+        id="job_demo_hist_07",
+        trip=trip,
+        stop=destination,
+        manifest_passenger=no_answer_manifest,
+        status=CallJobStatus.NO_ANSWER,
+        due_at=trip_start + timedelta(hours=3, minutes=52),
+        attempt_count=2,
+        max_attempts=2,
+        last_error="No answer after the final attempt.",
+    )
+    db.add(no_answer)
+    for number, started in enumerate(
         (
-            "agent",
-            f"Namaste {first}, BusFeed se baat kar rahi hoon. {stop_name} ke baad aapka safar kaisa raha?",
+            trip_start + timedelta(hours=4),
+            trip_start + timedelta(hours=4, minutes=10),
         ),
-        ("passenger", "Haan, boliye."),
-        ("agent", "Overall journey ko paanch mein se kitna rating denge?"),
-        ("passenger", f"{spec.rating} out of 5. {spec.note}"),
-        ("agent", "Theek hai, main yeh feedback ops team ko de rahi hoon."),
-        ("passenger", "Dhanyavaad."),
-    ]
+        start=1,
+    ):
+        db.add(
+            CallAttempt(
+                id=f"att_demo_hist_07_{number:02d}",
+                job=no_answer,
+                attempt_number=number,
+                provider="demo",
+                provider_call_id=f"demo_call_hist_07_{number:02d}",
+                status=CallStatus.NO_ANSWER,
+                language=no_answer_manifest.language,
+                recipient_phone=no_answer_passenger.phone_e164,
+                is_test=False,
+                started_at=started,
+                ended_at=started + timedelta(seconds=20),
+                duration_seconds=0,
+                summary="No answer.",
+                error_message="No answer (demo provider).",
+            )
+        )
+
+    failure_manifest = manifest["demo_008"]
+    failure_passenger = failure_manifest.passenger
+    failure = CallJob(
+        id="job_demo_hist_08",
+        trip=trip,
+        stop=destination,
+        manifest_passenger=failure_manifest,
+        status=CallJobStatus.FAILED,
+        due_at=trip_start + timedelta(hours=4, minutes=22),
+        attempt_count=1,
+        max_attempts=2,
+        last_error="Call failed before connecting (demo provider).",
+    )
+    db.add(failure)
+    db.add(
+        CallAttempt(
+            id="att_demo_hist_08_01",
+            job=failure,
+            attempt_number=1,
+            provider="demo",
+            provider_call_id="demo_call_hist_08_01",
+            status=CallStatus.FAILED,
+            language=failure_manifest.language,
+            recipient_phone=failure_passenger.phone_e164,
+            is_test=False,
+            started_at=trip_start + timedelta(hours=4, minutes=30),
+            ended_at=trip_start + timedelta(hours=4, minutes=30, seconds=5),
+            duration_seconds=0,
+            summary="Call failed before connecting.",
+            error_message="Demo provider could not connect the call.",
+        )
+    )
 
 
 def _create(db: Session, now: datetime) -> None:
@@ -434,6 +642,17 @@ def _create(db: Session, now: datetime) -> None:
             )
             db.add(alert)
 
+        _seed_tool_events(
+            db,
+            attempt,
+            spec,
+            prefix=f"demo_hist_{index + 1:02d}",
+            trip=trip,
+            stop=destination,
+            language=seed_item.language,
+        )
+
+    _seed_retry_jobs(db, trip, manifest, stops, trip_start)
     db.flush()
 
 

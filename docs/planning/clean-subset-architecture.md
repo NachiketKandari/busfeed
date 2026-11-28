@@ -22,7 +22,7 @@ One active seeded pilot trip with stops and a manifest. Live calls only to 1–3
 | Worker process | Polls `call_jobs`, waits 8 minutes, places calls, schedules one retry after 10 minutes. |
 | SQLite / Turso | Local SQLite for tests and the zero-key demo; Turso/libSQL for the hosted private pilot. Same schema and migrations. |
 | Bolna agent | Live voice call. Fetches trip context, records feedback/issues, flags mismatch/safety. |
-| Named Cloudflare Tunnel | Exposes only `/backend/agent/tools/*` and `/backend/webhooks/bolna` to Bolna. The operator/conductor UI stays private. |
+| Named Cloudflare Tunnel | Exposes only `/api/agent/tools/pilot/*` and `/api/webhooks/bolna` to Bolna. The operator/conductor UI stays private. |
 
 No public dashboard. No auth system in this slice. Role separation is route-based only, not a security boundary.
 
@@ -49,13 +49,14 @@ No public dashboard. No auth system in this slice. Role separation is route-base
 - `StopEvent`: arrival, conductor, exception type, note, timestamp.
 - `CallJob`: journey, stop, manifest passenger, due time, attempt, status, last error, next retry.
 - `Alert`: type (`stop_mismatch`, `safety`), severity, call, passenger, journey, stop, message, status, acknowledged by/at.
+- `StoredWebhook`: one gzip-compressed raw provider payload per terminal event, with event key, attempt link, status, SHA-256 and raw/compressed sizes.
 
 ### Remove from the clean subset
 
 - Seven fixed rating columns.
 - `Question` and the question editor.
 - Campaign policy fields until a real engine exists.
-- `provider_data` duplication.
+- `provider_data` duplication and raw webhook JSON on every attempt. M5 keeps a small selected-field summary on the attempt and one gzip-compressed audit copy in `stored_webhooks`.
 - Fake tool latencies and fabricated events.
 - Public recording URLs.
 
@@ -96,7 +97,13 @@ For the clean subset, marking arrival is the trigger. Departure can be implicit 
 
 `queued → ringing → in_progress → completed | no_answer | failed | declined`
 
-Late webhook events cannot move a terminal call backwards. `call-disconnected` is terminal, not `in_progress`.
+Late webhook events cannot move a terminal call backwards. `call-disconnected` stays `in_progress` until the final `completed` event, because Bolna posts the transcript and extracted fields after the hang-up.
+
+### Post-call webhook
+
+The terminal webhook is captured as the exact raw request, gzip-compressed, and stored once per event key in `stored_webhooks`. `completed`, `no_answer`, `failed` and `declined` are stored by default; interim status events are not. The attempt keeps only a small selected-field summary, and the transcript lives in `call_attempt_turns`.
+
+The post-call processor reads explicit `extracted_data` and fills feedback, one issue and any stop-mismatch or safety alert. It never turns free text into an urgent alert. If structured data is missing, a conservative transcript fallback reads only an explicit "N out of 5" rating and the summary; it does not infer an issue. An agent tool write is authoritative: the post-call pass only fills missing fields and never downgrades severity or category. Post-call-created feedback is marked `fallback`, post-call-created alerts use source `system`, and the audit tool event is `post_call_extraction` (or `post_call_fallback`) with source `webhook`. `scripts/inspect_webhook.py` decompresses the stored payload for local debugging.
 
 ### Issue
 
@@ -141,12 +148,14 @@ A stop mismatch and a safety concern are separate alert types. If the passenger 
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/agent/tools/trip-context` | Passenger, journey, stop, language, late-night flag, safety prompt |
-| POST | `/api/agent/tools/record-feedback` | Overall rating, note, stop confirmation, safety answer, callback |
-| POST | `/api/agent/tools/flag-stop-mismatch` | Reported stop, still-onboard flag |
-| POST | `/api/agent/tools/flag-safety` | Safety answer and detail |
+| POST | `/api/agent/tools/pilot/trip-context` | Passenger, journey, stop, language, late-night flag, safety prompt |
+| POST | `/api/agent/tools/pilot/record-feedback` | Overall rating, note, stop confirmation, safety answer, callback |
+| POST | `/api/agent/tools/pilot/flag-stop-mismatch` | Reported stop, still-onboard flag |
+| POST | `/api/agent/tools/pilot/flag-safety` | Safety answer and detail |
 
-All agent tools require a shared token. No open-token fallback. The webhook requires its token; no open fallback.
+The `/pilot` prefix keeps the clean contract separate from the legacy agent
+tools until M7 removes them. All pilot tools require a shared token. No
+open-token fallback. The webhook requires its token; no open fallback.
 
 ### Lab / health
 
@@ -190,9 +199,12 @@ No FAQ, no payment, no identity collection, no recording claim.
 - Jobs survive restarts; due times are absolute.
 - One retry only, at +10 minutes.
 - Due jobs are claimed with a conditional `UPDATE ... RETURNING`; a second worker cannot claim the same row.
-- A call attempt is committed locally before the provider request. M3's mock provider never dials. M5 adds provider-execution reconciliation for the live path.
-- A crash after the attempt commit is recovered conservatively: a claimed-but-not-started job is requeued, while a job already marked dialing is failed rather than redialled.
-- Webhook handling is atomic: state update + idempotency record in one transaction.
+- A call attempt is committed locally before the provider request. M3's mock provider never dials. M5 persists the Bolna execution id immediately after the provider accepts the call, then keeps the job `dialing` until the terminal webhook.
+- A live attempt with a provider execution id is left alone by recovery for `WORKER_LIVE_STALE_SECONDS` (30 minutes by default). After that window it is failed with a clear "webhook not received" error rather than redialled.
+- `call-disconnected` is kept pending until the final `completed` event, because Bolna posts the transcript and extracted fields after the hang-up. A terminal webhook never regresses.
+- A crash after the attempt commit is recovered conservatively: a claimed-but-not-started job is requeued, while a job already marked dialing without a provider execution id is failed rather than redialled.
+- Webhook handling is atomic: state update + idempotency record + compressed payload row in one transaction.
+- Stored terminal payloads are gzip blobs with raw/compressed sizes and a SHA-256 hash. The table is unique per event key, so a duplicate delivery does not add a second copy. Interim status events are not stored by default.
 - Unmatched webhooks are stored and retried/reconciled, not silently swallowed.
 - Terminal states are guarded.
 - Worker heartbeat is written every cycle and is visible in health/integrations and Docker health.

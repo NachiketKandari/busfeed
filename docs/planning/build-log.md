@@ -278,6 +278,129 @@ Scope: the clean ops workspace, its APIs, a local historical demo trip and the d
 - The side-view browser rendered the app at 803px; compact table columns were added after the
   first pass so the issue and feedback tables fit without cutting the primary data.
 
+## 2026-11-29 — M5
+
+Scope: the live Bolna path for the clean schema, the named-tunnel setup and the
+demo-use-case catalogue.
+
+### Provider and worker
+
+- `BolnaCallProvider` posts the pilot call with `agent_id`,
+  `recipient_phone_number` and the trip/stop/passenger/language `user_data`.
+- A successful provider response returns `IN_PROGRESS` with the Bolna
+  `execution_id`. The worker persists the id immediately, then keeps the job
+  `dialing` until the terminal webhook. It never creates a second attempt while
+  the first call is still live.
+- The dial gate re-checks `is_live_tester`, the active `pilot_allowlist` and the
+  demo `TEST_PHONE_NUMBER` lock immediately before dialling. Synthetic or
+  de-allowlisted numbers are cancelled, not sent to Bolna.
+- The provider also refuses a non-tester or a non-test number in demo mode.
+- Recovery leaves a live attempt with a provider execution id alone for
+  `WORKER_LIVE_STALE_SECONDS` (1800s) and only then fails it with a missing
+  webhook error. The recovery return value now counts only jobs actually failed.
+- `CallAttempt.provider_data` stores selected webhook fields for audit; the
+  migration is `0003_live_call_audit`.
+
+### Pilot agent tools
+
+- New token-protected routes under `/api/agent/tools/pilot/*`:
+  `trip-context`, `record-feedback`, `flag-stop-mismatch` and `flag-safety`.
+- The pilot dependency returns 503 when `AGENT_TOOL_TOKEN` is unset and 401 for
+  a missing or wrong token. There is no open-token fallback.
+- `trip-context` returns the trip, stop, passenger first name, seat, language,
+  stop list, `late_night`/`ask_safety`, `has_feedback`, `has_issue` and the
+  current pause state.
+- `record-feedback` upserts one `CallFeedback` and at most one `Issue`. A
+  repeated call updates the same issue instead of creating a second one.
+- `flag-stop-mismatch` writes `stop_confirmed=false`, one `stop_boarding` issue,
+  and one `stop_mismatch` alert. The alert is urgent only when
+  `still_onboard=true`; a safe-elsewhere mismatch is a warning.
+- `flag-safety` writes `reached_safely=false`, one critical safety issue and one
+  urgent safety alert.
+- Every tool call writes a `ToolEvent` with source `agent`. The demo seed uses
+  the same tool names and evidence shape.
+
+### Webhook
+
+- `/api/webhooks/bolna` now dispatches a payload with `user_data.call_attempt_id`
+  to the clean handler; legacy payloads keep the old path.
+- The clean handler requires `BOLNA_WEBHOOK_TOKEN` (503 if unset, 401 if wrong)
+  and checks the Bolna agent id when both sides provide one.
+- Statuses are normalized. `call-disconnected` stays `in_progress` until the
+  final `completed` event, so the transcript and extracted fields are not lost.
+- A terminal webhook creates the transcript turns, stores selected provider
+  fields, applies the one-retry policy and finalizes the attempt and job in one
+  transaction with the idempotency row.
+- Feedback can be recovered from Bolna `extracted_data` and is marked
+  `fallback`. Alerts and issues are not inferred from free text; they require a
+  tool call.
+- Duplicate webhooks return `duplicate=true`; a late status cannot move a
+  terminal attempt backwards.
+
+### Post-call capture
+
+- The full terminal webhook is stored gzip-compressed in `stored_webhooks`
+  (`0004_webhook_payloads`). The row keeps the raw/compressed byte counts, the
+  SHA-256 hash, status, event key and linked attempt.
+- Only `completed`, `no_answer`, `failed` and `declined` are stored by default;
+  interim status chatter is skipped. Duplicate deliveries reuse the same row.
+- The stored blob is the exact raw request, not a re-serialized Pydantic object.
+  `scripts/inspect_webhook.py` decompresses it by attempt id or event key.
+- The selected fields on `CallAttempt.provider_data` stay small; the transcript
+  lives in `call_attempt_turns`, and the compressed blob is the audit copy.
+- `apply_post_call_extraction` processes explicit Bolna `extracted_data` into
+  feedback, at most one issue, and stop-mismatch/safety alerts. It only fills
+  gaps: an agent tool call remains authoritative and its values are never
+  downgraded. Free text is not turned into an urgent alert.
+- Post-call writes are marked `feedback.source=fallback` and alert source
+  `system`; the audit `ToolEvent` is `post_call_extraction` with source
+  `webhook`, so the ops screen does not pretend the agent called a tool.
+- If Bolna structured data is absent, a conservative transcript fallback reads
+  only an explicit "N out of 5" rating and the call summary. It never infers an
+  issue or an urgent alert from free text; that audit event is
+  `post_call_fallback`.
+
+### Tunnel and agent setup
+
+- `infra/cloudflared/config.example.yml` routes only
+  `/api/agent/tools/pilot/*` and `/api/webhooks/bolna`; every other path is 404.
+- `docker compose --profile tunnel up` starts the named tunnel alongside the
+  private API. `infra/cloudflared/config.yml` and credentials are gitignored.
+- `scripts/create_pilot_agent.py` creates the pilot agent with the four tools,
+  points its webhook at `/api/webhooks/bolna`, reads the prompt from
+  `integrations/bolna/pilot_agent_prompt.md`, and writes the agent id to `.env`
+  without printing it.
+- `integrations/bolna/pilot_agent_prompt.md` documents the Hinglish/Marathi
+  style, the 90-second flow, the late-night safety question, the one-issue rule
+  and the exact tool sequence.
+
+### Demo use cases
+
+- `docs/planning/demo-use-cases.md` maps every seeded and live case to the
+  agent tools and the expected ops state.
+- The local historical trip now has 8 call jobs: 6 completed calls, one
+  no-answer job with two attempts and one failed dial.
+- Every completed demo call has `trip_context`, `record_feedback` and, where
+  relevant, `flag_stop_mismatch` or `flag_safety` tool events. The feedback
+  detail page shows the same trace the live agent produces.
+- The active pilot trip (`trp_demo_001`) is untouched.
+
+### Verification
+
+- Backend tests: 71 passed, including the live provider payload, non-terminal
+  attempt handling, token gates, trip context, feedback/issue writes, urgent
+  mismatch/safety alerts, idempotent tool calls, allowlist and demo-number
+  blocks, webhook finalization, the one-retry policy, fallback feedback without
+  fabricated alerts, token/agent checks, live recovery and the late-night flag.
+- Web production build: passed (no M5 UI changes; M5 is backend-only).
+- Alembic: fresh SQLite database reached `0004_webhook_payloads`.
+- Local smoke: a fake live provider kept the job dialing, the four tools wrote
+  feedback/issue/alert rows, the completed webhook finalized the attempt with
+  transcript and cost, and a duplicate webhook was a no-op.
+- M0–M4 is committed at `c428db6` (branch `m4-clean-subset`), so the UI worktree starts from the M4 base. M5 is intentionally left uncommitted on `main` until that worktree exists, so the UI branch does not inherit the backend changes.
+
 ### Next
 
-M5: live Bolna path — agent tools, webhook, named tunnel and one real allowlisted test call.
+- Create the named tunnel hostname and run one real allowlisted call.
+- Create/verify the pilot Bolna agent with the live prompt and tools.
+- M6: adaptive prompt, Marathi live quality test and the safety conversation.

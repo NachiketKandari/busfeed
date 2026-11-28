@@ -55,7 +55,15 @@ docs/vo_*.mp3
 docs/*.webm
 docs/*.mp4
 
+# Cloudflare Tunnel credentials and local ingress config
+infra/cloudflared/config.yml
+infra/cloudflared/*.json
+
+# Turso CLI artifacts (empty hostname files)
+*.turso.io
+
 # Tooling and OS
+.playwright-mcp/
 .DS_Store
 Thumbs.db
 .idea/

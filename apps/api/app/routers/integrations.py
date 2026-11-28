@@ -13,8 +13,8 @@ router = APIRouter(tags=["integrations"])
 @router.get("/integrations/status")
 def integration_status(db: DbSession) -> dict:
     public_url = settings.api_public_url.rstrip("/")
-    webhook_url = f"{public_url}/backend/webhooks/bolna" if public_url else None
-    tools_base = f"{public_url}/backend/agent/tools" if public_url else None
+    webhook_url = f"{public_url}/api/webhooks/bolna" if public_url else None
+    tools_base = f"{public_url}/api/agent/tools/pilot" if public_url else None
     database_labels = {
         "sqlite": "SQLite (local demo)",
         "turso": "Turso (cloud SQLite)",
@@ -38,6 +38,10 @@ def integration_status(db: DbSession) -> dict:
         )
     if not settings.agent_tool_token and settings.bolna_configured:
         warnings.append("AGENT_TOOL_TOKEN is empty. Agent tools are not authenticated.")
+    if settings.call_mode == "live" and settings.worker_provider != "bolna":
+        warnings.append(
+            "CALL_MODE=live but WORKER_PROVIDER is not 'bolna'; the worker will not place live calls."
+        )
     if settings.bolna_configured and not settings.test_phone_number:
         warnings.append(
             "TEST_PHONE_NUMBER is not set. Public live calls stay locked until a test number is configured."
@@ -56,8 +60,11 @@ def integration_status(db: DbSession) -> dict:
             settings.bolna_configured
             and public_url
             and settings.bolna_webhook_token
-            and settings.test_phone_number
+            and settings.agent_tool_token
+            and settings.worker_provider == "bolna"
+            and (settings.test_phone_number or not settings.demo_mode)
         ),
+        "worker_provider": settings.worker_provider,
         "bolna": {
             "configured": settings.bolna_configured,
             "api_key_present": bool(settings.bolna_api_key),

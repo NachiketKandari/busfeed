@@ -10,13 +10,21 @@ from sqlalchemy.orm import Session, selectinload
 from ..config import settings
 from ..domain.enums import CallJobStatus, CallStatus, Language
 from ..domain.errors import ConflictError, NotFoundError
-from ..domain.models import CallAttempt, CallJob, ManifestPassenger, WorkerHeartbeat
+from ..domain.models import (
+    CallAttempt,
+    CallJob,
+    ManifestPassenger,
+    PilotAllowlist,
+    WorkerHeartbeat,
+)
+from ..domain.phone import normalize_e164
 from ..domain.policy import RETRY_DELAY_MINUTES
 from ..domain.schemas import (
     CallAttemptOut,
     CallJobOut,
     WorkerHealthOut,
 )
+from ..models import Passenger
 from ..timeutils import mask_phone, utcnow
 from .pilot import calls_paused
 from .providers import CallProvider, CallRequest, CallResult
@@ -38,6 +46,9 @@ TERMINAL_CALL_STATUSES = frozenset(
     }
 )
 RETRYABLE_CALL_STATUSES = frozenset({CallStatus.NO_ANSWER, CallStatus.FAILED})
+PENDING_CALL_STATUSES = frozenset(
+    {CallStatus.QUEUED, CallStatus.RINGING, CallStatus.IN_PROGRESS}
+)
 READY_WORKER_STATUSES = frozenset({"idle", "running", "polling", "paused"})
 
 
@@ -49,6 +60,10 @@ class CallJobSnapshot:
     trip_id: str
     stop_id: str
     stop_name: str
+    trip_route: str
+    service_name: str
+    bus_number: str
+    conductor_name: str
     manifest_passenger_id: str
     passenger_name: str
     phone_e164: str
@@ -73,6 +88,7 @@ def _load_job(db: Session, job_id: str) -> CallJob:
         .where(CallJob.id == job_id)
         .options(
             selectinload(CallJob.stop),
+            selectinload(CallJob.trip),
             selectinload(CallJob.manifest_passenger).selectinload(
                 ManifestPassenger.passenger
             ),
@@ -133,6 +149,7 @@ def list_call_jobs(
         select(CallJob)
         .options(
             selectinload(CallJob.stop),
+            selectinload(CallJob.trip),
             selectinload(CallJob.manifest_passenger).selectinload(
                 ManifestPassenger.passenger
             ),
@@ -189,6 +206,28 @@ def claim_due_jobs(
     return claimed
 
 
+def _dial_block_reason(db: Session, passenger: Passenger) -> str | None:
+    """Re-check the private pilot gate immediately before dialling.
+
+    The manifest seed already filters to live testers, but the allowlist and
+    the demo test-number lock can change between scheduling and dialling.
+    """
+    if not passenger.is_live_tester:
+        return "Blocked: passenger is not a live tester."
+    active = set(
+        db.scalars(
+            select(PilotAllowlist.phone_e164).where(PilotAllowlist.active.is_(True))
+        ).all()
+    )
+    if passenger.phone_e164 not in active:
+        return "Blocked: number is not on the live-test allowlist."
+    if settings.demo_mode and settings.test_phone_number:
+        test_number = normalize_e164(settings.test_phone_number)
+        if test_number and normalize_e164(passenger.phone_e164) != test_number:
+            return "Blocked: demo mode only dials TEST_PHONE_NUMBER."
+    return None
+
+
 def begin_attempt(
     db: Session,
     job_id: str,
@@ -210,6 +249,15 @@ def begin_attempt(
     if calls_paused(db):
         job.status = CallJobStatus.CANCELLED
         job.last_error = "Kill switch: calls paused"
+        db.commit()
+        return None
+
+    manifest = job.manifest_passenger
+    passenger = manifest.passenger
+    blocked = _dial_block_reason(db, passenger)
+    if blocked is not None:
+        job.status = CallJobStatus.CANCELLED
+        job.last_error = blocked
         db.commit()
         return None
 
@@ -237,8 +285,6 @@ def begin_attempt(
         db.rollback()
         return None
 
-    manifest = job.manifest_passenger
-    passenger = manifest.passenger
     attempt = CallAttempt(
         id=f"att_{uuid4().hex}",
         job_id=job.id,
@@ -260,6 +306,10 @@ def begin_attempt(
         trip_id=job.trip_id,
         stop_id=job.stop_id,
         stop_name=job.stop.name,
+        trip_route=job.trip.route_name,
+        service_name=job.trip.service_name,
+        bus_number=job.trip.bus_number,
+        conductor_name=job.trip.conductor_name,
         manifest_passenger_id=job.manifest_passenger_id,
         passenger_name=passenger.name,
         phone_e164=passenger.phone_e164,
@@ -274,22 +324,25 @@ def _retry_message(result: CallResult) -> str:
     return (result.error or "Call failed.")[:1000]
 
 
-def finish_attempt(
+def _finish_attempt(
     db: Session,
-    snapshot: CallJobSnapshot,
-    result: CallResult,
     *,
+    job_id: str,
+    call_attempt_id: str,
+    result: CallResult,
     now: datetime | None = None,
+    commit: bool = True,
 ) -> JobOutcome:
     """Apply a provider result without ever moving a terminal state backwards."""
     finish_time = now or utcnow()
-    attempt = db.get(CallAttempt, snapshot.call_attempt_id)
-    job = db.get(CallJob, snapshot.job_id)
+    attempt = db.get(CallAttempt, call_attempt_id)
+    job = db.get(CallJob, job_id)
     if attempt is None or job is None:
         raise NotFoundError("Call attempt or job not found.")
 
     if attempt.status in TERMINAL_CALL_STATUSES:
-        db.rollback()
+        if commit:
+            db.rollback()
         return JobOutcome(
             job_id=job.id,
             call_attempt_id=attempt.id,
@@ -306,7 +359,8 @@ def finish_attempt(
         attempt.status = CallStatus.FAILED
         attempt.error_message = "Job was cancelled before its result was recorded."
         attempt.ended_at = finish_time
-        db.commit()
+        if commit:
+            db.commit()
         return JobOutcome(
             job_id=job.id,
             call_attempt_id=attempt.id,
@@ -318,6 +372,34 @@ def finish_attempt(
         )
 
     call_status = result.status
+    if call_status in PENDING_CALL_STATUSES:
+        if not result.provider_call_id:
+            call_status = CallStatus.FAILED
+            result = CallResult(
+                status=call_status,
+                error="Provider accepted the call but returned no execution id.",
+            )
+        else:
+            # Bolna accepted the call. Keep the job dialing until the final
+            # webhook arrives; never create a second attempt in the meantime.
+            attempt.status = call_status
+            attempt.provider_call_id = result.provider_call_id
+            attempt.summary = result.summary
+            attempt.error_message = None
+            job.last_error = None
+            job.updated_at = finish_time
+            if commit:
+                db.commit()
+            return JobOutcome(
+                job_id=job.id,
+                call_attempt_id=attempt.id,
+                attempt_number=attempt.attempt_number,
+                job_status=job.status,
+                call_status=attempt.status,
+                retry_scheduled=False,
+                next_due_at=None,
+            )
+
     if call_status not in TERMINAL_CALL_STATUSES:
         call_status = CallStatus.FAILED
         result = CallResult(
@@ -327,10 +409,11 @@ def finish_attempt(
         )
 
     attempt.status = call_status
-    attempt.provider_call_id = result.provider_call_id
+    attempt.provider_call_id = result.provider_call_id or attempt.provider_call_id
     attempt.ended_at = finish_time
     attempt.duration_seconds = max(0, result.duration_seconds)
-    attempt.summary = result.summary
+    attempt.cost_amount = max(0.0, result.cost_amount)
+    attempt.summary = result.summary or attempt.summary
     attempt.error_message = result.error
 
     retry_scheduled = False
@@ -355,7 +438,8 @@ def finish_attempt(
         job.last_error = _retry_message(result)
 
     job.updated_at = finish_time
-    db.commit()
+    if commit:
+        db.commit()
     return JobOutcome(
         job_id=job.id,
         call_attempt_id=attempt.id,
@@ -364,6 +448,44 @@ def finish_attempt(
         call_status=attempt.status,
         retry_scheduled=retry_scheduled,
         next_due_at=next_due_at,
+    )
+
+
+def finish_attempt(
+    db: Session,
+    snapshot: CallJobSnapshot,
+    result: CallResult,
+    *,
+    now: datetime | None = None,
+) -> JobOutcome:
+    return _finish_attempt(
+        db,
+        job_id=snapshot.job_id,
+        call_attempt_id=snapshot.call_attempt_id,
+        result=result,
+        now=now,
+    )
+
+
+def finalize_live_attempt(
+    db: Session,
+    call_attempt_id: str,
+    result: CallResult,
+    *,
+    now: datetime | None = None,
+    commit: bool = True,
+) -> JobOutcome:
+    """Finalize an in-flight live attempt from a webhook in one transaction."""
+    attempt = db.get(CallAttempt, call_attempt_id)
+    if attempt is None:
+        raise NotFoundError("Call attempt not found.")
+    return _finish_attempt(
+        db,
+        job_id=attempt.job_id,
+        call_attempt_id=attempt.id,
+        result=result,
+        now=now,
+        commit=commit,
     )
 
 
@@ -464,7 +586,12 @@ def process_due_jobs(
             call_attempt_id=snapshot.call_attempt_id,
             job_id=snapshot.job_id,
             trip_id=snapshot.trip_id,
+            stop_id=snapshot.stop_id,
             stop_name=snapshot.stop_name,
+            trip_route=snapshot.trip_route,
+            service_name=snapshot.service_name,
+            bus_number=snapshot.bus_number,
+            conductor_name=snapshot.conductor_name,
             passenger_name=snapshot.passenger_name,
             phone_e164=snapshot.phone_e164,
             language=snapshot.language,
@@ -478,6 +605,16 @@ def process_due_jobs(
                 status=CallStatus.FAILED,
                 error=f"Provider error: {exc}"[:1000],
             )
+
+        if result.provider_call_id:
+            # Persist the provider id before applying the result so a worker
+            # crash cannot orphan a call that Bolna already accepted.
+            attempt = db.get(CallAttempt, snapshot.call_attempt_id)
+            if attempt is not None and attempt.provider_call_id is None:
+                attempt.provider_call_id = result.provider_call_id
+                if result.status in PENDING_CALL_STATUSES:
+                    attempt.status = result.status
+                db.commit()
 
         outcomes.append(
             finish_attempt(
@@ -505,6 +642,7 @@ def recover_stale_jobs(
         stale_seconds if stale_seconds is not None else settings.worker_stale_seconds
     )
     cutoff = recovery_time - timedelta(seconds=stale_after)
+    failed = 0
 
     queued = list(
         db.scalars(
@@ -531,6 +669,27 @@ def recover_stale_jobs(
     )
     for job in dialing:
         latest = max(job.attempts, key=lambda row: row.attempt_number, default=None)
+        if (
+            latest is not None
+            and latest.provider_call_id
+            and latest.status in PENDING_CALL_STATUSES
+        ):
+            # A live call is still with the provider. Leave it alone until the
+            # live-call window expires; only then treat the missing webhook as
+            # a failed attempt.
+            anchor = latest.started_at or job.updated_at
+            if (
+                recovery_time - anchor
+            ).total_seconds() < settings.worker_live_stale_seconds:
+                continue
+            latest.status = CallStatus.FAILED
+            latest.error_message = "Live call did not receive a final webhook."
+            latest.ended_at = recovery_time
+            job.status = CallJobStatus.FAILED
+            job.last_error = latest.error_message
+            job.updated_at = recovery_time
+            failed += 1
+            continue
         if latest is not None and latest.status in TERMINAL_CALL_STATUSES:
             # The attempt committed but the job update did not. Reconcile to the
             # attempt instead of regressing a terminal call.
@@ -552,13 +711,14 @@ def recover_stale_jobs(
                 latest.ended_at = recovery_time
             job.status = CallJobStatus.FAILED
             job.last_error = "Worker restarted during dial; not retried automatically."
+            failed += 1
         job.updated_at = recovery_time
 
     if queued or dialing:
         db.commit()
     else:
         db.rollback()
-    return {"requeued": requeued, "failed": len(dialing)}
+    return {"requeued": requeued, "failed": failed}
 
 
 def touch_heartbeat(

@@ -38,9 +38,17 @@ class Settings(BaseSettings):
     bolna_from_number: str = ""
     bolna_webhook_token: str = ""
     bolna_api_base_url: str = "https://api.bolna.ai"
+    bolna_http_timeout_seconds: float = 30.0
     test_phone_number: str = ""
     # Comma-separated private pilot numbers. Only these can be dialled.
     live_tester_numbers: str = ""
+
+    # Post-call capture. The full provider webhook is large; only terminal
+    # events are stored by default, gzip-compressed as a BLOB.
+    store_webhook_payloads: bool = True
+    webhook_payload_statuses: str = "completed,no_answer,failed,declined"
+    webhook_gzip_level: int = 6
+    webhook_payload_max_bytes: int = 10_000_000
 
     # Worker (M3). The mock provider never places a real call.
     worker_provider: str = "mock"
@@ -48,6 +56,9 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 3.0
     worker_batch_size: int = 10
     worker_stale_seconds: int = 180
+    # A live call stays dialing until its final Bolna webhook arrives. Recovery
+    # leaves a call with a provider execution id alone for this long.
+    worker_live_stale_seconds: int = 1800
     worker_heartbeat_seconds: float = 15.0
     worker_heartbeat_stale_seconds: int = 90
 
@@ -81,6 +92,11 @@ class Settings(BaseSettings):
             if number and number not in unique:
                 unique.append(number)
         return unique[:3]
+
+    @property
+    def webhook_payload_status_set(self) -> set[str]:
+        raw = self.webhook_payload_statuses.replace(";", ",")
+        return {chunk.strip().lower() for chunk in raw.split(",") if chunk.strip()}
 
     @property
     def uses_turso(self) -> bool:

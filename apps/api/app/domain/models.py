@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -292,6 +293,8 @@ class CallAttempt(TimestampMixin, Base):
     cost_currency: Mapped[str] = mapped_column(String(8), default="INR")
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Selected provider fields for audit. Never the phone number or key.
+    provider_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     job: Mapped[CallJob] = relationship(back_populates="attempts")
     turns: Mapped[list[CallAttemptTurn]] = relationship(
@@ -571,3 +574,36 @@ class WorkerHeartbeat(Base):
     )
     version: Mapped[str] = mapped_column(String(32), default="0.1.0")
     status: Mapped[str] = mapped_column(String(32), default="idle")
+
+
+class StoredWebhook(Base):
+    """Compressed raw provider payload for audit and reprocessing.
+
+    The Bolna end-of-call webhook is large. Only the gzip bytes are stored; the
+    parsed values live in the normal feedback/issue/alert tables. Terminal
+    events are stored by default so interim status chatter does not grow the DB.
+    """
+
+    __tablename__ = "stored_webhooks"
+    __table_args__ = (
+        UniqueConstraint("event_key", name="uq_stored_webhooks_event_key"),
+        Index("ix_stored_webhooks_attempt_created", "call_attempt_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    event_key: Mapped[str] = mapped_column(String(160), index=True)
+    provider: Mapped[str] = mapped_column(String(24), default="bolna")
+    call_attempt_id: Mapped[str | None] = mapped_column(
+        ForeignKey("call_attempts.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    status: Mapped[str] = mapped_column(String(40))
+    content_encoding: Mapped[str] = mapped_column(String(16), default="gzip")
+    payload_sha256: Mapped[str] = mapped_column(String(64))
+    payload_bytes: Mapped[int] = mapped_column(Integer)
+    compressed_bytes: Mapped[int] = mapped_column(Integer)
+    payload_blob: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, nullable=False
+    )

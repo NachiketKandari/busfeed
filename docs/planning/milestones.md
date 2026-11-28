@@ -1,6 +1,6 @@
 # BusFeed — clean subset milestones v0.1
 
-> Status: M0, M1, M2, M3 and M4 complete. Awaiting review before M5. Evidence is in `build-log.md`.
+> Status: M0–M4 complete. M5 live path is implemented and tested locally; one real allowlisted call is pending the named tunnel and tester confirmation. Evidence is in `build-log.md`.
 > Plans approved: product brief, target experience, clean-subset architecture.
 > Current stack stays FastAPI + Next.js + SQLite/Turso + Docker + Bolna.
 > No milestone starts until the previous one is reviewed.
@@ -122,10 +122,16 @@
 
 ### Deliverables
 - Go? No — FastAPI Bolna client, agent tools and webhook against the new schema.
-- Agent tools: trip context, record feedback, flag stop mismatch, flag safety.
+- Agent tools: trip context, record feedback, flag stop mismatch, flag safety under `/api/agent/tools/pilot/*`.
 - Agent token required; webhook token required; no open fallback.
 - Named Cloudflare Tunnel limited to the agent-tool and webhook paths.
 - One live test call to an allowlisted tester.
+
+### Status
+- Implemented: live Bolna provider, clean agent tools, webhook finalization, allowlist gate, live-call recovery window, named-tunnel config and the pilot agent script.
+- Implemented: full terminal webhook capture as a gzip BLOB in `stored_webhooks`, with post-call structured extraction into feedback, one issue and stop-mismatch/safety alerts. A conservative transcript fallback records only a rating and summary when structured data is absent. Agent tool evidence wins over the fallback.
+- Pending: the tunnel hostname and one real allowlisted test call. The live-path behaviour is covered by `tests/test_live_path.py` without dialling.
+- Demo cases are catalogued in `demo-use-cases.md` and seeded into the local historical trip with tool evidence.
 
 ### Acceptance
 - A conductor arrival creates a real call to an allowlisted number.

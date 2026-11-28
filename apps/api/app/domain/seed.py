@@ -22,6 +22,7 @@ from .models import (
     PilotAllowlist,
     PilotControl,
     StopEvent,
+    StoredWebhook,
     ToolEvent,
     Trip,
     TripStop,
@@ -98,6 +99,7 @@ def _seed_phones(live_count: int) -> tuple[list[str], list[str]]:
 def _reset(db: Session) -> None:
     """Remove only clean-subset rows; legacy demo data is untouched."""
     for model in (
+        StoredWebhook,
         ToolEvent,
         CallAttemptTurn,
         CallFeedback,

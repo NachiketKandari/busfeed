@@ -19,6 +19,7 @@ x-api-environment: &api-environment
   BOLNA_AGENT_ID: ${BOLNA_AGENT_ID:-}
   BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
   BOLNA_WEBHOOK_TOKEN: ${BOLNA_WEBHOOK_TOKEN:-}
+  BOLNA_HTTP_TIMEOUT_SECONDS: ${BOLNA_HTTP_TIMEOUT_SECONDS:-30}
   TEST_PHONE_NUMBER: ${TEST_PHONE_NUMBER:-}
   LIVE_TESTER_NUMBERS: ${LIVE_TESTER_NUMBERS:-}
   WORKER_PROVIDER: ${WORKER_PROVIDER:-mock}
@@ -27,6 +28,11 @@ x-api-environment: &api-environment
   WORKER_HEARTBEAT_SECONDS: ${WORKER_HEARTBEAT_SECONDS:-15}
   WORKER_HEARTBEAT_STALE_SECONDS: ${WORKER_HEARTBEAT_STALE_SECONDS:-90}
   WORKER_STALE_SECONDS: ${WORKER_STALE_SECONDS:-180}
+  WORKER_LIVE_STALE_SECONDS: ${WORKER_LIVE_STALE_SECONDS:-1800}
+  WEBHOOK_STORE_PAYLOADS: ${WEBHOOK_STORE_PAYLOADS:-true}
+  WEBHOOK_PAYLOAD_STATUSES: ${WEBHOOK_PAYLOAD_STATUSES:-completed,no_answer,failed,declined}
+  WEBHOOK_GZIP_LEVEL: ${WEBHOOK_GZIP_LEVEL:-6}
+  WEBHOOK_PAYLOAD_MAX_BYTES: ${WEBHOOK_PAYLOAD_MAX_BYTES:-10000000}
 
 services:
   api:
@@ -98,6 +104,22 @@ services:
       timeout: 5s
       retries: 12
       start_period: 15s
+
+  # Named Cloudflare Tunnel. Start with:
+  #   docker compose --profile tunnel up
+  # Copy infra/cloudflared/config.example.yml to config.yml and place the
+  # tunnel credentials JSON beside it. Only the pilot agent tools and the
+  # Bolna webhook are routed; the ops/conductor UI stays private.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./infra/cloudflared:/etc/cloudflared:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   busfeed-data:

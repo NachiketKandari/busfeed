@@ -117,6 +117,7 @@ class BolnaWebhookPayload(BaseModel):
 
     id: str | None = None
     execution_id: str | None = None
+    agent_id: str | None = None
     status: str
     transcript: Any = None
     conversation: Any = None

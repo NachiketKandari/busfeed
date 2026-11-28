@@ -1,0 +1,18 @@
+# Named Cloudflare Tunnel for the private BusFeed pilot.
+#
+# Copy this file to config.yml, replace the tunnel id, credentials file and
+# hostname, then start the tunnel profile:
+#
+#   docker compose --profile tunnel up
+#
+# Only the pilot agent tools and the Bolna webhook are routed. Every other
+# path, including the ops portal and conductor pages, returns 404.
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: busfeed-pilot.example.com
+    path: ^/api/(agent/tools/pilot|webhooks/bolna)(/.*)?$
+    service: http://api:8000
+  - service: http_status:404

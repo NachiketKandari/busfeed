@@ -204,7 +204,7 @@ def test_migration_upgrade_from_empty_database(tmp_path):
         "alerts",
     } <= tables
     assert "alembic_version" in tables
-    assert current_revision(engine) == "0002_clean_subset"
+    assert current_revision(engine) == "0004_webhook_payloads"
     engine.dispose()
 
 

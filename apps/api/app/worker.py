@@ -89,7 +89,7 @@ def _install_signal_handlers(stop_event: threading.Event) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="BusFeed call worker (M3 mock provider)."
+        description="BusFeed call worker (mock or live Bolna provider)."
     )
     parser.add_argument(
         "--once",
