@@ -39,21 +39,13 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const LEGACY_TITLES: Record<string, string> = {
-  "/calls": "Calls",
-  "/journeys": "Journeys",
-  "/passengers": "Passengers",
-  "/simulator": "Simulator",
-};
-
 function titleForPath(pathname: string): string {
   if (pathname === "/") return "Home";
   if (pathname.startsWith("/feedback/")) return "Feedback detail";
   if (pathname.startsWith("/issues/")) return "Issue detail";
   if (pathname.startsWith("/trips/")) return "Trip detail";
-  if (pathname.startsWith("/calls/")) return "Call detail";
   const match = [...NAV, ...WORKSPACE_NAV].find((item) => isActive(pathname, item.href));
-  return match?.label ?? LEGACY_TITLES[pathname] ?? "Home";
+  return match?.label ?? "Home";
 }
 
 export function AppShell({

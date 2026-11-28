@@ -217,6 +217,11 @@ GET  /api/integrations/status
 POST /api/demo/reset
 ```
 
+The legacy calls/journeys/passengers/simulator API routes remain during the backend
+cleanup, but the web app no longer ships screens for them. The trip-centric UI reads
+the `/api/ops/*`, `/api/feedback`, `/api/issues`, `/api/trips` and `/api/conductor`
+surfaces.
+
 Calls and simulator:
 
 ```text

@@ -10,13 +10,13 @@ export default function NotFound() {
       <div>
         <div className="eyebrow">404 · Not found</div>
         <h1>That record isn&apos;t in the feedback loop.</h1>
-        <p>The call, journey or passenger may have been removed when the demo workspace was reset.</p>
+        <p>The feedback, issue or trip may have been removed when the demo workspace was reset.</p>
         <div className="unavailable-actions">
           <Link href="/" className="button button-primary">
             <ArrowLeft size={15} /> Back to overview
           </Link>
-          <Link href="/calls" className="button button-ghost">
-            Open call log
+          <Link href="/trips" className="button button-ghost">
+            View trips
           </Link>
         </div>
       </div>

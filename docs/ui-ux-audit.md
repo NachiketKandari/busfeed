@@ -1,10 +1,10 @@
 # UI/UX audit — clean pilot workspace
 
 Audited routes: Home, Feedback, Feedback detail, Issues, Issue detail, Trips, Trip
-detail, Conductor, Settings, plus the legacy Calls, Journeys, Passengers and Simulator
-surfaces. Checked at 360, 390, 768, 1024 and 1280px with Playwright/Chromium, forced
-`:hover`/`:active` states via CDP, axe-core contrast/keyboard scans and a production
-build.
+detail, Conductor and Settings. The legacy Calls, Journeys, Passengers and Simulator
+surfaces were audited in the first pass and removed in the dead-code cleanup. Checked
+at 360, 390, 768, 1024 and 1280px with Playwright/Chromium, forced `:hover`/`:active`
+states via CDP, axe-core contrast/keyboard scans and a production build.
 
 ## Fixed in the polish pass
 
@@ -31,6 +31,7 @@ build.
 | P1 | Missing feedback/issue/trip records showed the generic Docker error card | detail routes, `safeServerFetch` | Preserve API status; call `notFound()` on 404 so the not-found page is shown instead |
 | P1 | Sidebar width was fixed at 252px with no way to reclaim space | `AppShell.tsx`, `globals.css`, `layout.tsx` | 252px ↔ 72px icon-rail toggle, cookie-persisted with no hydration flash, dark-surface hover/active states, divider and labelled icons when collapsed; the logo is removed in the collapsed rail and the mobile drawer is unchanged |
 | P1 | Four 154px KPI cards consumed a full band of the Home page for four numbers | `app/page.tsx`, `KpiStrip.tsx`, `ops.module.css` | One 64px KPI strip: value + label + hint in a single row, 2×2 below 1000px, tone-coded icons, no clipped labels at 360–1440px |
+| P1 | Legacy web surfaces duplicated the old call/phone model and were not in navigation | `/calls`, `/journeys`, `/passengers`, `/simulator` | Removed the four routes and their orphaned components/types; 404 links and shell titles updated |
 | P2 | Non-interactive insight strip lifted on hover | `globals.css` | Removed the fake affordance |
 | P2 | Cards stretched to the tallest sibling, leaving large empty panels | detail grids | `align-items: start` on detail/section grids |
 | P2 | Conductor empty alert/exception sections consumed two full cards | `ConductorTrip.tsx` | Sections hidden when empty, replaced by one quiet status line |
@@ -41,11 +42,9 @@ build.
 
 | Severity | Finding | Why deferred |
 | --- | --- | --- |
-| P2 | Legacy `/calls`, `/journeys`, `/passengers` tables still scroll horizontally on phones | Not in primary navigation; they are legacy surfaces pending M7 removal |
 | P2 | Feedback/issue grids are still `div` grids without table semantics | Converting them to real tables or ARIA table roles conflicts with the current row-level links; needs a component refactor |
-| P2 | Mobile simulator places the live-call form before the active transcript | Legacy simulator surface; layout reorder needs a careful `display: contents` refactor |
 | P2 | Some static conductor/settings content is inside client components | Requires a server/client split refactor; no visual defect |
-| P2 | Duplicate `.field`, `.chip`, `.avatar` primitives and dead dashboard CSS | Token consolidation is a larger cleanup; unsafe to delete without confirming legacy route ownership |
+| P2 | Dead dashboard CSS from the removed legacy routes | Global selectors are still shared; selector-level pruning needs a coverage pass rather than blind deletion |
 | P2 | Per-route metadata titles | Every non-conductor route still shares the layout title |
 | P2 | View transitions between routes | Loading skeleton + page entrance covers the perceived-performance need without adding experimental navigation behaviour |
 | P2 | Bespoke CI UI lint | Existing CI builds the web app; the checklist in `ui-ux-guidelines.md` is the review guard for now |
@@ -53,7 +52,8 @@ build.
 ## Verification
 
 - `npx tsc --noEmit` — pass.
-- `npm run build` — pass (Next.js 16.4.6, 18 routes).
+- `npm run build` — pass (Next.js 16.4.6, 13 routes; the four legacy routes and
+  their orphaned components were removed).
 - axe-core: 0 violations on Home, Feedback, Issues, Trips, Conductor and Settings at
   desktop and phone widths; 0 violations with the conductor sheet open.
 - No document-level horizontal overflow on primary routes at 360, 390, 768, 820, 861,
