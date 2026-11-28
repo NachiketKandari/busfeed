@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="brand" aria-label="BusFeed home">
+    <Link href="/" className="brand" aria-label="BusFeed home" title="BusFeed home">
       <span className="brand-icon" aria-hidden="true">
         <svg viewBox="0 0 64 64" fill="none">
           <rect width="64" height="64" rx="18" fill="currentColor" />

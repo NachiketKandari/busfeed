@@ -23,10 +23,10 @@ import {
   SeverityBadge,
   TripStatusBadge,
 } from "@/components/OpsBadges";
+import { KpiStrip } from "@/components/KpiStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { PilotStrip } from "@/components/PilotStrip";
-import { StatCard } from "@/components/StatCard";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatTime, todayLabel } from "@/lib/format";
@@ -139,34 +139,37 @@ export default async function OpsHomePage() {
         </div>
       )}
 
-      <div className="stat-grid">
-        <StatCard
-          label="Open issues"
-          value={data.stats.open_issues}
-          hint="Open or in review"
-          icon={<CircleAlert size={16} />}
-          tone={data.stats.open_issues > 0 ? "accent" : "default"}
-        />
-        <StatCard
-          label="Urgent alerts"
-          value={data.stats.open_urgent_alerts}
-          hint="Stop mismatch + safety"
-          icon={<Siren size={16} />}
-          tone={data.stats.open_urgent_alerts > 0 ? "dark" : "default"}
-        />
-        <StatCard
-          label="Feedback today"
-          value={data.stats.feedback_today}
-          hint={avg === null ? "No ratings yet" : `${avg.toFixed(1)} / 5 average`}
-          icon={<MessageSquareText size={16} />}
-        />
-        <StatCard
-          label="Calls completed"
-          value={data.stats.calls_completed_today}
-          hint={`${data.stats.trips_today} trip${data.stats.trips_today === 1 ? "" : "s"} today`}
-          icon={<PhoneCall size={16} />}
-        />
-      </div>
+      <KpiStrip
+        items={[
+          {
+            label: "Open issues",
+            value: data.stats.open_issues,
+            hint: "Open or in review",
+            icon: <CircleAlert size={15} />,
+            tone: data.stats.open_issues > 0 ? "accent" : "default",
+          },
+          {
+            label: "Urgent alerts",
+            value: data.stats.open_urgent_alerts,
+            hint: "Stop mismatch + safety",
+            icon: <Siren size={15} />,
+            tone: data.stats.open_urgent_alerts > 0 ? "urgent" : "default",
+          },
+          {
+            label: "Feedback today",
+            value: data.stats.feedback_today,
+            hint: avg === null ? "No ratings yet" : `${avg.toFixed(1)} / 5 average`,
+            icon: <MessageSquareText size={15} />,
+            tone: "success",
+          },
+          {
+            label: "Calls completed",
+            value: data.stats.calls_completed_today,
+            hint: `${data.stats.trips_today} trip${data.stats.trips_today === 1 ? "" : "s"} today`,
+            icon: <PhoneCall size={15} />,
+          },
+        ]}
+      />
 
       <div className={styles.homeGrid}>
         <section className={`card ${styles.panel}`}>

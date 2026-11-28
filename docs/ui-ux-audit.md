@@ -29,6 +29,8 @@ build.
 | P1 | Page title jumped from ~30px to 45px at the 860px breakpoint | `globals.css` | One descending `clamp(32px, 4.4vw, 44px)` scale; no breakpoint jump |
 | P1 | Settings links promised campaign/integrations content that no longer existed | settings, journeys, simulator | Added a Connections section at `#integrations`; relabelled the journeys link “Pilot controls”; settings now uses ops panel primitives |
 | P1 | Missing feedback/issue/trip records showed the generic Docker error card | detail routes, `safeServerFetch` | Preserve API status; call `notFound()` on 404 so the not-found page is shown instead |
+| P1 | Sidebar width was fixed at 252px with no way to reclaim space | `AppShell.tsx`, `globals.css`, `layout.tsx` | 252px ↔ 72px icon-rail toggle, cookie-persisted with no hydration flash, dark-surface hover/active states, divider and labelled icons when collapsed; the logo is removed in the collapsed rail and the mobile drawer is unchanged |
+| P1 | Four 154px KPI cards consumed a full band of the Home page for four numbers | `app/page.tsx`, `KpiStrip.tsx`, `ops.module.css` | One 64px KPI strip: value + label + hint in a single row, 2×2 below 1000px, tone-coded icons, no clipped labels at 360–1440px |
 | P2 | Non-interactive insight strip lifted on hover | `globals.css` | Removed the fake affordance |
 | P2 | Cards stretched to the tallest sibling, leaving large empty panels | detail grids | `align-items: start` on detail/section grids |
 | P2 | Conductor empty alert/exception sections consumed two full cards | `ConductorTrip.tsx` | Sections hidden when empty, replaced by one quiet status line |
@@ -62,3 +64,11 @@ build.
   legible through hover and active; the normal ghost button warms to cream instead of
   flashing white.
 - Escape closes the drawer and the conductor sheet and restores focus to the trigger.
+- The sidebar collapses from 252px to 72px, keeps the toggle focused, persists
+  across a reload through its cookie, and expands the full labelled drawer below
+  1100px. No horizontal overflow at 1101, 1280 or 1440px in either state.
+- The Home KPI strip is 64px tall at desktop and 129px in its 2×2 phone layout;
+  no label or hint clips at 360, 390, 430, 700, 860, 900, 1000, 1101, 1280 or
+  1440px.
+- axe-core reports 0 violations with the sidebar collapsed and expanded, and on
+  the compact KPI strip at desktop and phone widths.

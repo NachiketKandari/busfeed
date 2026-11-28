@@ -27,6 +27,7 @@
   --shadow-deep: 0 22px 60px rgba(9, 28, 21, 0.22);
   --radius: 18px;
   --sidebar-width: 252px;
+  --sidebar-collapsed-width: 72px;
   --font-sans: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --motion-fast: 120ms;
@@ -157,6 +158,7 @@ svg {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+  transition: grid-template-columns var(--motion-slow) var(--ease-out);
 }
 
 .sidebar {
@@ -173,6 +175,7 @@ svg {
     radial-gradient(circle at 18% -4%, rgba(217, 119, 44, 0.3), transparent 16rem),
     radial-gradient(circle at 100% 80%, rgba(92, 149, 121, 0.22), transparent 19rem),
     var(--forest);
+  transition: padding var(--motion-slow) var(--ease-out);
 }
 
 .sidebar-head {
@@ -180,6 +183,27 @@ svg {
   align-items: center;
   justify-content: space-between;
   padding: 0 8px 4px;
+}
+
+.sidebar .sidebar-collapse {
+  flex: 0 0 auto;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(249, 245, 236, 0.68);
+}
+
+.sidebar .icon-button.sidebar-collapse:active:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fffaf0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .icon-button.sidebar-collapse:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fffaf0;
+  }
 }
 
 .brand {
@@ -438,6 +462,66 @@ svg {
 .user-spark {
   margin-left: auto;
   color: rgba(233, 180, 126, 0.7);
+}
+
+@media (min-width: 1101px) {
+  .shell.sidebar-collapsed {
+    grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr);
+  }
+
+  .shell.sidebar-collapsed .sidebar {
+    gap: 18px;
+    padding-inline: 13px;
+  }
+
+  .shell.sidebar-collapsed .sidebar-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shell.sidebar-collapsed .brand,
+  .shell.sidebar-collapsed .workspace-label,
+  .shell.sidebar-collapsed .nav-label,
+  .shell.sidebar-collapsed .nav-link span,
+  .shell.sidebar-collapsed .sidebar-node {
+    display: none;
+  }
+
+  .shell.sidebar-collapsed .nav {
+    width: 100%;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .shell.sidebar-collapsed .nav-label-spaced {
+    display: block;
+    width: 30px;
+    height: 1px;
+    margin: 10px auto 8px;
+    padding: 0;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.14);
+    color: transparent;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .shell.sidebar-collapsed .nav-link {
+    width: 46px;
+    height: 44px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .shell.sidebar-collapsed .nav-link.active {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(217, 119, 44, 0.62);
+  }
+
+  .shell.sidebar-collapsed .nav-link:not(.active):hover {
+    transform: none;
+  }
 }
 
 .main {
@@ -4500,6 +4584,10 @@ svg {
   .sidebar .sidebar-close,
   .topbar .mobile-menu {
     display: grid;
+  }
+
+  .sidebar .sidebar-collapse {
+    display: none;
   }
 
   .sidebar-close {

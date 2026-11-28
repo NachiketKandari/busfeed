@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
@@ -18,6 +20,7 @@ import {
 
 import { BrandMark } from "@/components/BrandMark";
 import { PilotMiniStatus } from "@/components/PilotMiniStatus";
+import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 const NAV = [
   { href: "/", label: "Home", icon: LayoutDashboard },
@@ -53,9 +56,16 @@ function titleForPath(pathname: string): string {
   return match?.label ?? LEGACY_TITLES[pathname] ?? "Home";
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  initialCollapsed = false,
+}: {
+  children: React.ReactNode;
+  initialCollapsed?: boolean;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
 
@@ -86,8 +96,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.requestAnimationFrame(() => menuRef.current?.focus());
   }
 
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    document.cookie = `${SIDEBAR_COOKIE}=${
+      next ? SIDEBAR_COLLAPSED : "expanded"
+    }; path=/; max-age=31536000; samesite=lax`;
+  }
+
   return (
-    <div className={`shell ${open ? "nav-open" : ""}`}>
+    <div className={`shell ${open ? "nav-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -95,6 +113,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sidebar" id="app-sidebar">
         <div className="sidebar-head">
           <BrandMark />
+          <button
+            type="button"
+            className="icon-button sidebar-collapse"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
           <button
             ref={closeRef}
             type="button"
@@ -118,6 +145,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`nav-link ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}
+                aria-label={collapsed ? item.label : undefined}
+                title={collapsed ? item.label : undefined}
                 onClick={() => setOpen(false)}
               >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
@@ -136,6 +165,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`nav-link ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}
+                aria-label={collapsed ? item.label : undefined}
+                title={collapsed ? item.label : undefined}
                 onClick={() => setOpen(false)}
               >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
