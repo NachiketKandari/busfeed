@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -44,6 +45,7 @@ export default async function IssueDetailPage({
   const { id } = await params;
   const result = await safeServerFetch<OpsIssueDetail>(`/issues/${id}`);
   if (!result.data) {
+    if (result.status === 404) notFound();
     return <PageUnavailable message={result.error} />;
   }
 

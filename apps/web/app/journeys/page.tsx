@@ -27,7 +27,7 @@ export default async function JourneysPage() {
         actions={
           <>
             <Link href="/settings" className="button button-ghost">
-              Campaign settings
+              Pilot controls
             </Link>
             <Link href="/simulator" className="button button-primary">
               <PhoneCall size={16} /> Start a test call

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -41,6 +42,7 @@ export default async function FeedbackDetailPage({
   const { id } = await params;
   const result = await safeServerFetch<OpsFeedbackDetail>(`/feedback/${id}`);
   if (!result.data) {
+    if (result.status === 404) notFound();
     return <PageUnavailable message={result.error} />;
   }
 
@@ -181,7 +183,7 @@ export default async function FeedbackDetailPage({
               />
               <Meta label="Conductor" value={feedback.conductor} />
               <Meta label="Bus" value={feedback.bus_number} />
-              <Meta label="Language source" value={FEEDBACK_SOURCE_LABELS[feedback.source] ?? feedback.source} />
+              <Meta label="Feedback source" value={FEEDBACK_SOURCE_LABELS[feedback.source] ?? feedback.source} />
               <Meta label="Call status" value={feedback.call_status.replace("_", " ")} />
             </div>
           </section>
@@ -202,7 +204,7 @@ export default async function FeedbackDetailPage({
               <div className={styles.queueBadges} style={{ marginBottom: 9 }}>
                 <SeverityBadge severity={feedback.issue.severity} />
                 <span className={styles.queueMeta}>
-                  {feedback.issue.owner_name ?? "No owner"}
+                  {feedback.issue.owner_name ?? "Unassigned"}
                 </span>
               </div>
               <p className={styles.queueDescription}>{feedback.issue.description}</p>

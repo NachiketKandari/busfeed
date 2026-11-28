@@ -24,6 +24,11 @@ build.
 | P1 | Route changes/filters gave no immediate feedback | dynamic pages | Root `loading.tsx` skeleton, pending filter opacity, `useTransition` around `router.refresh()` |
 | P1 | Filter links jumped the viewport or lost active semantics | `feedback`, `issues`, `trips` filters | `FilterLink` with `router.push(..., { scroll: false })`, `aria-current`, pending state |
 | P1 | Several muted labels and status chips failed 4.5:1 contrast | tokens, stat cards, conductor chips | Darkened muted/orange tokens, fixed accent-card and status-chip overrides; axe now reports 0 violations on primary routes |
+| P1 | 7.5–8.5px operational labels and table heads were below a readable floor | CSS modules | Raised every 7.5/8/8.5px rule to 9.5px minimum; icon touch targets raised to 24–28px |
+| P1 | Feedback/issue tables forced horizontal scroll at 1101–1312px | `ops.module.css` | Compact table layout now applies up to 1320px; table scroll is 0px at 1101, 1200 and 1280 |
+| P1 | Page title jumped from ~30px to 45px at the 860px breakpoint | `globals.css` | One descending `clamp(32px, 4.4vw, 44px)` scale; no breakpoint jump |
+| P1 | Settings links promised campaign/integrations content that no longer existed | settings, journeys, simulator | Added a Connections section at `#integrations`; relabelled the journeys link “Pilot controls”; settings now uses ops panel primitives |
+| P1 | Missing feedback/issue/trip records showed the generic Docker error card | detail routes, `safeServerFetch` | Preserve API status; call `notFound()` on 404 so the not-found page is shown instead |
 | P2 | Non-interactive insight strip lifted on hover | `globals.css` | Removed the fake affordance |
 | P2 | Cards stretched to the tallest sibling, leaving large empty panels | detail grids | `align-items: start` on detail/section grids |
 | P2 | Conductor empty alert/exception sections consumed two full cards | `ConductorTrip.tsx` | Sections hidden when empty, replaced by one quiet status line |
@@ -35,8 +40,11 @@ build.
 | Severity | Finding | Why deferred |
 | --- | --- | --- |
 | P2 | Legacy `/calls`, `/journeys`, `/passengers` tables still scroll horizontally on phones | Not in primary navigation; they are legacy surfaces pending M7 removal |
+| P2 | Feedback/issue grids are still `div` grids without table semantics | Converting them to real tables or ARIA table roles conflicts with the current row-level links; needs a component refactor |
+| P2 | Mobile simulator places the live-call form before the active transcript | Legacy simulator surface; layout reorder needs a careful `display: contents` refactor |
 | P2 | Some static conductor/settings content is inside client components | Requires a server/client split refactor; no visual defect |
 | P2 | Duplicate `.field`, `.chip`, `.avatar` primitives and dead dashboard CSS | Token consolidation is a larger cleanup; unsafe to delete without confirming legacy route ownership |
+| P2 | Per-route metadata titles | Every non-conductor route still shares the layout title |
 | P2 | View transitions between routes | Loading skeleton + page entrance covers the perceived-performance need without adding experimental navigation behaviour |
 | P2 | Bespoke CI UI lint | Existing CI builds the web app; the checklist in `ui-ux-guidelines.md` is the review guard for now |
 
@@ -46,8 +54,10 @@ build.
 - `npm run build` — pass (Next.js 16.4.6, 18 routes).
 - axe-core: 0 violations on Home, Feedback, Issues, Trips, Conductor and Settings at
   desktop and phone widths; 0 violations with the conductor sheet open.
-- No document-level horizontal overflow on primary routes at 360, 390, 768, 1024 or
-  1280px.
+- No document-level horizontal overflow on primary routes at 360, 390, 768, 820, 861,
+  900, 1024, 1101, 1200 or 1280px; the feedback table reports 0px internal scroll at
+  1101, 1200 and 1280.
+- Missing feedback IDs render the not-found surface instead of the Docker error card.
 - Forced-state probes confirm the dark urgent ghost button and sidebar close stay
   legible through hover and active; the normal ghost button warms to cream instead of
   flashing white.

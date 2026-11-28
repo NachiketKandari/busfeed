@@ -37,7 +37,7 @@ import type {
 
 const LANGUAGES: { value: Language; label: string; native: string }[] = [
   { value: "en", label: "English", native: "English" },
-  { value: "hi", label: "Hindi", native: "हिंदी" },
+  { value: "hi", label: "Hinglish", native: "हिंदी" },
   { value: "mr", label: "Marathi", native: "मराठी" },
 ];
 

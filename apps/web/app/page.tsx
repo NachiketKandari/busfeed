@@ -94,7 +94,7 @@ export default async function OpsHomePage() {
           <div className={styles.urgentHead}>
             <div>
               <div className={styles.urgentKicker}>
-                <Siren size={14} /> Urgent strip
+                <Siren size={14} /> Urgent alerts
               </div>
               <h2>
                 {urgentCount} alert{urgentCount === 1 ? "" : "s"} need a human decision.
@@ -206,7 +206,7 @@ export default async function OpsHomePage() {
                     <span>{issue.passenger_name}</span>
                     <span>{issue.trip_route}</span>
                     <span>{issueAge(issue.created_at)}</span>
-                    <span>{issue.owner_name ?? "No owner"}</span>
+                    <span>{issue.owner_name ?? "Unassigned"}</span>
                     <Link href={`/issues/${issue.id}`} className={styles.queueLink}>
                       Review issue
                     </Link>

@@ -71,7 +71,7 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
           </strong>
           <p>{note || "No resolution note recorded."}</p>
           <span>
-            {owner ? `Owner: ${owner}` : "No owner"}
+            {owner ? `Owner: ${owner}` : "Unassigned"}
             {resolvedAt ? ` · ${formatDateTime(resolvedAt)}` : ""}
           </span>
         </div>

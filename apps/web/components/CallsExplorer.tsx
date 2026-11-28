@@ -29,7 +29,7 @@ const STATUS_OPTIONS = [
 const LANGUAGE_OPTIONS = [
   { value: "all", label: "All languages" },
   { value: "en", label: "English" },
-  { value: "hi", label: "Hindi" },
+  { value: "hi", label: "Hinglish" },
   { value: "mr", label: "Marathi" },
 ];
 

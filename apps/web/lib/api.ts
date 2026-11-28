@@ -67,13 +67,16 @@ export async function serverFetch<T>(path: string, init?: RequestInit): Promise<
   return parseResponse<T>(response);
 }
 
-export async function safeServerFetch<T>(path: string): Promise<{ data: T | null; error: string | null }> {
+export async function safeServerFetch<T>(
+  path: string,
+): Promise<{ data: T | null; error: string | null; status: number | null }> {
   try {
-    return { data: await serverFetch<T>(path), error: null };
+    return { data: await serverFetch<T>(path), error: null, status: 200 };
   } catch (error) {
     return {
       data: null,
       error: error instanceof Error ? error.message : "The BusFeed API is not responding.",
+      status: error instanceof ApiError ? error.status : null,
     };
   }
 }

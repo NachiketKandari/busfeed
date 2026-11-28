@@ -532,7 +532,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
         {trip.alerts.length > 0 && (
           <section className={styles.section}>
             <div className={styles.sectionHead}>
-              <h2>Attention</h2>
+              <h2>Alerts</h2>
               <span>{openAlerts} open</span>
             </div>
             <div className={styles.alertList}>

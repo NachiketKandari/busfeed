@@ -6,16 +6,19 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { PilotStrip } from "@/components/PilotStrip";
 import { StatCard } from "@/components/StatCard";
+import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { HealthResponse, PilotStatus } from "@/lib/ops";
+import type { IntegrationStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const [pilotResult, healthResult] = await Promise.all([
+  const [pilotResult, healthResult, integrationResult] = await Promise.all([
     safeServerFetch<PilotStatus>("/pilot/status"),
     safeServerFetch<HealthResponse>("/health"),
+    safeServerFetch<IntegrationStatus>("/integrations/status"),
   ]);
 
   if (!pilotResult.data || !healthResult.data) {
@@ -32,6 +35,7 @@ export default async function SettingsPage() {
   const health = healthResult.data;
   const worker = health.worker;
   const apiLabel = health.status === "ok" ? "OK" : health.status;
+  const integration = integrationResult.data;
 
   return (
     <>
@@ -97,13 +101,13 @@ export default async function SettingsPage() {
         />
       </div>
 
-      <section className="card settings-card">
-        <div className="card-head compact">
+      <section className={`card ${styles.panel}`}>
+        <div className={styles.panelHead}>
           <div>
-            <div className="card-kicker">
+            <div className={styles.panelKicker}>
               <Server size={14} /> Runtime
             </div>
-            <h2 className="card-title">What the pilot is using.</h2>
+            <h2 className={styles.panelTitle}>What the pilot is using.</h2>
           </div>
           <Badge tone={worker.ready ? "success" : "warning"} dot>
             {worker.ready ? "Worker ready" : worker.status}
@@ -129,6 +133,55 @@ export default async function SettingsPage() {
             <strong>{pilot.reason ?? "None"}</strong>
           </div>
         </div>
+      </section>
+
+      <section
+        id="integrations"
+        className={`card ${styles.panel} settings-connections`}
+      >
+        <div className={styles.panelHead}>
+          <div>
+            <div className={styles.panelKicker}>
+              <Activity size={14} /> Connections
+            </div>
+            <h2 className={styles.panelTitle}>What is wired in.</h2>
+          </div>
+          <Badge tone={integration?.live_call_ready ? "success" : "warning"} dot>
+            {integration ? (integration.live_call_ready ? "Live path ready" : "Demo path") : "Unavailable"}
+          </Badge>
+        </div>
+        {integration ? (
+          <div className="settings-fact-grid">
+            <div>
+              <span>Call mode</span>
+              <strong>{integration.call_mode}</strong>
+            </div>
+            <div>
+              <span>Database</span>
+              <strong>
+                {integration.database.label} · {integration.database.ready ? "ready" : "not ready"}
+              </strong>
+            </div>
+            <div>
+              <span>Bolna agent</span>
+              <strong>
+                {integration.bolna.configured
+                  ? `Configured${integration.bolna.agent_id_tail ? ` · …${integration.bolna.agent_id_tail}` : ""}`
+                  : "Not configured"}
+              </strong>
+            </div>
+            <div>
+              <span>Webhook</span>
+              <strong>
+                {integration.bolna.webhook_url ? integration.bolna.webhook_url : "Not configured"}
+              </strong>
+            </div>
+          </div>
+        ) : (
+          <p className="settings-connections-note">
+            {integrationResult.error ?? "Connection status is unavailable."}
+          </p>
+        )}
       </section>
     </>
   );

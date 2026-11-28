@@ -31,7 +31,7 @@ import type { Campaign, IntegrationStatus, Language, Question } from "@/lib/type
 
 const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
   { value: "en", label: "English" },
-  { value: "hi", label: "Hindi" },
+  { value: "hi", label: "Hinglish" },
   { value: "mr", label: "Marathi" },
 ];
 

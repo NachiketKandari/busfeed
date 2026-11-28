@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -54,6 +55,7 @@ export default async function TripDetailPage({
   const { id } = await params;
   const result = await safeServerFetch<OpsTripDetail>(`/trips/${id}`);
   if (!result.data) {
+    if (result.status === 404) notFound();
     return <PageUnavailable message={result.error} />;
   }
 
@@ -373,7 +375,7 @@ export default async function TripDetailPage({
                   <p className={styles.queueDescription}>{issue.description}</p>
                   <div className={styles.queueMeta}>
                     <span>{issue.passenger_name}</span>
-                    <span>{issue.owner_name ?? "No owner"}</span>
+                    <span>{issue.owner_name ?? "Unassigned"}</span>
                     <span>{issueAge(issue.created_at)}</span>
                     <Link href={`/issues/${issue.id}`} className={styles.queueLink}>
                       Review issue

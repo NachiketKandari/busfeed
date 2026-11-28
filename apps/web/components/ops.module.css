@@ -497,7 +497,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -573,7 +573,7 @@
 
 .rating small {
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 9.5px;
 }
 
 .rowEnd {
@@ -602,7 +602,7 @@
 
 .filterLabel {
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -720,7 +720,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -789,7 +789,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -924,7 +924,7 @@
 
 .tripHeroStat span {
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1007,7 +1007,7 @@
 
 .detailHeroStat span {
   color: rgba(249, 245, 236, 0.5);
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1042,7 +1042,7 @@
 
 .metaLabel {
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -1098,7 +1098,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1211,7 +1211,7 @@
   border-radius: 50%;
   background: var(--surface-3);
   color: var(--muted);
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 800;
 }
 
@@ -1264,7 +1264,7 @@
   border-top: 0;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1346,7 +1346,7 @@
   border-radius: 5px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
 }
 
 .alertList {
@@ -1425,7 +1425,7 @@
   align-items: center;
   gap: 5px 8px;
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
 }
 
 .noteHead strong {
@@ -1438,7 +1438,7 @@
   border-radius: 99px;
   background: var(--surface-3);
   color: var(--muted);
-  font-size: 7.5px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1465,7 +1465,7 @@
 
 .label {
   color: var(--muted);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1618,7 +1618,7 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1320px) {
   .feedbackCompact .hideTablet,
   .issuesCompact .hideTablet {
     display: none;
