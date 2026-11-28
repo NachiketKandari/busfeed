@@ -11,6 +11,7 @@ import {
   Menu,
   MessageSquareText,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   X,
 } from "lucide-react";
@@ -23,7 +24,11 @@ const NAV = [
   { href: "/feedback", label: "Feedback", icon: MessageSquareText },
   { href: "/issues", label: "Issues", icon: CircleAlert },
   { href: "/trips", label: "Trips", icon: BusFront },
+];
+
+const WORKSPACE_NAV = [
   { href: "/conductor", label: "Conductor view", icon: Smartphone },
+  { href: "/settings", label: "Pilot controls", icon: SlidersHorizontal },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -35,7 +40,6 @@ const LEGACY_TITLES: Record<string, string> = {
   "/calls": "Calls",
   "/journeys": "Journeys",
   "/passengers": "Passengers",
-  "/settings": "Settings",
   "/simulator": "Simulator",
 };
 
@@ -45,7 +49,7 @@ function titleForPath(pathname: string): string {
   if (pathname.startsWith("/issues/")) return "Issue detail";
   if (pathname.startsWith("/trips/")) return "Trip detail";
   if (pathname.startsWith("/calls/")) return "Call detail";
-  const match = NAV.find((item) => isActive(pathname, item.href));
+  const match = [...NAV, ...WORKSPACE_NAV].find((item) => isActive(pathname, item.href));
   return match?.label ?? LEGACY_TITLES[pathname] ?? "Home";
 }
 
@@ -103,9 +107,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="workspace-label">Pilot workspace</div>
-        <nav className="nav" aria-label="Operations">
+        <nav className="nav" aria-label="Main navigation">
           <div className="nav-label">Operations</div>
           {NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+
+          <div className="nav-label nav-label-spaced">Workspace</div>
+          {WORKSPACE_NAV.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item.href);
             return (

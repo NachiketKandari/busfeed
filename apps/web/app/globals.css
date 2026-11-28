@@ -242,6 +242,10 @@ svg {
   text-transform: uppercase;
 }
 
+.nav-label-spaced {
+  margin-top: 12px;
+}
+
 .nav-link {
   position: relative;
   display: flex;
