@@ -12,8 +12,11 @@ import {
 } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
+import { Panel } from "@/components/Panel";
+import { buttonVariants } from "@/components/ui/button";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 import { initials } from "@/lib/ops";
 import type { OpsFeedbackSummary } from "@/lib/ops";
@@ -97,7 +100,10 @@ export default async function FeedbackPage({
           </>
         }
         actions={
-          <Link href="/issues" className="button button-small button-ghost">
+          <Link
+            href="/issues"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
+          >
             Open issue queue <ArrowRight size={13} />
           </Link>
         }
@@ -188,14 +194,17 @@ export default async function FeedbackPage({
         )}
       </div>
 
-      <section className={`card ${styles.feedbackCard}`}>
+      <Panel className={styles.feedbackCard}>
         {rows.length === 0 ? (
           <div className={styles.emptyPanel}>
             <EmptyState
               title="No feedback matches those filters."
               description="Try a different rating, language or issue filter."
               action={
-                <Link href="/feedback" className="button button-small button-ghost">
+                <Link
+                  href="/feedback"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
+                >
                   Clear filters
                 </Link>
               }
@@ -260,7 +269,7 @@ export default async function FeedbackPage({
             </div>
           </div>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

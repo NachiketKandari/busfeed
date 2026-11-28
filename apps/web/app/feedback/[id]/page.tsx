@@ -18,8 +18,11 @@ import { AlertActions } from "@/components/AlertActions";
 import { AlertStatusBadge, AlertTypeBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
+import { Panel } from "@/components/Panel";
+import { buttonVariants } from "@/components/ui/button";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import {
   formatDateTime,
   formatTranscriptTime,
@@ -89,11 +92,17 @@ export default async function FeedbackDetailPage({
         }
         actions={
           <>
-            <Link href={`/trips/${feedback.trip_id}`} className="button button-small button-ghost">
+            <Link
+              href={`/trips/${feedback.trip_id}`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
+            >
               <BusFront size={14} /> View trip
             </Link>
             {feedback.issue ? (
-              <Link href={`/issues/${feedback.issue.id}`} className="button button-small button-primary">
+              <Link
+                href={`/issues/${feedback.issue.id}`}
+                className={buttonVariants({ size: "sm" })}
+              >
                 <CircleAlert size={14} /> Open issue
               </Link>
             ) : null}
@@ -102,7 +111,7 @@ export default async function FeedbackDetailPage({
       />
 
       <div className={styles.detailGrid}>
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -139,10 +148,10 @@ export default async function FeedbackDetailPage({
               })}
             </div>
           )}
-        </section>
+        </Panel>
 
         <div className={styles.detailStack}>
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -186,10 +195,10 @@ export default async function FeedbackDetailPage({
               <Meta label="Feedback source" value={FEEDBACK_SOURCE_LABELS[feedback.source] ?? feedback.source} />
               <Meta label="Call status" value={feedback.call_status.replace("_", " ")} />
             </div>
-          </section>
+          </Panel>
 
           {feedback.issue ? (
-            <section className={`card ${styles.panel}`}>
+            <Panel>
               <div className={styles.panelHead}>
                 <div>
                   <div className={styles.panelKicker}>
@@ -211,11 +220,11 @@ export default async function FeedbackDetailPage({
               <Link href={`/issues/${feedback.issue.id}`} className="text-link" style={{ marginTop: 10 }}>
                 Open issue and resolve <ArrowUpRight size={13} />
               </Link>
-            </section>
+            </Panel>
           ) : null}
 
           {feedback.alerts.length > 0 ? (
-            <section className={`card ${styles.panel}`}>
+            <Panel>
               <div className={styles.panelHead}>
                 <div>
                   <div className={styles.panelKicker}>
@@ -246,11 +255,11 @@ export default async function FeedbackDetailPage({
                   </div>
                 ))}
               </div>
-            </section>
+            </Panel>
           ) : null}
 
           {feedback.tool_events.length > 0 ? (
-            <section className={`card ${styles.panel}`}>
+            <Panel>
               <div className={styles.panelHead}>
                 <div>
                   <div className={styles.panelKicker}>
@@ -268,7 +277,7 @@ export default async function FeedbackDetailPage({
                   </span>
                 ))}
               </div>
-            </section>
+            </Panel>
           ) : null}
         </div>
       </div>

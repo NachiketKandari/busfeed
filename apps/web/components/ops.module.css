@@ -34,7 +34,7 @@
 }
 
 .pilotStripCopy span {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 11px;
 }
 
@@ -207,7 +207,7 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 5px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -228,7 +228,7 @@
 
 .panelSubtitle {
   margin: 5px 0 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10.5px;
 }
 
@@ -269,7 +269,7 @@
   margin: 0;
   display: -webkit-box;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10.5px;
   line-height: 1.45;
   -webkit-box-orient: vertical;
@@ -371,7 +371,7 @@
 
 .tripCardService {
   margin: 2px 0 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -383,7 +383,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px 10px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -417,7 +417,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px 12px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -453,7 +453,7 @@
 
 .feedbackIntroCopy p {
   margin: 5px 0 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10.5px;
 }
 
@@ -496,7 +496,7 @@
   border-top: 0;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -619,7 +619,7 @@
   border: 1px solid var(--line);
   border-radius: 99px;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
   font-weight: 650;
   white-space: nowrap;
@@ -651,7 +651,7 @@
 
 .filterReset {
   margin-left: auto;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
   font-weight: 650;
   transition: color var(--motion-fast) var(--ease-standard);
@@ -719,7 +719,7 @@
   border-top: 0;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -744,7 +744,7 @@
 
 .issueMain small {
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -753,7 +753,7 @@
 .issueNote {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   line-height: 1.4;
   -webkit-box-orient: vertical;
@@ -788,7 +788,7 @@
   border-top: 0;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -862,7 +862,7 @@
 
 .tripHeroService {
   margin: 3px 0 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10px;
 }
 
@@ -874,7 +874,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px 13px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10px;
 }
 
@@ -1210,7 +1210,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--surface-3);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
 }
@@ -1220,7 +1220,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 3px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
 }
 
@@ -1229,7 +1229,7 @@
   flex-wrap: wrap;
   gap: 4px 9px;
   margin-top: 6px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
 }
 
@@ -1263,7 +1263,7 @@
   padding-bottom: 7px;
   border-top: 0;
   border-bottom: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1319,7 +1319,7 @@
 }
 
 .callPerson span {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
 }
 
@@ -1327,7 +1327,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
 }
 
@@ -1345,7 +1345,7 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--surface-2);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -1424,7 +1424,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 5px 8px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -1437,7 +1437,7 @@
   padding: 1px 5px;
   border-radius: 99px;
   background: var(--surface-3);
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1464,7 +1464,7 @@
 }
 
 .label {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1578,7 +1578,7 @@
 
 .pageNote {
   margin: 0 0 16px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 11px;
 }
 
@@ -1599,7 +1599,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
 }
 
@@ -1854,7 +1854,7 @@
 .kpiLabel {
   grid-area: label;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1877,7 +1877,7 @@
 .kpiHint {
   grid-area: hint;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 9.5px;
   line-height: 1.3;
   text-overflow: ellipsis;
