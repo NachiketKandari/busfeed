@@ -425,8 +425,10 @@ demo-use-case catalogue.
 
 - `docs/demo-flow.md` is the step-by-step 7-minute pilot walkthrough, with a
   pre-flight reset, speaker lines, a 90-second version and a Q&A cheat sheet.
-- `docs/BusFeed_Demo_Deck.pdf` is the 10-slide pilot demo deck;
-  `docs/generate_demo_deck.py` regenerates it from `docs/demo_deck/` images.
+- `docs/BusFeed_Demo_Deck_v0.pdf` is the first cut. `docs/BusFeed_Demo_Deck_v1.pdf`
+  is the human-voice version with the 8–10 minute window and the "they pick up"
+  point; `docs/generate_demo_deck.py` regenerates v1 from `docs/demo_deck/`
+  images.
 - The walkthrough uses the mock provider and seeded historical trip. It does not
   claim a live Bolna call.
 - `docs/live-call-runbook.md` covers the optional real-call segment: named

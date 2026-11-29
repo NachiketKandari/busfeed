@@ -243,7 +243,8 @@ busfeed/
 - [Named tunnel setup](infra/cloudflared/README.md)
 - [Pilot demo flow](docs/demo-flow.md) - step-by-step 7-minute walkthrough and speak track
 - [Live call runbook](docs/live-call-runbook.md) - named tunnel, allowlist, agent creation and pre-flight call
-- [Pilot demo deck](docs/BusFeed_Demo_Deck.pdf) - 10-slide PDF
+- [Pilot demo deck v1](docs/BusFeed_Demo_Deck_v1.pdf) - 10-slide PDF, human-voice cut
+- [Pilot demo deck v0](docs/BusFeed_Demo_Deck_v0.pdf) - first cut
 - [Submission checklist](docs/submission.md)
 - [Earlier three-minute demo script](docs/demo-script.md)
 - [Demo video](docs/demo/BusFeed_Demo.mp4) - earlier generated screen recording with synthetic narration
