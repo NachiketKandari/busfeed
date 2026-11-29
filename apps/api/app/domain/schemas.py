@@ -158,6 +158,17 @@ class ArrivalResult(BaseModel):
     trip: ConductorTripOut
 
 
+class UndoArrivalResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    trip_id: str
+    stop_id: str
+    stop_name: str
+    jobs_cancelled: int = Field(ge=0)
+    message: str
+    trip: ConductorTripOut
+
+
 class ExceptionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

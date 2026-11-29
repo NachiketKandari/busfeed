@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, time
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -370,6 +371,48 @@ class OpsTripDetailOut(OpsTripListItemOut):
     exceptions: list[ConductorExceptionOut]
     calls_paused: bool
     server_time: UtcDatetime
+
+
+class OpsTripStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: TripStatus
+    note: str | None = Field(default=None, max_length=200)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class OpsTripStatusUpdateResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    trip: OpsTripDetailOut
+    message: str
+    jobs_cancelled: int = Field(ge=0)
+
+
+class OpsStopUndoResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    trip_id: str
+    stop_id: str
+    stop_name: str
+    jobs_cancelled: int = Field(ge=0)
+    message: str
+
+
+class OpsAuditEventOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    trip_id: str
+    action: str
+    actor: str
+    summary: str
+    details: dict[str, Any] | None
+    created_at: UtcDatetime
 
 
 class OpsHomeStatsOut(BaseModel):

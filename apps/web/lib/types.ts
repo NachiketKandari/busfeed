@@ -9,6 +9,7 @@ export interface IntegrationStatus {
     api_key_present: boolean;
     agent_id_present: boolean;
     agent_id_tail: string | null;
+    agent_name: string | null;
     from_number_present: boolean;
     webhook_token_present: boolean;
     public_url_configured: boolean;

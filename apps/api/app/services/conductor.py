@@ -40,8 +40,10 @@ from ..domain.schemas import (
     ExceptionCreate,
     ExceptionResult,
     ManifestSummaryOut,
+    UndoArrivalResult,
 )
 from ..timeutils import utcnow
+from .audit import record as record_audit
 from .call_controls import calls_paused
 
 _JOB_QUEUED_STATUSES = (
@@ -295,8 +297,15 @@ def _queue_jobs(
     return len(jobs)
 
 
-def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
+def mark_arrival(
+    db: Session,
+    trip_id: str,
+    stop_id: str,
+    *,
+    actor: str | None = None,
+) -> ArrivalResult:
     trip, stop = _trip_and_stop(db, trip_id, stop_id)
+    actor = actor or trip.conductor_name
 
     if stop.status in (StopStatus.ARRIVED, StopStatus.DEPARTED):
         view = _trip_view(db, trip)
@@ -339,14 +348,25 @@ def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
             stop_id=stop.id,
             event_type=StopEventType.ARRIVAL,
             note=f"Arrived {stop.name}",
-            created_by=trip.conductor_name,
+            created_by=actor,
             created_at=now,
         )
     )
 
     paused = calls_paused(db)
-    jobs_created = (
-        0 if paused else _queue_jobs(db, trip, stop, now)
+    jobs_created = 0 if paused else _queue_jobs(db, trip, stop, now)
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="stop.arrival",
+        actor=actor,
+        summary=f"{actor} marked {stop.name} reached",
+        details={
+            "stop_id": stop.id,
+            "sequence": stop.sequence,
+            "jobs_created": jobs_created,
+        },
+        now=now,
     )
     db.commit()
 
@@ -373,6 +393,127 @@ def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
         calls_paused=view.calls_paused,
         jobs_created=jobs_created,
         jobs_queued=stop_view.calls_queued,
+        message=message,
+        trip=view,
+    )
+
+
+def undo_arrival(
+    db: Session,
+    trip_id: str,
+    stop_id: str,
+    *,
+    actor: str | None = None,
+) -> UndoArrivalResult:
+    """Undo the most recently marked stop, restoring the previous one.
+
+    Only the latest marked stop can be undone. Queued calls for that stop are
+    cancelled; a call that has already started blocks the undo.
+    """
+    trip, stop = _trip_and_stop(db, trip_id, stop_id)
+    actor = actor or trip.conductor_name
+
+    if trip.status == TripStatus.CANCELLED:
+        raise ConflictError("This trip is cancelled.")
+    if stop.status == StopStatus.PENDING:
+        raise ConflictError(f"{stop.name} has not been marked reached.")
+
+    later = [
+        row
+        for row in trip.stops
+        if row.sequence > stop.sequence and row.status != StopStatus.PENDING
+    ]
+    if later:
+        raise ConflictError(
+            f"Undo {later[0].name} first; a later stop is still marked."
+        )
+
+    jobs = list(
+        db.scalars(
+            select(CallJob).where(
+                CallJob.trip_id == trip.id, CallJob.stop_id == stop.id
+            )
+        )
+    )
+    started = [
+        job
+        for job in jobs
+        if job.status
+        in (
+            CallJobStatus.DIALING,
+            CallJobStatus.COMPLETED,
+            CallJobStatus.NO_ANSWER,
+            CallJobStatus.FAILED,
+        )
+    ]
+    if started:
+        raise ConflictError(
+            "A call has already started for this stop, so it cannot be undone."
+        )
+
+    cancelled_jobs = 0
+    for job in jobs:
+        if job.status in (CallJobStatus.SCHEDULED, CallJobStatus.QUEUED):
+            job.status = CallJobStatus.CANCELLED
+            cancelled_jobs += 1
+
+    now = utcnow()
+    # Marking a stop auto-departs the previous arrived stop. Undoing the new
+    # stop puts that stop back to "arrived".
+    previous = next(
+        (
+            row
+            for row in sorted(trip.stops, key=lambda item: item.sequence, reverse=True)
+            if row.sequence < stop.sequence and row.status == StopStatus.DEPARTED
+        ),
+        None,
+    )
+    if previous is not None:
+        previous.status = StopStatus.ARRIVED
+        previous.departed_at = None
+
+    stop.status = StopStatus.PENDING
+    stop.actual_arrival_at = None
+    stop.departed_at = None
+
+    if all(row.status == StopStatus.PENDING for row in trip.stops):
+        trip.status = TripStatus.SCHEDULED
+        trip.actual_start_at = None
+        trip.completed_at = None
+    elif trip.status == TripStatus.COMPLETED:
+        trip.status = TripStatus.IN_PROGRESS
+        trip.completed_at = None
+
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="stop.arrival_undone",
+        actor=actor,
+        summary=f"{actor} undid the arrival at {stop.name}",
+        details={
+            "stop_id": stop.id,
+            "sequence": stop.sequence,
+            "restored_stop_id": previous.id if previous else None,
+            "cancelled_jobs": cancelled_jobs,
+        },
+        now=now,
+    )
+    db.commit()
+
+    view = _trip_view(db, trip)
+    message = f"Arrival at {stop.name} was undone."
+    if previous is not None:
+        message += f" {previous.name} is marked reached again."
+    if cancelled_jobs:
+        message += (
+            f" {cancelled_jobs} queued call"
+            f"{'s' if cancelled_jobs != 1 else ''} cancelled."
+        )
+    return UndoArrivalResult(
+        trip_id=trip.id,
+        stop_id=stop.id,
+        stop_name=stop.name,
+        jobs_cancelled=cancelled_jobs,
         message=message,
         trip=view,
     )
@@ -410,6 +551,23 @@ def add_exception(
         )
         db.add(alert)
 
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="stop.exception",
+        actor=trip.conductor_name,
+        summary=(
+            f"{trip.conductor_name} recorded {payload.exception_type.value} "
+            f"at {stop.name}"
+        ),
+        details={
+            "stop_id": stop.id,
+            "exception_type": payload.exception_type.value,
+            "note": payload.note,
+            "alert_id": alert.id if alert else None,
+        },
+        now=now,
+    )
     db.commit()
     return ExceptionResult(
         exception=_exception_out(event, stop.name),
@@ -447,6 +605,20 @@ def create_alert(db: Session, trip_id: str, payload: AlertCreate) -> ConductorAl
         created_at=utcnow(),
     )
     db.add(alert)
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="alert.created",
+        actor=trip.conductor_name,
+        summary=f"{trip.conductor_name} raised a {severity.value} alert",
+        details={
+            "alert_id": alert.id,
+            "stop_id": payload.stop_id,
+            "manifest_passenger_id": payload.manifest_passenger_id,
+            "message": payload.message,
+        },
+        now=alert.created_at,
+    )
     db.commit()
     return _alert_out(alert)
 
@@ -463,5 +635,14 @@ def acknowledge_alert(
         alert.status = AlertStatus.ACKNOWLEDGED
         alert.acknowledged_by = payload.acknowledged_by
         alert.acknowledged_at = utcnow()
+        record_audit(
+            db,
+            trip_id=alert.trip_id,
+            action="alert.acknowledged",
+            actor=payload.acknowledged_by,
+            summary=f"{payload.acknowledged_by} acknowledged an alert",
+            details={"alert_id": alert.id},
+            now=alert.acknowledged_at,
+        )
         db.commit()
     return _alert_out(alert)

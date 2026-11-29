@@ -10,6 +10,7 @@ import {
   PauseCircle,
   RefreshCw,
   ShieldAlert,
+  Undo2,
   UserRound,
   Users,
   X,
@@ -26,6 +27,7 @@ import type {
   ExceptionResult,
   ExceptionType,
   StopStatus,
+  UndoArrivalResult,
 } from "@/lib/conductor";
 import styles from "./conductor.module.css";
 
@@ -173,6 +175,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
   const nextStop = trip.stops.find((stop) => stop.id === trip.next_stop_id) ?? null;
   const openAlerts = trip.alerts.filter((alert) => alert.status === "open").length;
   const markedStops = trip.stops.filter((stop) => stop.status !== "pending").length;
+  const markedStopRows = [...trip.stops]
+    .filter((stop) => stop.status !== "pending")
+    .sort((left, right) => left.sequence - right.sequence);
+  const lastMarkedStopId =
+    markedStopRows.length > 0 ? markedStopRows[markedStopRows.length - 1].id : null;
 
   function fail(err: unknown) {
     setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
@@ -211,6 +218,28 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
       );
       setTrip(result.trip);
       setArrival(result);
+      setNotice(result.message);
+      scrollToTop();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function undoArrival(stopId: string, stopName: string) {
+    if (busy) return;
+    if (!window.confirm(`Undo the arrival at ${stopName}?`)) return;
+    setBusy(`undo:${stopId}`);
+    setError(null);
+    setNotice(null);
+    setArrival(null);
+    try {
+      const result = await clientFetch<UndoArrivalResult>(
+        `/conductor/trips/${trip.id}/stops/${stopId}/undo-arrival`,
+        { method: "POST" },
+      );
+      setTrip(result.trip);
       setNotice(result.message);
       scrollToTop();
     } catch (err) {
@@ -521,6 +550,20 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                         ))}
                       </div>
                     )}
+                    {stop.id === lastMarkedStopId ? (
+                      <button
+                        type="button"
+                        className={styles.undoStopButton}
+                        onClick={() => void undoArrival(stop.id, stop.name)}
+                        disabled={Boolean(busy)}
+                        aria-busy={busy === `undo:${stop.id}`}
+                      >
+                        <Undo2 size={12} />
+                        {busy === `undo:${stop.id}`
+                          ? "Undoing…"
+                          : "Undo this arrival"}
+                      </button>
+                    ) : null}
                   </div>
                 </li>
               );

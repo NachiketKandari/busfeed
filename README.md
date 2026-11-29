@@ -25,7 +25,8 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 - **Feedback** — a filterable feedback list and a call detail page with the rider’s own words, masked contact data, stop confirmation, callback request, issue and linked alerts. No seven-rating grid.
 - **Issues** — a filterable queue and an issue detail page with the call evidence, transcript, linked alerts and a note history. Resolution requires an owner and an action note; reopening keeps the history.
 - **Routes** — a route defines the stop sequence and offsets from departure. Every bus scheduled on a route inherits those stops.
-- **Trips** — a trip board and detail page with conductor, bus, stop timeline, manifest, masked phone numbers, call jobs and attempts, issues, alerts and conductor exceptions. Ops can schedule a bus, add a rider to the manifest, choose the destination and language, and press **Call now** to queue the outbound attempt immediately.
+- **Trips** - a trip board and detail page with conductor, bus, stop timeline, manifest, masked phone numbers, call jobs and attempts, issues, alerts and conductor exceptions. Ops can schedule a bus, add a rider to the manifest, choose the destination and language, and press **Call now** to queue the outbound attempt immediately. Ops can also change the trip status or undo the last stop marked by the conductor; only the latest arrival can be undone, and queued calls for it are cancelled.
+- **Trip activity log** - every status change, stop arrival or undo, rider edit, call queue, exception and alert acknowledgement is stored in `audit_events` and shown on a filterable per-trip page.
 - **Conductor mobile view** — mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs for every consented rider destined for that stop.
 - **Call worker** — a separate process polls due jobs, places a mock or live Bolna attempt, retries a no-answer once after 10 minutes, and exposes a heartbeat. The kill switch cancels scheduled and queued work.
 - **Live Bolna path** — the agent calls four token-protected tools (trip context, record feedback, flag stop mismatch, flag safety). The webhook finalizes the attempt and transcript. A live attempt stays dialing until the terminal webhook, and recovery leaves it alone for 30 minutes instead of redialling.
@@ -64,7 +65,7 @@ Open **http://localhost:3000** for the ops workspace. The primary routes are:
 - `/routes` — routes, stop sequences and bus scheduling
 - `/feedback` and `/feedback/[id]` — rider feedback and call evidence
 - `/issues` and `/issues/[id]` — issue queue and resolution
-- `/trips`, `/trips/[id]` and `/trips/new` — trip board, trip detail and scheduling
+- `/trips`, `/trips/[id]`, `/trips/[id]/log` and `/trips/new` - trip board, trip detail, activity log and scheduling
 - `/conductor` — mobile conductor view
 
 The stack starts with seeded data, the active conductor trip and mock calling. No `.env` file and no API keys are needed. Docker Compose runs the web app, API and call worker, and stores SQLite in the `busfeed-data` volume. Docker Desktop with WSL2 is required on Windows.
@@ -195,6 +196,7 @@ Copy `.env.example` to `.env` only when you need to override the defaults. Do no
 | `WEBHOOK_PAYLOAD_MAX_BYTES` | Skip storage above this raw size, default 10 MB; 0 disables |
 | `BOLNA_API_KEY` | Bolna live calling |
 | `BOLNA_AGENT_ID` | Agent created from `integrations/bolna/agent/` by `scripts/create_pilot_agent.py` |
+| `BOLNA_AGENT_NAME` | Optional human-readable agent name shown in Call controls |
 | `BOLNA_FROM_NUMBER` | Optional Bolna outbound number |
 | `BOLNA_WEBHOOK_TOKEN` | Required shared secret for webhooks |
 | `BOLNA_HTTP_TIMEOUT_SECONDS` | Bolna API timeout, default 30 seconds |

@@ -110,6 +110,7 @@ busfeed/
 | `alerts` | Stop mismatch and safety alerts linked to a trip, stop and attempt. |
 | `agent_events` | Tool name, request, response and latency. |
 | `webhook_events` | Provider event ID and processed state for idempotency. |
+| `audit_events` | Append-only trip activity: status changes, stop arrivals and undos, rider edits and call queues. |
 
 All IDs are readable strings such as `trp_demo_001` so data is easy to inspect.
 A route has many trips; every trip has its own manifest. Call jobs are unique per
@@ -164,6 +165,7 @@ Required environment:
 CALL_MODE=live
 BOLNA_API_KEY=...
 BOLNA_AGENT_ID=...
+BOLNA_AGENT_NAME=...            # optional human-readable name shown in Call controls
 BOLNA_WEBHOOK_TOKEN=...
 AGENT_TOOL_TOKEN=...
 API_PUBLIC_URL=https://your-host.example   # web origin, not API port
@@ -228,7 +230,6 @@ PATCH /api/campaign
 GET  /api/questions
 PUT  /api/questions
 GET  /api/integrations/status
-POST /api/demo/reset
 ```
 
 The legacy calls/journeys/passengers/simulator API routes remain during the backend
@@ -255,10 +256,23 @@ GET  /api/routes
 GET  /api/routes/{route_id}
 POST /api/routes
 POST /api/trips
+PATCH /api/trips/{trip_id}/status
+POST /api/trips/{trip_id}/stops/{stop_id}/undo-arrival
+GET  /api/trips/{trip_id}/audit
 POST /api/trips/{trip_id}/manifest
 POST /api/trips/{trip_id}/manifest/{manifest_id}/call-now
 POST /api/call-controls/pause
 POST /api/call-controls/resume
+```
+
+Conductor:
+
+```text
+POST /api/conductor/trips/{trip_id}/stops/{stop_id}/arrive
+POST /api/conductor/trips/{trip_id}/stops/{stop_id}/undo-arrival
+POST /api/conductor/trips/{trip_id}/stops/{stop_id}/exceptions
+POST /api/conductor/trips/{trip_id}/alerts
+POST /api/conductor/alerts/{alert_id}/acknowledge
 ```
 
 `POST /routes` stores a route and its ordered stop templates as offsets from
@@ -274,6 +288,15 @@ forward) so the next worker poll places the outbound attempt. The endpoints
 return a conflict with a readable reason when calls are paused, the trip is
 closed, consent is missing, Bolna is not configured, or the rider already has a
 terminal call.
+
+Ops can change a trip's status with `PATCH /trips/{trip_id}/status`.
+Cancelling a trip cancels its scheduled and queued call jobs. Only the most
+recently marked stop can be undone (`POST .../undo-arrival`); it restores the
+previous stop, cancels that stop's queued jobs and refuses once a call has
+started. Every status change, arrival, undo, rider edit, call queue, exception
+and alert acknowledgement writes one `audit_events` row. `GET
+/trips/{trip_id}/audit` powers the per-trip `/trips/{id}/log` page, which
+filters by action and free text.
 
 `reschedule-now` sets `due_at` to the current time so the worker's normal claim
 path dials on its next poll. It refuses a job that is already queued, dialing or

@@ -36,6 +36,7 @@ class Settings(BaseSettings):
 
     bolna_api_key: str = ""
     bolna_agent_id: str = ""
+    bolna_agent_name: str = ""
     bolna_from_number: str = ""
     bolna_webhook_token: str = ""
     bolna_api_base_url: str = "https://api.bolna.ai"

@@ -6,11 +6,15 @@ from fastapi import APIRouter, Query
 
 from ..domain.enums import TripStatus
 from ..domain.ops_schemas import (
+    OpsAuditEventOut,
     OpsCallNowResult,
     OpsManifestCreate,
     OpsManifestCreateResult,
+    OpsStopUndoResult,
     OpsTripDetailOut,
     OpsTripListItemOut,
+    OpsTripStatusUpdate,
+    OpsTripStatusUpdateResult,
     TripCreate,
 )
 from ..services import ops as ops_service
@@ -46,6 +50,39 @@ def trip_detail(trip_id: str, db: DbSession) -> OpsTripDetailOut:
 def create_trip(payload: TripCreate, db: DbSession) -> OpsTripDetailOut:
     trip = routes_service.create_trip(db, payload)
     return ops_service.trip_detail(db, trip.id)
+
+
+@router.patch(
+    "/trips/{trip_id}/status",
+    response_model=OpsTripStatusUpdateResult,
+)
+def update_trip_status(
+    trip_id: str, payload: OpsTripStatusUpdate, db: DbSession
+) -> OpsTripStatusUpdateResult:
+    return ops_service.update_trip_status(db, trip_id, payload)
+
+
+@router.post(
+    "/trips/{trip_id}/stops/{stop_id}/undo-arrival",
+    response_model=OpsStopUndoResult,
+)
+def undo_trip_stop_arrival(
+    trip_id: str, stop_id: str, db: DbSession
+) -> OpsStopUndoResult:
+    return ops_service.undo_stop_arrival(db, trip_id, stop_id)
+
+
+@router.get("/trips/{trip_id}/audit", response_model=list[OpsAuditEventOut])
+def trip_audit(
+    trip_id: str,
+    db: DbSession,
+    action: str | None = Query(default=None, max_length=64),
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    limit: int = Query(default=200, ge=1, le=500),
+) -> list[OpsAuditEventOut]:
+    return ops_service.trip_audit(
+        db, trip_id, action=action, q=q, limit=limit
+    )
 
 
 @router.post(

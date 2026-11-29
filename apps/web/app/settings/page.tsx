@@ -95,39 +95,6 @@ export default async function SettingsPage() {
         />
       </div>
 
-      <Panel>
-        <div className={styles.panelHead}>
-          <div>
-            <h2 className={styles.panelTitle}>Dialler</h2>
-          </div>
-          <Badge tone={worker.ready ? "success" : "warning"} dot>
-            {worker.ready ? "Worker ready" : worker.status}
-          </Badge>
-        </div>
-        <dl className="settings-fact-grid">
-          <div>
-            <dt>Worker heartbeat</dt>
-            <dd>
-              {worker.last_seen_at ? formatDateTime(worker.last_seen_at) : "No heartbeat"}
-            </dd>
-          </div>
-          <div>
-            <dt>Worker version</dt>
-            <dd>{worker.version ?? "Not reported"}</dd>
-          </div>
-          <div>
-            <dt>Controls updated</dt>
-            <dd>
-              {control.updated_at ? formatDateTime(control.updated_at) : "Not recorded"}
-            </dd>
-          </div>
-          <div>
-            <dt>Pause reason</dt>
-            <dd>{control.reason ?? "None"}</dd>
-          </div>
-        </dl>
-      </Panel>
-
       <Panel id="integrations" className="settings-connections">
         <div className={styles.panelHead}>
           <div>
@@ -159,7 +126,14 @@ export default async function SettingsPage() {
               <dt>Bolna agent</dt>
               <dd>
                 {integration.bolna.configured
-                  ? `Configured${integration.bolna.agent_id_tail ? ` · …${integration.bolna.agent_id_tail}` : ""}`
+                  ? [
+                      integration.bolna.agent_name ?? "Configured",
+                      integration.bolna.agent_id_tail
+                        ? `…${integration.bolna.agent_id_tail}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
                   : "Not configured"}
               </dd>
             </div>

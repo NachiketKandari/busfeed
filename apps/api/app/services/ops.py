@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
@@ -25,6 +26,7 @@ from ..domain.enums import (
 from ..domain.errors import ConflictError, DomainError, NotFoundError
 from ..domain.models import (
     Alert,
+    AuditEvent,
     CallAttempt,
     CallFeedback,
     CallJob,
@@ -37,6 +39,7 @@ from ..domain.models import (
 )
 from ..domain.ops_schemas import (
     OpsAlertOut,
+    OpsAuditEventOut,
     OpsCallAttemptOut,
     OpsCallJobOut,
     OpsCallNowResult,
@@ -56,10 +59,13 @@ from ..domain.ops_schemas import (
     OpsManifestRowOut,
     OpsPersonOut,
     OpsStopRefOut,
+    OpsStopUndoResult,
     OpsToolEventOut,
     OpsTripDetailOut,
     OpsTripListItemOut,
     OpsTripRefOut,
+    OpsTripStatusUpdate,
+    OpsTripStatusUpdateResult,
     OpsTripStopOut,
     OpsTurnOut,
 )
@@ -69,10 +75,11 @@ from ..domain.schemas import ConductorExceptionOut
 from ..logging import get_logger
 from ..models import Passenger
 from ..timeutils import IST, as_ist, mask_phone, utcnow
+from .audit import OPS_ACTOR
+from .audit import record as record_audit
 from .call_controls import calls_paused, control_status
 from .call_jobs import dial_block_reason, worker_health
 
-OPS_ACTOR = "Ops Lead"
 logger = get_logger("ops")
 
 
@@ -962,6 +969,20 @@ def add_manifest_passenger(
         language=payload.language,
     )
     db.add(manifest)
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="manifest.rider_added",
+        actor=OPS_ACTOR,
+        summary=f"{OPS_ACTOR} added {manifest.passenger.name} on seat {seat} for {stop.name}",
+        details={
+            "manifest_id": manifest.id,
+            "passenger_id": manifest.passenger.id,
+            "seat": seat,
+            "destination_stop_id": stop.id,
+            "language": payload.language.value,
+        },
+    )
     db.commit()
 
     row = _manifest_row_out(
@@ -1053,6 +1074,20 @@ def call_manifest_passenger_now(
             "The worker will dial on its next pass."
         )
 
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="call.queued",
+        actor=OPS_ACTOR,
+        summary=f"{OPS_ACTOR} queued a call to {manifest.passenger.name} after {manifest.destination_stop.name}",
+        details={
+            "job_id": job.id,
+            "manifest_id": manifest.id,
+            "seat": manifest.seat,
+            "destination_stop_id": manifest.destination_stop_id,
+        },
+        now=now,
+    )
     db.commit()
     logger.info(
         "call now trip=%s job=%s seat=%s phone=%s",
@@ -1204,6 +1239,139 @@ def trip_detail(db: Session, trip_id: str) -> OpsTripDetailOut:
         calls_paused=paused,
         server_time=utcnow(),
     )
+
+
+def update_trip_status(
+    db: Session, trip_id: str, payload: OpsTripStatusUpdate
+) -> OpsTripStatusUpdateResult:
+    """Change a trip's status and record the switch in the activity log."""
+    trip = db.scalar(_trip_query().where(Trip.id == trip_id))
+    if trip is None:
+        raise NotFoundError("Trip not found.")
+
+    previous = trip.status
+    target = payload.status
+    if previous == target:
+        return OpsTripStatusUpdateResult(
+            trip=trip_detail(db, trip.id),
+            message=f"Trip is already {target.value.replace('_', ' ')}.",
+            jobs_cancelled=0,
+        )
+
+    now = utcnow()
+    cancelled = 0
+    if target == TripStatus.CANCELLED:
+        for job in trip.call_jobs:
+            if job.status in (CallJobStatus.SCHEDULED, CallJobStatus.QUEUED):
+                job.status = CallJobStatus.CANCELLED
+                job.updated_at = now
+                cancelled += 1
+
+    if target == TripStatus.COMPLETED:
+        if trip.completed_at is None:
+            trip.completed_at = now
+    elif target == TripStatus.IN_PROGRESS:
+        trip.completed_at = None
+        if trip.actual_start_at is None:
+            trip.actual_start_at = now
+    elif target == TripStatus.SCHEDULED:
+        trip.actual_start_at = None
+        trip.completed_at = None
+
+    trip.status = target
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="trip.status_changed",
+        actor=OPS_ACTOR,
+        summary=(
+            f"{OPS_ACTOR} changed the trip status from "
+            f"{previous.value.replace('_', ' ')} to {target.value.replace('_', ' ')}"
+        ),
+        details={
+            "from": previous.value,
+            "to": target.value,
+            "note": payload.note,
+            "jobs_cancelled": cancelled,
+        },
+        now=now,
+    )
+    db.commit()
+
+    message = f"Trip marked {target.value.replace('_', ' ')}."
+    if cancelled:
+        message += (
+            f" {cancelled} pending call{'s' if cancelled != 1 else ''} cancelled."
+        )
+    return OpsTripStatusUpdateResult(
+        trip=trip_detail(db, trip.id),
+        message=message,
+        jobs_cancelled=cancelled,
+    )
+
+
+def undo_stop_arrival(db: Session, trip_id: str, stop_id: str) -> OpsStopUndoResult:
+    """Undo the latest marked stop from the ops view."""
+    from .conductor import undo_arrival
+
+    result = undo_arrival(db, trip_id, stop_id, actor=OPS_ACTOR)
+    return OpsStopUndoResult(
+        trip_id=result.trip_id,
+        stop_id=result.stop_id,
+        stop_name=result.stop_name,
+        jobs_cancelled=result.jobs_cancelled,
+        message=result.message,
+    )
+
+
+def _audit_out(event: AuditEvent) -> OpsAuditEventOut:
+    details: dict[str, object] | None = None
+    if event.details:
+        try:
+            parsed = json.loads(event.details)
+        except (TypeError, ValueError):
+            parsed = {"raw": event.details}
+        if isinstance(parsed, dict):
+            details = parsed
+    return OpsAuditEventOut(
+        id=event.id,
+        trip_id=event.trip_id,
+        action=event.action,
+        actor=event.actor,
+        summary=event.summary,
+        details=details,
+        created_at=event.created_at,
+    )
+
+
+def trip_audit(
+    db: Session,
+    trip_id: str,
+    *,
+    action: str | None = None,
+    q: str | None = None,
+    limit: int = 200,
+) -> list[OpsAuditEventOut]:
+    """Return a trip's activity log, newest first."""
+    if db.scalar(select(Trip.id).where(Trip.id == trip_id)) is None:
+        raise NotFoundError("Trip not found.")
+
+    stmt = select(AuditEvent).where(AuditEvent.trip_id == trip_id)
+    if action:
+        stmt = stmt.where(AuditEvent.action == action)
+    if q:
+        pattern = f"%{q}%"
+        stmt = stmt.where(
+            or_(
+                AuditEvent.summary.ilike(pattern),
+                AuditEvent.actor.ilike(pattern),
+                AuditEvent.action.ilike(pattern),
+            )
+        )
+    events = db.scalars(
+        stmt.order_by(AuditEvent.created_at.desc()).limit(limit)
+    ).all()
+    return [_audit_out(event) for event in events]
 
 
 def ops_home(db: Session) -> OpsHomeOut:

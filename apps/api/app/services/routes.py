@@ -11,6 +11,8 @@ from ..domain.errors import ConflictError, NotFoundError
 from ..domain.models import Route, RouteStop, Trip, TripStop
 from ..domain.ops_schemas import RouteCreate, RouteOut, RouteStopOut, TripCreate
 from ..timeutils import IST
+from .audit import OPS_ACTOR
+from .audit import record as record_audit
 
 
 def _route_out(route: Route, trips_count: int) -> RouteOut:
@@ -152,5 +154,20 @@ def create_trip(db: Session, payload: TripCreate) -> Trip:
                 + timedelta(minutes=stop.offset_minutes),
             )
         )
+    record_audit(
+        db,
+        trip_id=trip.id,
+        action="trip.created",
+        actor=OPS_ACTOR,
+        summary=(
+            f"{OPS_ACTOR} scheduled {route.name} on "
+            f"{payload.service_date.isoformat()} at {payload.departure.strftime('%H:%M')}"
+        ),
+        details={
+            "route_id": route.id,
+            "bus_number": bus_number,
+            "conductor": payload.conductor_name,
+        },
+    )
     db.commit()
     return trip

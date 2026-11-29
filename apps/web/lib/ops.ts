@@ -297,7 +297,8 @@ export interface OpsTripListItem {
 export interface OpsTripDetail extends OpsTripListItem {
   scheduled_start_at: string;
   actual_start_at: string | null;
-  completed_at: string | null;  stops: OpsTripStop[];
+  completed_at: string | null;
+  stops: OpsTripStop[];
   manifest: OpsManifestRow[];
   calls: OpsCallJob[];
   issues: OpsIssueListItem[];
@@ -526,6 +527,30 @@ export interface RouteStopSummary {
   sequence: number;
   name: string;
   offset_minutes: number;
+}
+
+export interface OpsTripStatusUpdateResult {
+  trip: OpsTripDetail;
+  message: string;
+  jobs_cancelled: number;
+}
+
+export interface OpsStopUndoResult {
+  trip_id: string;
+  stop_id: string;
+  stop_name: string;
+  jobs_cancelled: number;
+  message: string;
+}
+
+export interface OpsAuditEvent {
+  id: string;
+  trip_id: string;
+  action: string;
+  actor: string;
+  summary: string;
+  details: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export interface RouteSummary {

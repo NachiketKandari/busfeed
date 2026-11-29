@@ -31,6 +31,7 @@ import {
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
 import { TripCalls } from "@/components/TripCalls";
+import { TripOpsBar } from "@/components/TripOpsBar";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatDate, formatDateTime, formatTime } from "@/lib/format";
@@ -58,6 +59,10 @@ export default async function TripDetailPage({
     trip.stops.find((stop) => stop.status === "pending")?.id ??
     trip.stops[trip.stops.length - 1]?.id ??
     "";
+  const markedStops = trip.stops
+    .filter((stop) => stop.status !== "pending")
+    .sort((left, right) => left.sequence - right.sequence);
+  const lastMarked = markedStops[markedStops.length - 1] ?? null;
 
   return (
     <>
@@ -143,6 +148,12 @@ export default async function TripDetailPage({
           ) : null}
         </div>
       </section>
+
+      <TripOpsBar
+        tripId={trip.id}
+        status={trip.status}
+        lastMarked={lastMarked ? { id: lastMarked.id, name: lastMarked.name } : null}
+      />
 
       <div className={styles.detailGrid}>
         <Panel>

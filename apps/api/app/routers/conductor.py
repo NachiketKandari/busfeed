@@ -10,6 +10,7 @@ from ..domain.schemas import (
     ConductorTripOut,
     ExceptionCreate,
     ExceptionResult,
+    UndoArrivalResult,
 )
 from ..services import conductor as conductor_service
 from .deps import DbSession
@@ -33,6 +34,16 @@ def get_trip(trip_id: str, db: DbSession) -> ConductorTripOut:
 )
 def mark_stop_arrived(trip_id: str, stop_id: str, db: DbSession) -> ArrivalResult:
     return conductor_service.mark_arrival(db, trip_id, stop_id)
+
+
+@router.post(
+    "/conductor/trips/{trip_id}/stops/{stop_id}/undo-arrival",
+    response_model=UndoArrivalResult,
+)
+def undo_stop_arrival(
+    trip_id: str, stop_id: str, db: DbSession
+) -> UndoArrivalResult:
+    return conductor_service.undo_arrival(db, trip_id, stop_id)
 
 
 @router.post(

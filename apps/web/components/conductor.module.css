@@ -978,3 +978,22 @@
     }
   }
 }
+
+.undoStopButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.undoStopButton:hover:not(:disabled) {
+  border-color: var(--orange);
+  color: var(--orange-deep);
+}

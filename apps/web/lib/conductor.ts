@@ -88,6 +88,15 @@ export interface ArrivalResult {
   trip: ConductorTripView;
 }
 
+export interface UndoArrivalResult {
+  trip_id: string;
+  stop_id: string;
+  stop_name: string;
+  jobs_cancelled: number;
+  message: string;
+  trip: ConductorTripView;
+}
+
 export interface ExceptionResult {
   exception: ConductorException;
   alert: ConductorAlert | null;

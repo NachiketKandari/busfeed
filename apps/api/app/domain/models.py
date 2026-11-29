@@ -147,6 +147,11 @@ class Trip(TimestampMixin, Base):
     alerts: Mapped[list[Alert]] = relationship(
         back_populates="trip", cascade="all, delete-orphan"
     )
+    audit_events: Mapped[list[AuditEvent]] = relationship(
+        back_populates="trip",
+        cascade="all, delete-orphan",
+        order_by="AuditEvent.created_at",
+    )
 
 
 class TripStop(TimestampMixin, Base):
@@ -252,6 +257,34 @@ class StopEvent(Base):
 
     trip: Mapped[Trip] = relationship()
     stop: Mapped[TripStop] = relationship(back_populates="events")
+
+
+class AuditEvent(Base):
+    """A durable, append-only record of an operator or conductor action.
+
+    Stop events describe the trip's domain state; this table is the change log
+    that answers "who changed what, and when" for the trip activity page.
+    """
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_events_trip_created", "trip_id", "created_at"),
+        Index("ix_audit_events_action", "action"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    trip_id: Mapped[str] = mapped_column(
+        ForeignKey("trips.id", ondelete="CASCADE"), nullable=False
+    )
+    action: Mapped[str] = mapped_column(String(64))
+    actor: Mapped[str] = mapped_column(String(160), default="operations")
+    summary: Mapped[str] = mapped_column(String(300))
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, nullable=False
+    )
+
+    trip: Mapped[Trip] = relationship(back_populates="audit_events")
 
 
 class CallJob(TimestampMixin, Base):

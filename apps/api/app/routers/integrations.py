@@ -66,6 +66,7 @@ def integration_status(db: DbSession) -> dict:
             "agent_id_tail": settings.bolna_agent_id[-4:]
             if settings.bolna_agent_id
             else None,
+            "agent_name": settings.bolna_agent_name or None,
             "from_number_present": bool(settings.bolna_from_number),
             "webhook_token_present": bool(settings.bolna_webhook_token),
             "public_url_configured": bool(public_url),
