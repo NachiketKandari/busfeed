@@ -106,7 +106,7 @@ export function AppShell({
 
   return (
     <div className={`shell ${open ? "nav-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}>
-      <nav aria-label="Skip navigation">
+      <nav className="skip-nav" aria-label="Skip navigation">
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
