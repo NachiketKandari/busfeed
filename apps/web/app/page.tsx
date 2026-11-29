@@ -26,6 +26,7 @@ import {
   TripStatusBadge,
 } from "@/components/OpsBadges";
 import { KpiStrip } from "@/components/KpiStrip";
+import { Panel } from "@/components/Panel";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
@@ -175,7 +176,7 @@ export default async function OpsHomePage() {
       />
 
       <div className={styles.homeGrid}>
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -221,9 +222,9 @@ export default async function OpsHomePage() {
               ))}
             </div>
           )}
-        </section>
+        </Panel>
 
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -299,10 +300,10 @@ export default async function OpsHomePage() {
               })}
             </div>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <section className={`card ${styles.feedbackCard}`}>
+      <Panel className={styles.feedbackCard}>
         <div className={styles.feedbackIntro}>
           <div className={styles.feedbackIntroCopy}>
             <div className={styles.panelKicker}>
@@ -381,7 +382,7 @@ export default async function OpsHomePage() {
             </div>
           </div>
         )}
-      </section>
+      </Panel>
     </>
   );
 }
