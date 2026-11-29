@@ -76,8 +76,18 @@ temporarily, add the components, then remove it again.
 Verification after Phase 1: 0 axe violations on Home, Settings, Trips, Feedback and
 Issues at 1440px; 0 on Home and Feedback at 390px; no horizontal overflow.
 
+## Phase 2 progress
+
+- Topbar breadcrumb now uses shadcn `Breadcrumb` / `BreadcrumbLink` / `BreadcrumbPage`
+  while keeping the existing 12px compact styling.
+- The topbar Conductor action uses the shared `ButtonLink`.
+- The skip link is wrapped in a labelled navigation landmark so axe's region rule
+  stays clean.
+- The custom sidebar is intentionally retained: its cookie-backed 72px rail, mobile
+  drawer, focus restore and dark-surface states are already verified and more
+  specific than shadcn's `Sidebar` defaults. shadcn primitives are used inside it.
+
 ## Next
 
-Phase 2 — shell: shadcn sidebar/tooltip/breadcrumb behaviour, preserving the existing
-cookie and 72px rail. Then Phase 3 data screens, Phase 4 forms/details, Phase 5
-conductor.
+Phase 3 — Home, Issues and Trips data surfaces: panels, row containers, filter bars and
+the remaining card chrome. Then Phase 4 forms/details and Phase 5 conductor.

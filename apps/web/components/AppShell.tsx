@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   BusFront,
-  ChevronRight,
   CircleAlert,
   LayoutDashboard,
   Menu,
@@ -19,6 +18,15 @@ import {
 } from "lucide-react";
 
 import { BrandMark } from "@/components/BrandMark";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { ButtonLink } from "@/components/ButtonLink";
 import { PilotMiniStatus } from "@/components/PilotMiniStatus";
 import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
@@ -98,9 +106,11 @@ export function AppShell({
 
   return (
     <div className={`shell ${open ? "nav-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}>
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
+      <nav aria-label="Skip navigation">
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+      </nav>
       <div className="mobile-scrim" onClick={closeMenu} aria-hidden="true" />
       <aside className="sidebar" id="app-sidebar">
         <div className="sidebar-head">
@@ -198,16 +208,24 @@ export function AppShell({
             >
               <Menu size={19} />
             </button>
-            <div className="breadcrumb">
-              <span>BusFeed</span>
-              <ChevronRight size={14} />
-              <strong>{titleForPath(pathname)}</strong>
-            </div>
+            <Breadcrumb className="breadcrumb">
+              <BreadcrumbList className="text-xs">
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link href="/" />}>BusFeed</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="font-semibold">
+                    {titleForPath(pathname)}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
           </div>
           <div className="topbar-actions">
-            <Link href="/conductor" className="button button-small button-ghost topbar-conductor">
+            <ButtonLink href="/conductor" className="topbar-conductor">
               <Smartphone size={14} /> Conductor view
-            </Link>
+            </ButtonLink>
             <span className="topbar-mode">
               <span className="live-dot muted" />
               Internal pilot
