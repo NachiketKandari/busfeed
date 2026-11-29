@@ -194,6 +194,12 @@ export default async function IssuesPage({
         )}
       </div>
 
+      {rows.length >= 100 ? (
+        <p className={styles.pageNote}>
+          Showing up to 100 issues. Narrow the filters if the issue you need is missing.
+        </p>
+      ) : null}
+
       <Panel padded={false} className={styles.listCard}>
         {rows.length === 0 ? (
           <div className={styles.emptyPanel}>

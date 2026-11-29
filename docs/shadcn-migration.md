@@ -119,6 +119,8 @@ Trips and trip detail at 1440px and 390px, with no document-level horizontal ove
   flattened backgrounds still meet 4.5:1.
 - Migrated `IssueResolution`, `AlertActions`, `PilotStrip` and `ConductorUnavailable`
   controls to shadcn `Input`, `Textarea`, `Label`, `Button` and `ButtonLink`.
+- Labelled the Feedback, Issues and Trips list caps and their home-preview limits so a
+  filtered view no longer reads as a total. Settings fact grids now use `<dl>`.
 
 ## Next
 

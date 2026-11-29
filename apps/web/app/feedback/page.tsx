@@ -187,6 +187,13 @@ export default async function FeedbackPage({
         )}
       </div>
 
+      {rows.length >= 50 ? (
+        <p className={styles.pageNote}>
+          Showing up to 50 feedback records. Narrow the filters if the record you need
+          is missing.
+        </p>
+      ) : null}
+
       <Panel padded={false} className={styles.feedbackCard}>
         {rows.length === 0 ? (
           <div className={styles.emptyPanel}>

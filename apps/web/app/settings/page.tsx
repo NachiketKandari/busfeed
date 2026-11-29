@@ -110,26 +110,26 @@ export default async function SettingsPage() {
             {worker.ready ? "Worker ready" : worker.status}
           </Badge>
         </div>
-        <div className="settings-fact-grid">
+        <dl className="settings-fact-grid">
           <div>
-            <span>Worker heartbeat</span>
-            <strong>
+            <dt>Worker heartbeat</dt>
+            <dd>
               {worker.last_seen_at ? formatDateTime(worker.last_seen_at) : "No heartbeat"}
-            </strong>
+            </dd>
           </div>
           <div>
-            <span>Worker version</span>
-            <strong>{worker.version ?? "Not reported"}</strong>
+            <dt>Worker version</dt>
+            <dd>{worker.version ?? "Not reported"}</dd>
           </div>
           <div>
-            <span>Pilot updated</span>
-            <strong>{pilot.updated_at ? formatDateTime(pilot.updated_at) : "Not recorded"}</strong>
+            <dt>Pilot updated</dt>
+            <dd>{pilot.updated_at ? formatDateTime(pilot.updated_at) : "Not recorded"}</dd>
           </div>
           <div>
-            <span>Pause reason</span>
-            <strong>{pilot.reason ?? "None"}</strong>
+            <dt>Pause reason</dt>
+            <dd>{pilot.reason ?? "None"}</dd>
           </div>
-        </div>
+        </dl>
       </Panel>
 
       <Panel id="integrations" className="settings-connections">
@@ -145,32 +145,32 @@ export default async function SettingsPage() {
           </Badge>
         </div>
         {integration ? (
-          <div className="settings-fact-grid">
+          <dl className="settings-fact-grid">
             <div>
-              <span>Call mode</span>
-              <strong>{integration.call_mode}</strong>
+              <dt>Call mode</dt>
+              <dd>{integration.call_mode}</dd>
             </div>
             <div>
-              <span>Database</span>
-              <strong>
+              <dt>Database</dt>
+              <dd>
                 {integration.database.label} · {integration.database.ready ? "ready" : "not ready"}
-              </strong>
+              </dd>
             </div>
             <div>
-              <span>Bolna agent</span>
-              <strong>
+              <dt>Bolna agent</dt>
+              <dd>
                 {integration.bolna.configured
                   ? `Configured${integration.bolna.agent_id_tail ? ` · …${integration.bolna.agent_id_tail}` : ""}`
                   : "Not configured"}
-              </strong>
+              </dd>
             </div>
             <div>
-              <span>Webhook</span>
-              <strong>
+              <dt>Webhook</dt>
+              <dd>
                 {integration.bolna.webhook_url ? integration.bolna.webhook_url : "Not configured"}
-              </strong>
+              </dd>
             </div>
-          </div>
+          </dl>
         ) : (
           <p className="settings-connections-note">
             {integrationResult.error ?? "Connection status is unavailable."}

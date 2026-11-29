@@ -179,7 +179,7 @@ export default async function OpsHomePage() {
                 <CircleAlert size={13} /> Attention queue
               </div>
               <h2 className={styles.panelTitle}>Open issues</h2>
-              <p className={styles.panelSubtitle}>Open and in review, severity first.</p>
+              <p className={styles.panelSubtitle}>Top 10 open and in review, severity first.</p>
             </div>
             <Link href="/issues" className="text-link">
               All issues <ArrowRight size={13} />
@@ -306,7 +306,7 @@ export default async function OpsHomePage() {
               <MessageSquareText size={13} /> Rider feedback
             </div>
             <h2>Latest calls</h2>
-            <p>Most recent completed conversations.</p>
+            <p>Latest 6 completed conversations.</p>
           </div>
           <ButtonLink href="/feedback">
             Full feedback list <ArrowUpRight size={13} />

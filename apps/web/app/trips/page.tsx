@@ -125,6 +125,12 @@ export default async function TripsPage({
         )}
       </div>
 
+      {trips.length >= 50 ? (
+        <p className={styles.pageNote}>
+          Showing up to 50 trips. Narrow the filters if the trip you need is missing.
+        </p>
+      ) : null}
+
       {trips.length === 0 ? (
         <div className={`card ${styles.emptyPanel}`}>
           <EmptyState
