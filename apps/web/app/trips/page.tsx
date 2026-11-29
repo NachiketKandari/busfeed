@@ -12,6 +12,7 @@ import {
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
+import { FilterSearch } from "@/components/FilterSearch";
 import { Progress } from "@/components/ui/progress";
 import { TripStatusBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
@@ -25,7 +26,11 @@ import type { OpsTripListItem } from "@/lib/ops";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ status?: string; service_date?: string }>;
+type SearchParams = Promise<{
+  status?: string;
+  service_date?: string;
+  q?: string;
+}>;
 
 const STATUSES = ["in_progress", "completed", "scheduled", "cancelled"];
 
@@ -36,10 +41,11 @@ function isoDate(value: string | undefined) {
   return parsed.toISOString().slice(0, 10) === value ? value : undefined;
 }
 
-function tripsHref(status?: string, serviceDate?: string) {
+function tripsHref(status?: string, serviceDate?: string, q?: string) {
   const query = new URLSearchParams();
   if (status) query.set("status", status);
   if (serviceDate) query.set("service_date", serviceDate);
+  if (q) query.set("q", q);
   const search = query.toString();
   return search ? `/trips?${search}` : "/trips";
 }
@@ -52,9 +58,11 @@ export default async function TripsPage({
   const params = await searchParams;
   const status = STATUSES.includes(params.status ?? "") ? params.status : undefined;
   const serviceDate = isoDate(params.service_date);
+  const q = params.q?.trim().slice(0, 120) || undefined;
   const query = new URLSearchParams();
   if (status) query.set("status", status);
   if (serviceDate) query.set("service_date", serviceDate);
+  if (q) query.set("q", q);
   const search = query.toString();
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -69,6 +77,7 @@ export default async function TripsPage({
 
   const trips = result.data;
   const active = trips.filter((trip) => trip.status === "in_progress").length;
+  const hasFilters = Boolean(status || serviceDate || q);
 
   return (
     <>
@@ -95,11 +104,19 @@ export default async function TripsPage({
       />
 
       <div className={styles.filterBar}>
+        <FilterSearch
+          value={q}
+          basePath="/trips"
+          params={{ status, service_date: serviceDate }}
+          placeholder="Search route, service, bus or conductor"
+          label="Search"
+        />
+
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Status</span>
           <div className={styles.filterChips}>
             <FilterLink
-              href={tripsHref(undefined, serviceDate)}
+              href={tripsHref(undefined, serviceDate, q)}
               className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
               active={!status}
             >
@@ -108,7 +125,7 @@ export default async function TripsPage({
             {STATUSES.map((value) => (
               <FilterLink
                 key={value}
-                href={tripsHref(value, serviceDate)}
+                href={tripsHref(value, serviceDate, q)}
                 className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
                 active={status === value}
               >
@@ -117,8 +134,13 @@ export default async function TripsPage({
             ))}
           </div>
         </div>
-        <TripsDateFilter status={status} value={serviceDate} today={today} />
-        {(status || serviceDate) && (
+        <TripsDateFilter
+          status={status}
+          value={serviceDate}
+          query={q}
+          today={today}
+        />
+        {hasFilters && (
           <FilterLink href="/trips" className={styles.filterReset}>
             Reset filters
           </FilterLink>
@@ -135,17 +157,17 @@ export default async function TripsPage({
         <div className={`card ${styles.emptyPanel}`}>
           <EmptyState
             title={
-              status || serviceDate
+              hasFilters
                 ? "No trips match these filters."
                 : "No trips on the board."
             }
             description={
-              status || serviceDate
-                ? "Clear the filters or pick another service date."
+              hasFilters
+                ? "Clear the search and filters, or pick another service date."
                 : "Seed a trip to see conductor, manifest and call coverage."
             }
             action={
-              status || serviceDate ? (
+              hasFilters ? (
                 <ButtonLink href="/trips">Clear filters</ButtonLink>
               ) : undefined
             }

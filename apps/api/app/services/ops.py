@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import uuid4
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..domain.enums import (
@@ -60,11 +60,20 @@ from ..domain.ops_schemas import (
     OpsTurnOut,
 )
 from ..domain.schemas import ConductorExceptionOut
-from ..timeutils import as_ist, mask_phone, utcnow
+from ..models import Passenger
+from ..timeutils import IST, as_ist, mask_phone, utcnow
 from .call_jobs import worker_health
 from .pilot import pilot_status
 
 OPS_ACTOR = "Ops Lead"
+
+
+def _ist_day_start(value: date) -> datetime:
+    return (
+        datetime.combine(value, time.min, tzinfo=IST)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
 _ACTIVE_JOB_STATUSES = (
     CallJobStatus.SCHEDULED,
     CallJobStatus.QUEUED,
@@ -269,15 +278,49 @@ def list_feedback(
     limit: int = 50,
     offset: int = 0,
     rating: int | None = None,
+    max_rating: int | None = None,
     language: Language | None = None,
     has_issue: bool | None = None,
+    q: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[OpsFeedbackSummaryOut]:
     query = _feedback_query().order_by(CallFeedback.created_at.desc())
     if rating is not None:
         query = query.where(CallFeedback.overall_rating == rating)
+    if max_rating is not None:
+        query = query.where(CallFeedback.overall_rating <= max_rating)
     if language is not None:
         query = query.where(
             CallFeedback.call_attempt.has(CallAttempt.language == language)
+        )
+    if q and (needle := q.strip()):
+        like = f"%{needle}%"
+        query = query.where(
+            or_(
+                CallFeedback.feedback_note.ilike(like),
+                CallFeedback.call_attempt.has(
+                    CallAttempt.job.has(
+                        CallJob.manifest_passenger.has(
+                            ManifestPassenger.passenger.has(
+                                Passenger.name.ilike(like)
+                            )
+                        )
+                    )
+                ),
+                CallFeedback.call_attempt.has(
+                    CallAttempt.job.has(CallJob.stop.has(TripStop.name.ilike(like)))
+                ),
+                CallFeedback.call_attempt.has(
+                    CallAttempt.job.has(CallJob.trip.has(Trip.route_name.ilike(like)))
+                ),
+            )
+        )
+    if date_from is not None:
+        query = query.where(CallFeedback.created_at >= _ist_day_start(date_from))
+    if date_to is not None:
+        query = query.where(
+            CallFeedback.created_at < _ist_day_start(date_to + timedelta(days=1))
         )
     if has_issue is not None:
         issue_exists = (
@@ -366,6 +409,11 @@ def list_issues(
     status: IssueStatus | None = None,
     category: IssueCategory | None = None,
     severity: IssueSeverity | None = None,
+    owner: str | None = None,
+    unassigned: bool | None = None,
+    q: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[OpsIssueListItemOut]:
@@ -392,6 +440,28 @@ def list_issues(
         query = query.where(Issue.category == category)
     if severity is not None:
         query = query.where(Issue.severity == severity)
+    if unassigned:
+        query = query.where(or_(Issue.owner_name.is_(None), Issue.owner_name == ""))
+    elif owner and (needle := owner.strip()):
+        query = query.where(Issue.owner_name == needle)
+    if q and (needle := q.strip()):
+        like = f"%{needle}%"
+        query = query.where(
+            or_(
+                Issue.description.ilike(like),
+                Issue.stop.has(TripStop.name.ilike(like)),
+                Issue.manifest_passenger.has(
+                    ManifestPassenger.passenger.has(Passenger.name.ilike(like))
+                ),
+                Issue.trip.has(Trip.route_name.ilike(like)),
+            )
+        )
+    if date_from is not None:
+        query = query.where(Issue.created_at >= _ist_day_start(date_from))
+    if date_to is not None:
+        query = query.where(
+            Issue.created_at < _ist_day_start(date_to + timedelta(days=1))
+        )
     return [_issue_list_item(issue) for issue in db.scalars(query).all()]
 
 
@@ -693,6 +763,7 @@ def list_trips(
     *,
     status=None,
     service_date: date | None = None,
+    q: str | None = None,
     limit: int = 50,
 ) -> list[OpsTripListItemOut]:
     query = (
@@ -704,6 +775,16 @@ def list_trips(
         query = query.where(Trip.status == status)
     if service_date is not None:
         query = query.where(Trip.service_date == service_date)
+    if q and (needle := q.strip()):
+        like = f"%{needle}%"
+        query = query.where(
+            or_(
+                Trip.route_name.ilike(like),
+                Trip.service_name.ilike(like),
+                Trip.bus_number.ilike(like),
+                Trip.conductor_name.ilike(like),
+            )
+        )
     return [_trip_list_item(trip) for trip in db.scalars(query).all()]
 
 

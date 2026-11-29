@@ -10,6 +10,7 @@ import {
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
+import { FilterSearch } from "@/components/FilterSearch";
 import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
@@ -30,6 +31,9 @@ type SearchParams = Promise<{
   status?: string;
   severity?: string;
   category?: string;
+  owner?: string;
+  unassigned?: string;
+  q?: string;
 }>;
 
 const STATUSES = ["open", "in_review", "resolved"];
@@ -70,11 +74,17 @@ export default async function IssuesPage({
   const category = CATEGORIES.includes(params.category ?? "")
     ? params.category
     : undefined;
+  const owner = params.owner?.trim().slice(0, 160) || undefined;
+  const unassigned = params.unassigned === "true" ? "true" : undefined;
+  const q = params.q?.trim().slice(0, 120) || undefined;
 
   const query = new URLSearchParams();
   if (status) query.set("status", status);
   if (severity) query.set("severity", severity);
   if (category) query.set("category", category);
+  if (owner) query.set("owner", owner);
+  if (unassigned) query.set("unassigned", unassigned);
+  if (q) query.set("q", q);
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
   const result = await safeServerFetch<OpsIssueListItem[]>(`/issues${suffix}`);
@@ -83,7 +93,8 @@ export default async function IssuesPage({
   }
 
   const rows = result.data;
-  const current = { status, severity, category };
+  const current = { status, severity, category, owner, unassigned, q };
+  const hasFilters = Boolean(status || severity || category || owner || unassigned || q);
   const open = rows.filter((row) => row.status === "open").length;
   const review = rows.filter((row) => row.status === "in_review").length;
   const resolved = rows.filter((row) => row.status === "resolved").length;
@@ -118,6 +129,14 @@ export default async function IssuesPage({
       />
 
       <div className={styles.filterBar}>
+        <FilterSearch
+          value={q}
+          basePath="/issues"
+          params={{ status, severity, category, owner, unassigned }}
+          placeholder="Search issue, stop, rider or route"
+          label="Search"
+        />
+
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Status</span>
           <div className={styles.filterChips}>
@@ -187,7 +206,34 @@ export default async function IssuesPage({
           </div>
         </div>
 
-        {(status || severity || category) && (
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Owner</span>
+          <div className={styles.filterChips}>
+            <FilterLink
+              href={hrefWith(current, { owner: undefined, unassigned: undefined })}
+              className={`${styles.filterChip} ${!owner && !unassigned ? styles.filterChipActive : ""}`}
+              active={!owner && !unassigned}
+            >
+              All
+            </FilterLink>
+            <FilterLink
+              href={hrefWith(current, { unassigned: "true", owner: undefined })}
+              className={`${styles.filterChip} ${unassigned === "true" ? styles.filterChipActive : ""}`}
+              active={unassigned === "true"}
+            >
+              Unassigned
+            </FilterLink>
+            <FilterLink
+              href={hrefWith(current, { owner: "Ops Lead", unassigned: undefined })}
+              className={`${styles.filterChip} ${owner === "Ops Lead" ? styles.filterChipActive : ""}`}
+              active={owner === "Ops Lead"}
+            >
+              Mine
+            </FilterLink>
+          </div>
+        </div>
+
+        {hasFilters && (
           <FilterLink href="/issues" className={styles.filterReset}>
             Reset filters
           </FilterLink>
@@ -205,7 +251,7 @@ export default async function IssuesPage({
           <div className={styles.emptyPanel}>
             <EmptyState
               title="No issues match those filters."
-              description="Clear the filters or wait for the next call to raise an issue."
+              description="Clear the search and filters, or wait for the next call to raise an issue."
               action={
                 <ButtonLink href="/issues">Clear filters</ButtonLink>
               }

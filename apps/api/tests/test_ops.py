@@ -113,6 +113,15 @@ def test_feedback_filters_detail_and_masked_phone(ops_client):
     assert without_issue.status_code == 200
     assert len(without_issue.json()) == 1
 
+    low = ops_client.get("/api/feedback?max_rating=3")
+    assert low.status_code == 200
+    assert len(low.json()) == 4
+    assert all(row["overall_rating"] <= 3 for row in low.json())
+
+    search = ops_client.get("/api/feedback?q=Sara")
+    assert search.status_code == 200
+    assert [row["passenger_name"] for row in search.json()] == ["Sara Khan"]
+
     call_id = worst.json()[0]["call_id"]
     detail = ops_client.get(f"/api/feedback/{call_id}")
     assert detail.status_code == 200, detail.text
@@ -152,6 +161,19 @@ def test_issue_resolution_requires_owner_and_note(ops_client):
     critical = ops_client.get("/api/issues?severity=critical")
     assert critical.status_code == 200
     assert len(critical.json()) == 2
+
+    unassigned = ops_client.get("/api/issues?unassigned=true")
+    assert unassigned.status_code == 200
+    assert len(unassigned.json()) == 2
+    assert all(row["owner_name"] is None for row in unassigned.json())
+
+    mine = ops_client.get("/api/issues?owner=Ops%20Lead")
+    assert mine.status_code == 200
+    assert len(mine.json()) == 3
+
+    search = ops_client.get("/api/issues?q=Khandala")
+    assert search.status_code == 200
+    assert [row["stop_name"] for row in search.json()] == ["Khandala"]
 
     target = next(row for row in rows if row["category"] == "punctuality")
     url = f"/api/issues/{target['id']}"
@@ -203,6 +225,10 @@ def test_trip_list_and_detail(ops_client):
     assert len(trips) == 2
     pilot = next(trip for trip in trips if trip["id"] == TRIP_ID)
     demo = next(trip for trip in trips if trip["id"] == DEMO_TRIP_ID)
+
+    search = ops_client.get("/api/trips?q=Deccan")
+    assert search.status_code == 200
+    assert len(search.json()) == 2
 
     assert pilot["status"] == "in_progress"
     assert pilot["next_stop_name"] == "Wakad"

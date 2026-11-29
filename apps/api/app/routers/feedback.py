@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Query
 
 from ..domain.enums import Language
@@ -16,16 +18,24 @@ def list_feedback(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     rating: int | None = Query(default=None, ge=1, le=5),
+    max_rating: int | None = Query(default=None, ge=1, le=5),
     language: Language | None = None,
     has_issue: bool | None = None,
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[OpsFeedbackSummaryOut]:
     return ops_service.list_feedback(
         db,
         limit=limit,
         offset=offset,
         rating=rating,
+        max_rating=max_rating,
         language=language,
         has_issue=has_issue,
+        q=q,
+        date_from=date_from,
+        date_to=date_to,
     )
 
 

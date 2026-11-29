@@ -6,6 +6,7 @@ import { Badge } from "@/components/Badge";
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
+import { FilterSearch } from "@/components/FilterSearch";
 import {
   IssueStatusBadge,
   LanguageBadge,
@@ -26,12 +27,22 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{
   rating?: string;
+  max_rating?: string;
   language?: string;
   issue?: string;
+  q?: string;
 }>;
 
+type Filters = {
+  rating?: string;
+  max_rating?: string;
+  language?: string;
+  issue?: string;
+  q?: string;
+};
+
 function hrefWith(
-  current: { rating?: string; language?: string; issue?: string },
+  current: Filters,
   patch: Record<string, string | undefined>,
 ): string {
   const params = new URLSearchParams();
@@ -52,17 +63,23 @@ export default async function FeedbackPage({
   const rating = ["1", "2", "3", "4", "5"].includes(params.rating ?? "")
     ? params.rating
     : undefined;
+  const maxRating = ["1", "2", "3", "4", "5"].includes(params.max_rating ?? "")
+    ? params.max_rating
+    : undefined;
   const language = ["en", "hi", "mr"].includes(params.language ?? "")
     ? (params.language as Language)
     : undefined;
   const issue = ["true", "false"].includes(params.issue ?? "")
     ? params.issue
     : undefined;
+  const q = params.q?.trim().slice(0, 120) || undefined;
 
   const query = new URLSearchParams();
   if (rating) query.set("rating", rating);
+  if (maxRating) query.set("max_rating", maxRating);
   if (language) query.set("language", language);
   if (issue) query.set("has_issue", issue);
+  if (q) query.set("q", q);
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
   const result = await safeServerFetch<OpsFeedbackSummary[]>(`/feedback${suffix}`);
@@ -76,7 +93,8 @@ export default async function FeedbackPage({
     rated.length > 0
       ? rated.reduce((sum, row) => sum + (row.overall_rating ?? 0), 0) / rated.length
       : null;
-  const current = { rating, language, issue };
+  const current = { rating, max_rating: maxRating, language, issue, q };
+  const hasFilters = Boolean(rating || maxRating || language || issue || q);
 
   return (
     <>
@@ -91,7 +109,9 @@ export default async function FeedbackPage({
             </span>
             <span>
               <Star size={13} />{" "}
-              {average === null ? "No ratings yet" : `${average.toFixed(1)} / 5 average`}
+              {average === null
+                ? "No ratings yet"
+                : `${average.toFixed(1)} / 5 average${hasFilters ? " in view" : ""}`}
             </span>
           </>
         }
@@ -103,20 +123,35 @@ export default async function FeedbackPage({
       />
 
       <div className={styles.filterBar}>
+        <FilterSearch
+          value={q}
+          basePath="/feedback"
+          params={{ rating, max_rating: maxRating, language, issue }}
+          placeholder="Search rider, stop, route or note"
+          label="Search"
+        />
+
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Rating</span>
           <div className={styles.filterChips}>
             <FilterLink
-              href={hrefWith(current, { rating: undefined })}
-              className={`${styles.filterChip} ${!rating ? styles.filterChipActive : ""}`}
-              active={!rating}
+              href={hrefWith(current, { rating: undefined, max_rating: undefined })}
+              className={`${styles.filterChip} ${!rating && !maxRating ? styles.filterChipActive : ""}`}
+              active={!rating && !maxRating}
             >
               All
+            </FilterLink>
+            <FilterLink
+              href={hrefWith(current, { max_rating: "3", rating: undefined })}
+              className={`${styles.filterChip} ${maxRating === "3" ? styles.filterChipActive : ""}`}
+              active={maxRating === "3"}
+            >
+              ≤3 ★
             </FilterLink>
             {["5", "4", "3", "2", "1"].map((value) => (
               <FilterLink
                 key={value}
-                href={hrefWith(current, { rating: value })}
+                href={hrefWith(current, { rating: value, max_rating: undefined })}
                 className={`${styles.filterChip} ${rating === value ? styles.filterChipActive : ""}`}
                 active={rating === value}
               >
@@ -180,7 +215,7 @@ export default async function FeedbackPage({
           </div>
         </div>
 
-        {(rating || language || issue) && (
+        {hasFilters && (
           <FilterLink href="/feedback" className={styles.filterReset}>
             Reset filters
           </FilterLink>
@@ -199,7 +234,7 @@ export default async function FeedbackPage({
           <div className={styles.emptyPanel}>
             <EmptyState
               title="No feedback matches those filters."
-              description="Try a different rating, language or issue filter."
+              description="Clear the search or try a different rating, language or issue filter."
               action={
                 <ButtonLink href="/feedback">Clear filters</ButtonLink>
               }

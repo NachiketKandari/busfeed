@@ -598,6 +598,14 @@
   gap: 6px;
 }
 
+.filterSearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
 .filterLabel {
   color: var(--muted-2);
   font-size: 10.5px;
@@ -1721,6 +1729,12 @@
 
   .filterReset {
     margin-left: 0;
+  }
+
+  .filterSearch {
+    flex-basis: 100%;
+    width: 100%;
+    max-width: none;
   }
 
   .tableCount {

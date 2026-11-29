@@ -9,20 +9,23 @@ import styles from "@/components/ops.module.css";
 export function TripsDateFilter({
   status,
   value,
+  query,
   today,
 }: {
   status?: string;
   value?: string;
+  query?: string;
   today: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   function apply(next: string) {
-    const query = new URLSearchParams();
-    if (status) query.set("status", status);
-    if (next) query.set("service_date", next);
-    const search = query.toString();
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (query) params.set("q", query);
+    if (next) params.set("service_date", next);
+    const search = params.toString();
     startTransition(() =>
       router.push(search ? `/trips?${search}` : "/trips", { scroll: false }),
     );

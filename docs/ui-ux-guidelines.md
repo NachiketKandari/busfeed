@@ -68,6 +68,8 @@ Rules:
 - Use `type="button"` on every non-submit button. Submit buttons stay `type="submit"`.
 - Filter links navigate with `scroll={false}` through `components/FilterLink.tsx`; the
   active filter sets `aria-current="page"` and shows a pending state.
+- Search filters debounce through `components/FilterSearch.tsx`, replace the URL instead
+  of pushing history, and preserve every other active filter parameter.
 - After a dialog closes, restore focus to the trigger. After an alert resolves, announce
   the result with `role="status"` or `role="alert"`.
 

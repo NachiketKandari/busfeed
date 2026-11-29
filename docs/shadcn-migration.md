@@ -122,6 +122,17 @@ Trips and trip detail at 1440px and 390px, with no document-level horizontal ove
 - Labelled the Feedback, Issues and Trips list caps and their home-preview limits so a
   filtered view no longer reads as a total. Settings fact grids now use `<dl>`.
 
+## Server filter depth
+
+- Feedback accepts `q`, `max_rating` and IST date bounds; the UI exposes a debounced
+  search, a `≤3★` triage filter and an "average in view" label.
+- Issues accepts `q`, `owner`, `unassigned` and IST date bounds; the UI exposes search
+  plus All / Unassigned / Mine owner chips.
+- Trips accepts `q` across route, service, bus and conductor; search, status and service
+  date now preserve each other in the URL.
+- `FilterSearch` debounces 350ms, uses `router.replace` and rebuilds the URL from the
+  active filter params so search never drops a chip selection.
+
 ## Next
 
 Phase 4 remaining detail/forms polish and Phase 5 conductor controls.

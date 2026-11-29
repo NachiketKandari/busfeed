@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Query
 
 from ..domain.enums import IssueCategory, IssueSeverity, IssueStatus
@@ -21,6 +23,11 @@ def list_issues(
     status: IssueStatus | None = None,
     category: IssueCategory | None = None,
     severity: IssueSeverity | None = None,
+    owner: str | None = Query(default=None, min_length=1, max_length=160),
+    unassigned: bool | None = None,
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    date_from: date | None = None,
+    date_to: date | None = None,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> list[OpsIssueListItemOut]:
@@ -29,6 +36,11 @@ def list_issues(
         status=status,
         category=category,
         severity=severity,
+        owner=owner,
+        unassigned=unassigned,
+        q=q,
+        date_from=date_from,
+        date_to=date_to,
         limit=limit,
         offset=offset,
     )
