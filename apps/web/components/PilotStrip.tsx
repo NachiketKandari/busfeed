@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
+import { Button } from "@/components/ui/button";
 import { clientFetch } from "@/lib/api";
 import type { PilotStatus, WorkerHealth } from "@/lib/ops";
 import styles from "./ops.module.css";
@@ -69,18 +70,17 @@ export function PilotStrip({
         <Badge tone={paused ? "warning" : "success"} dot>
           <Radio size={11} /> {paused ? "Paused" : "Live"}
         </Badge>
-        <button
+        <Button
           type="button"
-          className={`button button-small ${
-            paused ? "button-primary" : "button-ghost"
-          }`}
+          size="sm"
+          variant={paused ? "default" : "ghost"}
           onClick={toggle}
           disabled={busy || isPending}
           aria-busy={busy || isPending}
         >
           {paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
           {busy ? "Updating…" : isPending ? "Refreshing…" : paused ? "Resume calls" : "Pause calls"}
-        </button>
+        </Button>
       </div>
       {error && (
         <div className={styles.pilotError} role="alert">

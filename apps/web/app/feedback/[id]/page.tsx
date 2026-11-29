@@ -62,12 +62,7 @@ export default async function FeedbackDetailPage({
 
       <PageHeader
         eyebrow={`Call feedback · ${feedback.trip.route}`}
-        title={
-          <>
-            {feedback.passenger_name.split(" ")[0]}’s{" "}
-            <span className="serif-italic">call.</span>
-          </>
-        }
+        title={`${feedback.passenger_name.split(" ")[0]}’s call`}
         subtitle={
           <>
             Seat {feedback.seat} to {feedback.stop.name}.{" "}
@@ -111,7 +106,7 @@ export default async function FeedbackDetailPage({
               <div className={styles.panelKicker}>
                 <MessageSquareText size={13} /> Call transcript
               </div>
-              <h2 className={styles.panelTitle}>The rider’s own words.</h2>
+              <h2 className={styles.panelTitle}>Transcript</h2>
               <p className={styles.panelSubtitle}>
                 {LANGUAGE_LABELS[feedback.language] ?? feedback.language} ·{" "}
                 {feedback.transcript.length} turn{feedback.transcript.length === 1 ? "" : "s"} ·{" "}
@@ -155,7 +150,7 @@ export default async function FeedbackDetailPage({
                 <div className={styles.panelKicker}>
                   <UserRound size={13} /> Rider and call
                 </div>
-                <h2 className={styles.panelTitle}>Context for follow-up.</h2>
+                <h2 className={styles.panelTitle}>Ride context</h2>
               </div>
             </div>
             <div className={styles.metaGrid}>
@@ -228,7 +223,7 @@ export default async function FeedbackDetailPage({
                   <div className={styles.panelKicker}>
                     <ShieldAlert size={13} /> Alerts from this call
                   </div>
-                  <h2 className={styles.panelTitle}>Ops flags.</h2>
+                  <h2 className={styles.panelTitle}>Alerts</h2>
                 </div>
               </div>
               <div className={styles.alertList}>
@@ -263,7 +258,7 @@ export default async function FeedbackDetailPage({
                   <div className={styles.panelKicker}>
                     <CornerUpLeft size={13} /> Agent evidence
                   </div>
-                  <h2 className={styles.panelTitle}>Tools called.</h2>
+                  <h2 className={styles.panelTitle}>Tool calls</h2>
                 </div>
               </div>
               <div className={styles.callMeta} style={{ flexDirection: "column", gap: 6 }}>

@@ -16,7 +16,23 @@ attention without reading a paragraph first. Decoration is allowed, but data win
   horizontal scrolling.
 - Prefer "Next: Wakad", "2 open", "2.8 / 5 average" over descriptions of the same facts.
 
-## 2. Motion system
+## 2. Visual language
+
+- Use the sans stack for all UI. The serif face is reserved for the BusFeed wordmark;
+  page titles, panel titles, hero routes and numbers stay sans.
+- Radius scale: 4px for panels and inputs, 6-8px for rows and cards, 10px for sheets.
+  Pills are only for chips, badges and avatars, not for cards or buttons.
+- Surfaces are flat: paper, surface and forest fills, with borders doing the separation.
+  Do not add radial glows or gradient washes to panels, heroes or the shell.
+- Panel headers use a short kicker, a noun title ("Passenger manifest", "Call coverage")
+  and at most one subtitle line. Avoid sentence-style headings such as "Who is on the
+  bus.".
+- Type floor: 10.5px for meta labels and filter chips, 11.5px for subtitles, 16px for
+  panel titles, 26-32px for page titles. Numbers use tabular figures.
+- Icon tiles are not decoration. Show a bare icon beside its label or number instead of
+  wrapping every icon in a bordered square.
+
+## 3. Motion system
 
 Tokens live in `apps/web/app/globals.css`:
 
@@ -42,7 +58,7 @@ Rules:
 - Page content uses one short settle-in animation (`page-enter`). Do not animate every
   row; it slows scanning and makes the table feel unstable.
 
-## 3. Interaction states
+## 4. Interaction states
 
 - Hover only changes one thing at a time. A hover state must never override a selected
   state (`.active`, `.filterChipActive`, dark-surface skins).
@@ -55,7 +71,7 @@ Rules:
 - After a dialog closes, restore focus to the trigger. After an alert resolves, announce
   the result with `role="status"` or `role="alert"`.
 
-## 4. Focus and keyboard
+## 5. Focus and keyboard
 
 - Global `:focus-visible` is a 2px orange outline with 2px offset.
 - Inputs that remove the native outline must provide a visible ring or border change.
@@ -64,7 +80,7 @@ Rules:
 - The mobile drawer is `visibility: hidden` when closed so links are not tabbable.
 - Include a skip link to `#main-content`.
 
-## 5. Mobile conductor surface
+## 6. Mobile conductor surface
 
 - The primary action is a large, saturated button with at least a 52px height.
 - The secondary actions ("Add exception", "Add alert") live in a fixed bottom bar with
@@ -75,7 +91,7 @@ Rules:
 - The bottom sheet is a real dialog: initial focus, Escape, Tab trap, scroll lock and
   focus restoration.
 
-## 6. React and Next.js practices
+## 7. React and Next.js practices
 
 - Do not copy props into state inside `useEffect`. Initialise once, key the component by
   the entity id, and update from mutation responses.
@@ -89,16 +105,16 @@ Rules:
   content into server components and keep only action islands client-side.
 - Never use `window.location.reload()` for in-app mutations. Use `router.refresh()`.
 
-## 7. Colour and contrast
+## 8. Colour and contrast
 
 - Body and small meta text must meet 4.5:1. `--muted` and `--muted-2` are dark enough
   for 9–11px labels; dark surfaces override them explicitly.
 - Selection is orange-pale, not white. Active segments use the same orange-pale language
   as filter chips.
-- The conductor CTA uses a deeper orange gradient so white 17px text stays readable.
+- The conductor CTA uses a deeper flat orange so white 17px text stays readable.
 - Do not use colour as the only status signal: pair it with a label or icon.
 
-## 8. Review checklist
+## 9. Review checklist
 
 - [ ] Does the first screen show data, not a wall of copy?
 - [ ] Does every control have hover, pressed and focus-visible states?
@@ -111,7 +127,7 @@ Rules:
 - [ ] Are empty states compact and honest?
 - [ ] Were axe/Lighthouse contrast checks run on the changed route?
 
-## 9. Fixes shipped in this branch
+## 10. Fixes shipped in this branch
 
 - Repaired the white-on-white ghost button hover inside the dark urgent strip and the
   sidebar close button.

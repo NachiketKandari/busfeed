@@ -2,10 +2,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 16px 14px calc(112px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(circle at 90% -6%, rgba(217, 119, 44, 0.18), transparent 22rem),
-    radial-gradient(circle at 0% 30%, rgba(13, 53, 41, 0.06), transparent 24rem),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
 }
 
@@ -95,12 +92,10 @@
 
 .tripCard {
   padding: 20px;
-  border-radius: 22px;
+  border-radius: 8px;
   color: #f9f5ec;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(217, 119, 44, 0.32), transparent 16rem),
-    var(--forest);
-  box-shadow: var(--shadow-deep);
+  background: var(--forest);
+  box-shadow: var(--shadow);
 }
 
 .tripTop {
@@ -112,17 +107,17 @@
 
 .tripTop h1 {
   margin: 4px 0 0;
-  font-family: var(--font-serif);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .eyebrow {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.13em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--orange-deep);
 }
@@ -185,7 +180,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.45;
 }
@@ -223,11 +218,8 @@
 .nextCard {
   padding: 18px;
   border: 1px solid #ecc9a4;
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(217, 119, 44, 0.16), transparent 13rem),
-    var(--surface);
-  box-shadow: var(--shadow);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 .nextTop {
@@ -243,11 +235,11 @@
 
 .nextStopName {
   margin: 5px 0 4px;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .nextCopy {
@@ -265,8 +257,8 @@
   width: 100%;
   min-height: 58px;
   border: 0;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #bd5f1a, #93400f);
+  border-radius: 8px;
+  background: var(--orange-deep);
   color: #fffdf8;
   font-size: 17px;
   font-weight: 800;
@@ -297,7 +289,7 @@
   gap: 10px;
   padding: 13px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink-soft);
 }
@@ -326,9 +318,8 @@
 .section {
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 8px;
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .sectionHead {
@@ -341,10 +332,10 @@
 
 .sectionHead h2 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .sectionHead > span {
@@ -480,7 +471,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--warning);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--surface-2);
 }
 
@@ -607,7 +598,7 @@
 .exceptionList li {
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--surface-2);
 }
 
@@ -647,7 +638,7 @@
   transform: translateX(-50%);
   border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: 8px 8px 0 0;
   background: rgba(244, 240, 231, 0.94);
   box-shadow: 0 -8px 28px rgba(23, 37, 30, 0.12);
   backdrop-filter: blur(8px);
@@ -661,7 +652,7 @@
   min-height: 48px;
   padding: 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 13px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--forest-2);
   font-size: 12px;
@@ -705,7 +696,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   transform: translateX(-50%);
-  border-radius: 22px 22px 0 0;
+  border-radius: 10px 10px 0 0;
   background: var(--surface);
   box-shadow: var(--shadow-deep);
   animation: sheet-in var(--motion-slow) var(--ease-out) both;
@@ -739,10 +730,10 @@
 
 .sheetHead h2 {
   margin: 3px 0 0;
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .closeButton {
@@ -904,7 +895,7 @@
 .submitButton {
   min-height: 52px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--forest);
   color: #f9f5ec;
   font-size: 15px;
@@ -929,7 +920,7 @@
   margin: 12vh auto 0;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--surface);
   box-shadow: var(--shadow);
   text-align: center;
@@ -937,9 +928,10 @@
 
 .unavailable h1 {
   margin: 0 0 7px;
-  font-family: var(--font-serif);
-  font-size: 26px;
-  letter-spacing: -0.035em;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .unavailable p {
@@ -953,43 +945,6 @@
   display: flex;
   justify-content: center;
   gap: 8px;
-}
-
-.primaryLink,
-.secondaryLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-out);
-}
-
-.primaryLink {
-  background: var(--forest);
-  color: #f9f5ec;
-}
-
-.secondaryLink {
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--forest-2);
-}
-
-.primaryLink:active:not(:disabled),
-.secondaryLink:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.primaryLink:disabled {
-  opacity: 0.6;
 }
 
 @media (min-width: 520px) {
@@ -1007,7 +962,7 @@
     top: 50%;
     bottom: auto;
     transform: translate(-50%, -50%);
-    border-radius: 22px;
+    border-radius: 10px;
     animation-name: sheet-in-centered;
   }
 

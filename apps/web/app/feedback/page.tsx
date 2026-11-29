@@ -82,11 +82,7 @@ export default async function FeedbackPage({
     <>
       <PageHeader
         eyebrow="Voice feedback"
-        title={
-          <>
-            What riders <span className="serif-italic">actually said.</span>
-          </>
-        }
+        title="Rider feedback"
         subtitle="Completed calls with rider words, stop, rating and issue."
         meta={
           <>

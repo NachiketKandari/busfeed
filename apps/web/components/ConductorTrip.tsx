@@ -661,7 +661,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   {panel === "exception" ? "Record an exception" : "Raise an alert"}
                 </span>
                 <h2 id="conductor-sheet-title">
-                  {panel === "exception" ? "What happened?" : "What should ops know?"}
+                  {panel === "exception" ? "Exception details" : "Alert details"}
                 </h2>
               </div>
               <button

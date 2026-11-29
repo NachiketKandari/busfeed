@@ -13,8 +13,8 @@
   --surface-3: #efe7db;
   --ink: #17251e;
   --ink-soft: #34473d;
-  --text-muted: #667169;
-  --muted-2: #6a756c;
+  --text-muted: #626c64;
+  --muted-2: #5f6a62;
   --line: #e5ddcf;
   --line-strong: #d7cbbb;
   --forest: #0d3529;
@@ -33,7 +33,7 @@
   --warning-soft: #fbefd7;
   --shadow: 0 1px 0 rgba(23, 37, 30, 0.03), 0 16px 40px rgba(23, 37, 30, 0.045);
   --shadow-deep: 0 22px 60px rgba(9, 28, 21, 0.22);
-  --app-radius: 18px;
+  --app-radius: 8px;
   --sidebar-width: 252px;
   --sidebar-collapsed-width: 72px;
   --font-sans: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -91,10 +91,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background:
-    radial-gradient(circle at 92% 2%, rgba(217, 119, 44, 0.1), transparent 26rem),
-    radial-gradient(circle at 15% 1%, rgba(13, 53, 41, 0.055), transparent 30rem),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -207,10 +204,7 @@ svg {
   padding: 24px 17px 18px;
   overflow-y: auto;
   color: #f9f5ec;
-  background:
-    radial-gradient(circle at 18% -4%, rgba(217, 119, 44, 0.3), transparent 16rem),
-    radial-gradient(circle at 100% 80%, rgba(92, 149, 121, 0.22), transparent 19rem),
-    var(--forest);
+  background: var(--forest);
   transition: padding var(--motion-slow) var(--ease-out);
 }
 
@@ -281,7 +275,7 @@ svg {
 
 .workspace-label {
   padding: 0 10px;
-  color: rgba(249, 245, 236, 0.48);
+  color: rgba(249, 245, 236, 0.65);
   font-size: 11px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -295,7 +289,7 @@ svg {
 
 .nav-label {
   padding: 0 11px 7px;
-  color: rgba(249, 245, 236, 0.43);
+  color: rgba(249, 245, 236, 0.65);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -444,7 +438,7 @@ svg {
 
 .sidebar-node p {
   margin: 7px 0 9px;
-  color: rgba(249, 245, 236, 0.47);
+  color: rgba(249, 245, 236, 0.65);
   font-size: 10.5px;
   line-height: 1.45;
 }
@@ -490,7 +484,7 @@ svg {
 }
 
 .user-copy span {
-  color: rgba(249, 245, 236, 0.43);
+  color: rgba(249, 245, 236, 0.65);
   font-size: 10px;
 }
 
@@ -646,11 +640,11 @@ svg {
 /* Type and common elements */
 
 .eyebrow {
-  margin-bottom: 9px;
+  margin-bottom: 7px;
   color: var(--orange-deep);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.17em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -670,11 +664,12 @@ svg {
 .page-header h1 {
   max-width: 800px;
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(32px, 4.4vw, 44px);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
@@ -836,11 +831,6 @@ svg {
 
 .serif-dot {
   color: var(--orange);
-}
-
-.serif-italic {
-  color: var(--forest-2);
-  font-style: italic;
 }
 
 .button {
@@ -2444,21 +2434,19 @@ svg {
 
 .unavailable-icon {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 13px;
-  background: var(--orange-pale);
   color: var(--orange-deep);
 }
 
 .unavailable-card h1 {
   margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .unavailable-card p {
@@ -5059,7 +5047,7 @@ svg {
 }
 
 @theme inline {
-  --font-heading: var(--font-serif);
+  --font-heading: var(--font-sans);
   --font-sans: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);

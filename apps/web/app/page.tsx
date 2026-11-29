@@ -59,11 +59,7 @@ export default async function OpsHomePage() {
     <>
       <PageHeader
         eyebrow={`Operations · ${todayLabel()}`}
-        title={
-          <>
-            What needs attention <span className="serif-italic">today.</span>
-          </>
-        }
+        title="Operations today"
         subtitle="Pilot trip, unresolved issues and recent feedback in one view."
         meta={
           <>
@@ -101,7 +97,7 @@ export default async function OpsHomePage() {
                 <Siren size={14} /> Urgent alerts
               </div>
               <h2>
-                {urgentCount} alert{urgentCount === 1 ? "" : "s"} need a human decision.
+                {urgentCount} alert{urgentCount === 1 ? "" : "s"} need action.
               </h2>
               <p>Stop mismatch and safety alerts stay here until an operator resolves them.</p>
             </div>
@@ -182,8 +178,8 @@ export default async function OpsHomePage() {
               <div className={styles.panelKicker}>
                 <CircleAlert size={13} /> Attention queue
               </div>
-              <h2 className={styles.panelTitle}>Issues that still need an owner.</h2>
-              <p className={styles.panelSubtitle}>Severity first.</p>
+              <h2 className={styles.panelTitle}>Open issues</h2>
+              <p className={styles.panelSubtitle}>Open and in review, severity first.</p>
             </div>
             <Link href="/issues" className="text-link">
               All issues <ArrowRight size={13} />
@@ -228,9 +224,9 @@ export default async function OpsHomePage() {
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
-                <BusFront size={13} /> Today’s trips
+                <BusFront size={13} /> Service board
               </div>
-              <h2 className={styles.panelTitle}>The road, right now.</h2>
+              <h2 className={styles.panelTitle}>Today’s trips</h2>
               <p className={styles.panelSubtitle}>Call coverage and flags by service.</p>
             </div>
             <Link href="/trips" className="text-link">
@@ -307,10 +303,10 @@ export default async function OpsHomePage() {
         <div className={styles.feedbackIntro}>
           <div className={styles.feedbackIntroCopy}>
             <div className={styles.panelKicker}>
-              <MessageSquareText size={13} /> Recent rider feedback
+              <MessageSquareText size={13} /> Rider feedback
             </div>
-            <h2>What riders actually said.</h2>
-            <p>Latest completed calls.</p>
+            <h2>Latest calls</h2>
+            <p>Most recent completed conversations.</p>
           </div>
           <ButtonLink href="/feedback">
             Full feedback list <ArrowUpRight size={13} />

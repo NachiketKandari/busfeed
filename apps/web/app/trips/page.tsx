@@ -73,12 +73,8 @@ export default async function TripsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Trip board"
-        title={
-          <>
-            The road, <span className="serif-italic">end to end.</span>
-          </>
-        }
+        eyebrow="Service board"
+        title="Trip board"
         subtitle="Conductor, manifest, call coverage and issues by trip."
         meta={
           <>

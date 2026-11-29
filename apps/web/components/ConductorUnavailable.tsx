@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 
+import { ButtonLink } from "@/components/ButtonLink";
+import { Button } from "@/components/ui/button";
 import styles from "./conductor.module.css";
 
 export function ConductorUnavailable() {
@@ -26,10 +27,10 @@ export function ConductorUnavailable() {
             again.
           </p>
           <div className={styles.unavailableActions}>
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={retry}
-              className={styles.primaryLink}
               disabled={pending}
               aria-busy={pending}
             >
@@ -39,10 +40,10 @@ export function ConductorUnavailable() {
                 <RefreshCw size={15} />
               )}
               {pending ? "Retrying…" : "Try again"}
-            </button>
-            <Link href="/" className={styles.secondaryLink}>
+            </Button>
+            <ButtonLink href="/" variant="ghost" size="sm">
               <ArrowLeft size={15} /> Ops view
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </div>

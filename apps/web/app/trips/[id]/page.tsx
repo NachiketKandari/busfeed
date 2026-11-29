@@ -17,6 +17,7 @@ import {
 
 import { AlertActions } from "@/components/AlertActions";
 import { Badge } from "@/components/Badge";
+import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { ManifestTable } from "@/components/ManifestTable";
 import {
@@ -119,13 +120,21 @@ export default async function TripDetailPage({
         </div>
 
         <div className={styles.urgentActions} style={{ marginTop: 14 }}>
-          <Link href={`/conductor/trips/${trip.id}`} className="button button-small button-ghost">
+          <ButtonLink
+            href={`/conductor/trips/${trip.id}`}
+            variant="outline"
+            className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
             <Smartphone size={14} /> Conductor view
-          </Link>
+          </ButtonLink>
           {active ? (
-            <Link href="/" className="button button-small button-ghost">
+            <ButtonLink
+              href="/"
+              variant="outline"
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
               <ArrowRight size={14} /> Back to ops home
-            </Link>
+            </ButtonLink>
           ) : null}
         </div>
       </section>
@@ -137,7 +146,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <MapPin size={13} /> Stop timeline
               </div>
-              <h2 className={styles.panelTitle}>Where the bus has been.</h2>
+              <h2 className={styles.panelTitle}>Stop timeline</h2>
               <p className={styles.panelSubtitle}>
                 Scheduled and actual times, riders destined for each stop, and the calls raised there.
               </p>
@@ -211,7 +220,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <Users size={13} /> Manifest
               </div>
-              <h2 className={styles.panelTitle}>Who is on the bus.</h2>
+              <h2 className={styles.panelTitle}>Passenger manifest</h2>
               <p className={styles.panelSubtitle}>
                 Masked phone numbers only. Live testers are explicitly labelled and allowlisted.
               </p>
@@ -229,7 +238,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <PhoneCall size={13} /> Call coverage
               </div>
-              <h2 className={styles.panelTitle}>Every attempt, every retry.</h2>
+              <h2 className={styles.panelTitle}>Call coverage</h2>
             </div>
           </div>
 
@@ -249,7 +258,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <CircleAlert size={13} /> Issues
               </div>
-              <h2 className={styles.panelTitle}>What needs follow-up.</h2>
+              <h2 className={styles.panelTitle}>Open issues</h2>
             </div>
             <Link href={`/issues`} className="text-link">
               All issues <ArrowUpRight size={13} />
@@ -297,7 +306,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <ShieldAlert size={13} /> Alerts
               </div>
-              <h2 className={styles.panelTitle}>Ops flags from this trip.</h2>
+              <h2 className={styles.panelTitle}>Alerts</h2>
             </div>
           </div>
 
@@ -339,7 +348,7 @@ export default async function TripDetailPage({
               <div className={styles.panelKicker}>
                 <UserRound size={13} /> Conductor exceptions
               </div>
-              <h2 className={styles.panelTitle}>What the conductor flagged.</h2>
+              <h2 className={styles.panelTitle}>Conductor exceptions</h2>
             </div>
           </div>
 

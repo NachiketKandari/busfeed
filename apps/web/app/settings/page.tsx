@@ -42,11 +42,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         eyebrow="Pilot controls"
-        title={
-          <>
-            One switch, <span className="serif-italic">live state.</span>
-          </>
-        }
+        title="Pilot settings"
         subtitle="Pause outbound calls and verify the worker before a pilot run."
         meta={
           <>
@@ -108,7 +104,7 @@ export default async function SettingsPage() {
             <div className={styles.panelKicker}>
               <Server size={14} /> Runtime
             </div>
-            <h2 className={styles.panelTitle}>What the pilot is using.</h2>
+            <h2 className={styles.panelTitle}>Pilot configuration</h2>
           </div>
           <Badge tone={worker.ready ? "success" : "warning"} dot>
             {worker.ready ? "Worker ready" : worker.status}
@@ -142,7 +138,7 @@ export default async function SettingsPage() {
             <div className={styles.panelKicker}>
               <Activity size={14} /> Connections
             </div>
-            <h2 className={styles.panelTitle}>What is wired in.</h2>
+            <h2 className={styles.panelTitle}>Connections</h2>
           </div>
           <Badge tone={integration?.live_call_ready ? "success" : "warning"} dot>
             {integration ? (integration.live_call_ready ? "Live path ready" : "Demo path") : "Unavailable"}

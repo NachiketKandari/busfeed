@@ -103,8 +103,23 @@ Issues at 1440px; 0 on Home and Feedback at 390px; no horizontal overflow.
 Verification: `npx tsc --noEmit` and `npm run build` pass. axe reports 0 violations on
 Trips and trip detail at 1440px and 390px, with no document-level horizontal overflow.
 
+## Design language pass
+
+- Removed every `serif-italic` page-title fragment and moved the page header, panel
+  titles, trip heroes, KPI values and rating numbers to the sans stack. The serif face
+  remains only on the BusFeed wordmark.
+- Replaced sentence-style panel titles ("Who is on the bus.", "Every attempt, every
+  retry.") with noun labels ("Passenger manifest", "Call coverage", "Alerts").
+- Flattened the paper and forest surfaces: removed radial glows from the shell, sidebar,
+  pilot strip, urgent panel, trip/detail heroes and the conductor, and replaced gradient
+  buttons/progress fills with solid brand colours.
+- Collapsed radii to a 4/6/8/10px scale, removed the Settings icon tiles, and raised the
+  filter chips and labels from 9px to 10.5px.
+- Darkened `--text-muted` and `--muted-2` and the low-opacity sidebar/hero labels so the
+  flattened backgrounds still meet 4.5:1.
+- Migrated `IssueResolution`, `AlertActions`, `PilotStrip` and `ConductorUnavailable`
+  controls to shadcn `Input`, `Textarea`, `Label`, `Button` and `ButtonLink`.
+
 ## Next
 
-Phase 4 forms/details and Phase 5 conductor controls. Then the design-language pass:
-remove the editorial serif italics and glow gradients, collapse radii/shadows, replace
-icon tiles and tiny kickers, and unify button treatments.
+Phase 4 remaining detail/forms polish and Phase 5 conductor controls.

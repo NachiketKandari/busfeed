@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Check, CheckCheck } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
+import { Button } from "@/components/ui/button";
 import { clientFetch } from "@/lib/api";
 import type { AlertStatus, OpsAlert } from "@/lib/ops";
 import styles from "./ops.module.css";
@@ -50,27 +51,28 @@ export function AlertActions({
   return (
     <div className={styles.alertActions}>
       {status === "open" && (
-        <button
+        <Button
           type="button"
-          className={`button ${compact ? "button-small" : ""} button-ghost`}
+          size={compact ? "sm" : "default"}
+          variant="ghost"
           onClick={() => act("acknowledge")}
           disabled={busy !== null || isPending}
           aria-busy={busy === "acknowledge" || isPending}
         >
           <Check size={13} />
           {busy === "acknowledge" ? "Saving…" : isPending ? "Refreshing…" : "Acknowledge"}
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="button"
-        className={`button ${compact ? "button-small" : ""} button-primary`}
+        size={compact ? "sm" : "default"}
         onClick={() => act("resolve")}
         disabled={busy !== null || isPending}
         aria-busy={busy === "resolve" || isPending}
       >
         <CheckCheck size={13} />
         {busy === "resolve" ? "Saving…" : isPending ? "Refreshing…" : "Resolve"}
-      </button>
+      </Button>
       {error && (
         <span className={styles.inlineError} role="alert">
           {error}

@@ -5,6 +5,10 @@ import { useState } from "react";
 import { CheckCircle2, RotateCcw, UserRound } from "lucide-react";
 
 import { IssueStatusBadge } from "@/components/OpsBadges";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { clientFetch } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { IssueStatus, OpsIssueDetail } from "@/lib/ops";
@@ -76,15 +80,16 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
           </span>
         </div>
         <div className={styles.formActions}>
-          <button
+          <Button
             type="button"
-            className="button button-small button-ghost"
+            size="sm"
+            variant="ghost"
             onClick={() => void patch("open", false)}
             disabled={busy}
           >
             <RotateCcw size={13} />
             {busy ? "Reopening…" : "Reopen issue"}
-          </button>
+          </Button>
         </div>
         {message && (
           <div className={styles.inlineMessage} role="status" aria-live="polite">
@@ -109,55 +114,58 @@ export function IssueResolution({ issue }: { issue: OpsIssueDetail }) {
         </span>
       </div>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Owner</span>
+      <div className={styles.field}>
+        <Label htmlFor="issue-owner" className={styles.label}>
+          Owner
+        </Label>
         <div className={styles.ownerRow}>
-          <input
-            className={styles.input}
+          <Input
+            id="issue-owner"
+            className="h-8 flex-1 text-xs"
             value={owner}
             onChange={(event) => setOwner(event.target.value)}
             placeholder="Ops Lead"
             maxLength={160}
           />
-          <button
+          <Button
             type="button"
-            className="button button-small button-ghost"
+            size="sm"
+            variant="ghost"
             onClick={() => setOwner("Ops Lead")}
           >
             <UserRound size={13} /> Assign to me
-          </button>
+          </Button>
         </div>
-      </label>
+      </div>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Action note</span>
-        <textarea
-          className={styles.textarea}
+      <div className={styles.field}>
+        <Label htmlFor="issue-note" className={styles.label}>
+          Action note
+        </Label>
+        <Textarea
+          id="issue-note"
+          className="min-h-24 text-xs"
           value={note}
           onChange={(event) => setNote(event.target.value)}
           placeholder="What did you do, and what happens next?"
           maxLength={4000}
         />
-      </label>
+      </div>
 
       <div className={styles.formActions}>
-        <button
-          type="button"
-          className="button button-small button-primary"
-          onClick={resolve}
-          disabled={busy}
-        >
+        <Button type="button" size="sm" onClick={resolve} disabled={busy}>
           <CheckCircle2 size={13} />
           {busy ? "Saving…" : "Resolve issue"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="button button-small button-ghost"
+          size="sm"
+          variant="outline"
           onClick={() => void patch("in_review", true)}
           disabled={busy}
         >
           {status === "in_review" ? "Save owner / note" : "Move to in review"}
-        </button>
+        </Button>
       </div>
 
       {message && (

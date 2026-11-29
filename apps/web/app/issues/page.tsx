@@ -91,12 +91,8 @@ export default async function IssuesPage({
   return (
     <>
       <PageHeader
-        eyebrow="Issue queue"
-        title={
-          <>
-            Close the loop, <span className="serif-italic">not the ticket.</span>
-          </>
-        }
+        eyebrow="Follow-up"
+        title="Issue queue"
         subtitle="Owner and action note required to close. Newest and most severe first."
         meta={
           <>

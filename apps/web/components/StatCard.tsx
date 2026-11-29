@@ -45,10 +45,8 @@ export function StatCard({
         {icon ? (
           <span
             className={cn(
-              "grid size-7 shrink-0 place-items-center rounded-[4px] border",
-              dark
-                ? "border-white/10 bg-white/10 text-[#f0c08f]"
-                : "border-border bg-[var(--surface-2)] text-[var(--orange-deep)]",
+              "grid size-7 shrink-0 place-items-center",
+              dark ? "text-[#f0c08f]" : "text-[var(--orange-deep)]",
             )}
           >
             {icon}
@@ -57,7 +55,7 @@ export function StatCard({
       </div>
       <div
         className={cn(
-          "mt-2 font-serif text-[26px] leading-none tracking-[-0.04em]",
+          "mt-2 font-sans text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
           dark ? "text-primary-foreground" : "text-foreground",
         )}
       >
