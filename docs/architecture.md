@@ -80,7 +80,7 @@ busfeed/
 ├── apps/
 │   ├── web/                    # Next.js dashboard and simulator
 │   └── api/                    # FastAPI app, tests, seed data
-├── integrations/bolna/         # agent prompt and tool contract
+├── integrations/bolna/         # versioned agent spec, prompt and tool contract
 ├── docs/
 ├── docker-compose.yml
 ├── .env.example
@@ -193,7 +193,13 @@ The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a 
 
 The current UI shows live calling as configured only when the key, agent ID, public URL and webhook token are present. A real call remains locked to `TEST_PHONE_NUMBER` until one explicit test call is verified.
 
-The prepared agent prompt and tool contract live in `integrations/bolna/`.
+The agent is configuration-as-code. `integrations/bolna/agent/agent.json`
+holds the full agent configuration and `prompt.md` holds the system prompt; both
+are committed and rendered with deployment values from `.env`.
+`scripts/sync_bolna_agent.py check` compares the live agent with the repo,
+`export` captures a live edit, and `apply` pushes the fields the MCP
+`update_agent` tool supports. The HTTP tool contract lives in
+`integrations/bolna/tools.md`.
 
 ## 10. API surface
 

@@ -1,0 +1,377 @@
+{
+  "agent_name": "BusFeed — Sahyadri Roadways Pilot",
+  "agent_welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. आज की journey कैसी रही? 2 minutes बात कर सकते हैं?",
+  "agent_type": "simple_llm_agent",
+  "tasks": [
+    {
+      "task_type": "conversation",
+      "toolchain": {
+        "execution": "parallel",
+        "pipelines": [
+          [
+            "transcriber",
+            "llm",
+            "synthesizer"
+          ]
+        ]
+      },
+      "task_config": {
+        "voicemail": false,
+        "use_fillers": false,
+        "dtmf_enabled": false,
+        "ambient_noise": false,
+        "inbound_limit": -1,
+        "backchanneling": false,
+        "call_terminate": 180,
+        "auto_reschedule": false,
+        "optimize_latency": true,
+        "incremental_delay": 200,
+        "ambient_noise_track": null,
+        "call_hangup_message": {
+          "hi": "कॉल अब end हो जाएगी. Thanks, bye!"
+        },
+        "check_if_user_online": true,
+        "hangup_after_LLMCall": true,
+        "hangup_after_silence": 15,
+        "welcome_message_delay": 0,
+        "whitelist_phone_numbers": null,
+        "call_cancellation_prompt": "The call is complete when the passenger has confirmed the summary or said goodbye.",
+        "disallow_unknown_numbers": false,
+        "language_detection_turns": null,
+        "noise_cancellation_level": 85,
+        "voicemail_check_interval": 7,
+        "voicemail_detection_time": 2.5,
+        "check_user_online_message": {
+          "hi": "Hello, आप line पर हैं?"
+        },
+        "backchanneling_message_gap": 5,
+        "backchanneling_start_delay": 5,
+        "generate_precise_transcript": true,
+        "interruption_backoff_period": 100,
+        "voicemail_detection_duration": 30,
+        "discard_pre_welcome_utterance": false,
+        "voicemail_min_transcript_length": 7,
+        "number_of_words_for_interruption": 1,
+        "trigger_user_online_message_after": 9
+      },
+      "tools_config": {
+        "input": {
+          "format": "wav",
+          "provider": "plivo"
+        },
+        "output": {
+          "format": "wav",
+          "provider": "plivo"
+        },
+        "api_tools": {
+          "tools": [
+            {
+              "key": "custom_task",
+              "name": "get_trip_context",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "call_attempt_id": {
+                    "type": "string",
+                    "description": "The BusFeed call_attempt_id from user_data"
+                  }
+                },
+                "required": [
+                  "call_attempt_id"
+                ]
+              },
+              "description": "Fetch the trip, stop, passenger, language, stop list and late-night safety flag. Call once at the start.",
+              "pre_call_message": "एक second, मैं आपकी journey details check कर लेती हूँ."
+            },
+            {
+              "key": "custom_task",
+              "name": "record_feedback",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "call_attempt_id": {
+                    "type": "string"
+                  },
+                  "overall_rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "feedback_note": {
+                    "type": "string"
+                  },
+                  "stop_confirmed": {
+                    "type": "boolean"
+                  },
+                  "reported_stop_name": {
+                    "type": "string"
+                  },
+                  "reached_safely": {
+                    "type": "boolean"
+                  },
+                  "safety_detail": {
+                    "type": "string"
+                  },
+                  "callback_requested": {
+                    "type": "boolean"
+                  },
+                  "issue_category": {
+                    "type": "string",
+                    "enum": [
+                      "safety",
+                      "punctuality",
+                      "cleanliness",
+                      "staff",
+                      "stop_boarding",
+                      "bus_condition",
+                      "other"
+                    ]
+                  },
+                  "issue_description": {
+                    "type": "string"
+                  },
+                  "issue_severity": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "critical"
+                    ]
+                  }
+                },
+                "required": [
+                  "call_attempt_id"
+                ]
+              },
+              "description": "Save the overall rating, the passenger's own words, stop confirmation, callback request and at most one issue.",
+              "pre_call_message": "मैं आपका feedback save कर लेती हूँ."
+            },
+            {
+              "key": "custom_task",
+              "name": "flag_stop_mismatch",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "call_attempt_id": {
+                    "type": "string"
+                  },
+                  "reported_stop_name": {
+                    "type": "string"
+                  },
+                  "still_onboard": {
+                    "type": "boolean"
+                  },
+                  "detail": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "call_attempt_id",
+                  "reported_stop_name"
+                ]
+              },
+              "description": "Flag that the passenger did not get off at the stop the conductor marked. Say whether they are still on the bus.",
+              "pre_call_message": "मैं conductor और ops team को alert कर रही हूँ."
+            },
+            {
+              "key": "custom_task",
+              "name": "flag_safety",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "call_attempt_id": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "still_onboard": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "call_attempt_id",
+                  "detail"
+                ]
+              },
+              "description": "Escalate a safety or medical concern in the passenger's own words. Use immediately, before you respond.",
+              "pre_call_message": "मैं यह safety alert अभी ops team को भेज रही हूँ."
+            }
+          ],
+          "tools_params": {
+            "get_trip_context": {
+              "url": "${API_PUBLIC_URL}/api/agent/tools/pilot/trip-context",
+              "param": {
+                "call_attempt_id": {
+                  "$var": "call_attempt_id"
+                }
+              },
+              "method": "POST",
+              "headers": {
+                "X-Agent-Token": "${AGENT_TOOL_TOKEN}",
+                "Content-Type": "application/json"
+              },
+              "api_token": null,
+              "pre_call_message": null
+            },
+            "record_feedback": {
+              "url": "${API_PUBLIC_URL}/api/agent/tools/pilot/record-feedback",
+              "param": {
+                "call_attempt_id": {
+                  "$var": "call_attempt_id"
+                },
+                "overall_rating": {
+                  "$var": "overall_rating"
+                },
+                "feedback_note": {
+                  "$var": "feedback_note"
+                },
+                "stop_confirmed": {
+                  "$var": "stop_confirmed"
+                },
+                "reported_stop_name": {
+                  "$var": "reported_stop_name"
+                },
+                "reached_safely": {
+                  "$var": "reached_safely"
+                },
+                "safety_detail": {
+                  "$var": "safety_detail"
+                },
+                "callback_requested": {
+                  "$var": "callback_requested"
+                },
+                "issue_category": {
+                  "$var": "issue_category"
+                },
+                "issue_description": {
+                  "$var": "issue_description"
+                },
+                "issue_severity": {
+                  "$var": "issue_severity"
+                }
+              },
+              "method": "POST",
+              "headers": {
+                "X-Agent-Token": "${AGENT_TOOL_TOKEN}",
+                "Content-Type": "application/json"
+              },
+              "api_token": null,
+              "pre_call_message": null
+            },
+            "flag_stop_mismatch": {
+              "url": "${API_PUBLIC_URL}/api/agent/tools/pilot/flag-stop-mismatch",
+              "param": {
+                "call_attempt_id": {
+                  "$var": "call_attempt_id"
+                },
+                "reported_stop_name": {
+                  "$var": "reported_stop_name"
+                },
+                "still_onboard": {
+                  "$var": "still_onboard"
+                },
+                "detail": {
+                  "$var": "detail"
+                }
+              },
+              "method": "POST",
+              "headers": {
+                "X-Agent-Token": "${AGENT_TOOL_TOKEN}",
+                "Content-Type": "application/json"
+              },
+              "api_token": null,
+              "pre_call_message": null
+            },
+            "flag_safety": {
+              "url": "${API_PUBLIC_URL}/api/agent/tools/pilot/flag-safety",
+              "param": {
+                "call_attempt_id": {
+                  "$var": "call_attempt_id"
+                },
+                "detail": {
+                  "$var": "detail"
+                },
+                "still_onboard": {
+                  "$var": "still_onboard"
+                }
+              },
+              "method": "POST",
+              "headers": {
+                "X-Agent-Token": "${AGENT_TOOL_TOKEN}",
+                "Content-Type": "application/json"
+              },
+              "api_token": null,
+              "pre_call_message": null
+            }
+          }
+        },
+        "llm_agent": {
+          "agent_type": "simple_llm_agent",
+          "llm_config": {
+            "stop": null,
+            "min_p": 0.1,
+            "model": "gpt-4o-mini",
+            "top_k": 0,
+            "top_p": 0.9,
+            "family": "openai",
+            "base_url": null,
+            "provider": "openai",
+            "verbosity": null,
+            "max_tokens": 350,
+            "temperature": 0.2,
+            "request_json": false,
+            "agent_flow_type": "streaming",
+            "presence_penalty": 0,
+            "reasoning_effort": null,
+            "compact_threshold": null,
+            "frequency_penalty": 0,
+            "use_responses_api": false,
+            "extraction_details": "",
+            "summarization_details": null
+          },
+          "agent_flow_type": "streaming"
+        },
+        "agent_names": null,
+        "synthesizer": {
+          "stream": true,
+          "caching": true,
+          "provider": "sarvam",
+          "buffer_size": 200,
+          "audio_format": "wav",
+          "provider_config": {
+            "model": "bulbul:v3",
+            "speed": 1.0,
+            "voice": "Priya",
+            "language": "hi",
+            "voice_id": "priya"
+          }
+        },
+        "transcriber": {
+          "task": "transcribe",
+          "model": "nova-3",
+          "active": null,
+          "effort": "medium",
+          "stream": true,
+          "encoding": "linear16",
+          "keywords": "",
+          "language": "hi",
+          "provider": "deepgram",
+          "endpointing": 100,
+          "multilingual": null,
+          "sampling_rate": 16000,
+          "noise_reduction": false
+        },
+        "multilingual_config": null,
+        "switch_handoff_messages": null,
+        "switch_tool_description": null
+      }
+    }
+  ],
+  "webhook_url": "${API_PUBLIC_URL}/api/webhooks/bolna",
+  "webhook_headers": {
+    "X-Bolna-Webhook-Token": "${BOLNA_WEBHOOK_TOKEN}"
+  },
+  "call_summary_enabled": true
+}

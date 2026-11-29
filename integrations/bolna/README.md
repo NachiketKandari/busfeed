@@ -1,103 +1,95 @@
 # Bolna integration
 
-This folder prepares the BusFeed voice agent for Bolna. The application already contains the live REST adapter and webhook handler; this layer is the agent-side contract.
+The Bolna agent is versioned as code. `agent/agent.json` is the source of truth
+for the agent configuration and `agent/prompt.md` is the system prompt. Changes
+to the pilot agent are made here first, committed, and then applied to Bolna.
 
-## Status
+## Layout
 
-- Mock simulator: **working and tested**.
-- Bolna live adapter: **implemented**.
-- Bolna MCP: **used to create and verify the BusFeed agent** (`BusFeed — Sahyadri Roadways (Hindi)`).
-- Agent status: **processed**.
-- Public agent tools and webhook URL: **reachable through the current tunnel**.
-- Real outbound test call: **connected**. The transcript, language switching, journey-context tool and FAQ tool were verified. The agent missed the final `record_feedback` call before the passenger hung up; a post-call fallback recovered the structured record and the prompt was hardened.
-- Voice style: **updated** to everyday Hinglish and code-switched Marathi, with explicit examples that avoid Sanskritised Hindi and literary Marathi in the prompt and welcome message.
+| Path | Purpose |
+| --- | --- |
+| `agent/agent.json` | Agent name, welcome message, tasks, transcriber, LLM, voice, four HTTP tools, webhook and headers |
+| `agent/prompt.md` | `task_1` system prompt |
+| `agent/README.md` | Placeholder and sync rules |
+| `tools.md` | The HTTP contract the agent calls |
+| `README.md` | This file |
 
-The live path is now verified end-to-end for call, transcript and webhook. The remaining quality item is making the in-call save tool fire reliably on every call; the fallback prevents empty dashboard records in the meantime.
+Deployment values are written as `${NAME}` placeholders and rendered from
+`.env` only when an agent is created or checked:
+
+- `${API_PUBLIC_URL}` — the named tunnel origin, for example `https://busfeed-pilot.example.com`
+- `${AGENT_TOOL_TOKEN}` — shared secret in the `X-Agent-Token` header
+- `${BOLNA_WEBHOOK_TOKEN}` — shared secret in the `X-Bolna-Webhook-Token` header
+
+No agent id, phone number, token or tunnel hostname is committed.
+
+## Commands
+
+```bash
+# Create a new agent from the committed spec and write BOLNA_AGENT_ID to .env
+python scripts/create_pilot_agent.py
+
+# Compare the live agent with the repo; exit 1 on drift
+python scripts/sync_bolna_agent.py check
+
+# Capture an agent edited in the Bolna UI back into the repo
+python scripts/sync_bolna_agent.py export
+
+# Apply supported changes (name, welcome, webhook URL, prompt, voice)
+python scripts/sync_bolna_agent.py apply
+```
+
+`check` reports secret drift only as "differs from AGENT_TOOL_TOKEN in .env"; it
+never prints the value. `export` refuses to overwrite the pilot spec when the
+live agent has a different name, unless `--force` is passed.
+
+`apply` cannot change tool definitions, transcriber settings or LLM settings
+because Bolna's MCP `update_agent` tool does not accept those fields. Change
+those in `agent.json` and create a new agent, or edit the live agent in Bolna and
+run `export`. The webhook and tool header tokens cannot be rotated through
+`update_agent` either.
 
 ## Required environment
 
 ```text
 CALL_MODE=live
 BOLNA_API_KEY=...
-BOLNA_AGENT_ID=...
-BOLNA_FROM_NUMBER=...          # optional; otherwise use the account default
-BOLNA_WEBHOOK_TOKEN=...        # shared secret for webhook auth
-AGENT_TOOL_TOKEN=...           # shared secret for tool calls
-API_PUBLIC_URL=https://...     # public web origin, not the internal API port
-TEST_PHONE_NUMBER=+91...       # real number for the explicit test call
+BOLNA_AGENT_ID=...             # written by create_pilot_agent.py
+BOLNA_WEBHOOK_TOKEN=...
+AGENT_TOOL_TOKEN=...
+API_PUBLIC_URL=https://...     # named tunnel origin, no trailing slash or path
+BOLNA_FROM_NUMBER=...          # optional; account default otherwise
 ```
 
-Local live testing needs a public tunnel to the Next.js app on port 3000, for example a cloudflared quick tunnel. The generated URLs are:
+The public host must route only these paths to FastAPI:
 
 ```text
-https://<tunnel>/backend/agent/tools/journey-context
-https://<tunnel>/backend/agent/tools/faq
-https://<tunnel>/backend/agent/tools/record-feedback
-https://<tunnel>/backend/agent/tools/flag-complaint
-https://<tunnel>/backend/webhooks/bolna
+${API_PUBLIC_URL}/api/agent/tools/pilot/trip-context
+${API_PUBLIC_URL}/api/agent/tools/pilot/record-feedback
+${API_PUBLIC_URL}/api/agent/tools/pilot/flag-stop-mismatch
+${API_PUBLIC_URL}/api/agent/tools/pilot/flag-safety
+${API_PUBLIC_URL}/api/webhooks/bolna
 ```
 
-## Create and verify with Bolna MCP
+## Live call path
 
-The official remote MCP is:
+`POST /api/calls/live` is the explicit one-off test entry point. The worker is
+the normal path: a conductor marks a stop arrived, the manifest passengers for
+that stop become call jobs, and each job dials eight minutes after arrival with
+one retry after ten more minutes.
 
-```text
-https://mcp.bolna.ai/api/mcp
-Authorization: Bearer <BOLNA_API_KEY>
-```
-
-Suggested sequence once access exists:
-
-1. `list_agents` to check for an existing BusFeed agent.
-2. Create or update an agent with `agent_prompt.md`.
-3. Attach the four HTTP tools from `tools.md`.
-4. Set the webhook URL and the `X-BusFeed-Token` custom header.
-5. `get_agent` and verify the prompt, languages, tools and webhook.
-6. Use the simulator once more before spending a credit.
-7. Place one real test call to `TEST_PHONE_NUMBER`.
-8. Read the execution/transcript and compare it with the dashboard record.
-9. Check the complaint and feedback rows in the database.
-
-## Live call API
-
-`POST /api/calls/live`
-
-```json
-{
-  "journey_id": "jny_2060",
-  "phone_number": "+919876543210",
-  "language": "hi",
-  "confirm": true
-}
-```
-
-The API rejects seeded demo numbers, missing consent, incomplete journeys, missing credentials and any number other than the configured `TEST_PHONE_NUMBER` in demo mode. This keeps the public tunnel from spending the account balance on arbitrary numbers.
-
-## What the app sends to Bolna
-
-```json
-{
-  "agent_id": "<BOLNA_AGENT_ID>",
-  "recipient_phone_number": "+919876543210",
-  "user_data": {
-    "call_id": "call_live_...",
-    "journey_id": "jny_2060",
-    "passenger_name": "Aarav",
-    "company_name": "Sahyadri Roadways",
-    "route": "Pune → Mumbai",
-    "delay_minutes": 25,
-    "language": "hi"
-  }
-}
-```
+A live attempt stays `dialing` until the terminal Bolna webhook. The webhook is
+stored gzip-compressed in `stored_webhooks`, then processed into feedback, one
+issue and any mismatch or safety alert. Agent tool evidence wins; post-call
+processing only fills gaps.
 
 ## Verification checklist
 
-- [ ] Agent reads back with the expected prompt and languages.
-- [ ] All four agent tools are attached.
-- [ ] Webhook URL is the public `/backend/webhooks/bolna` route.
-- [ ] `BOLNA_WEBHOOK_TOKEN` is set and the custom header matches.
-- [ ] One real test call connects.
-- [ ] Transcript and structured feedback appear in the dashboard.
-- [ ] A repeated webhook does not duplicate feedback.
-- [ ] No seeded number is ever dialled.
+- [ ] `python scripts/sync_bolna_agent.py check` says `in sync`
+- [ ] The four pilot tools are attached and use `X-Agent-Token`
+- [ ] The webhook URL ends in `/api/webhooks/bolna`
+- [ ] `BOLNA_WEBHOOK_TOKEN` matches the `X-Bolna-Webhook-Token` header
+- [ ] One real allowlisted call connects
+- [ ] Transcript, feedback and any issue appear in the ops workspace
+- [ ] A repeated webhook does not duplicate feedback
+- [ ] No seeded or synthetic number is ever dialled
