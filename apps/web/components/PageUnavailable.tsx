@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { ArrowUpRight, Loader2, RefreshCcw, Terminal } from "lucide-react";
+
+import { ButtonLink } from "@/components/ButtonLink";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function PageUnavailable({
   message,
@@ -42,9 +45,8 @@ export function PageUnavailable({
         {message && <p className="error-detail">API response: {message}</p>}
         <div className="unavailable-actions">
           {retry ? (
-            <button
-              type="button"
-              className="button button-primary"
+            <Button
+              size="sm"
               onClick={retryPage}
               disabled={pending}
               aria-busy={pending}
@@ -55,13 +57,21 @@ export function PageUnavailable({
                 <RefreshCcw size={15} />
               )}
               {pending ? "Retrying…" : "Retry this page"}
-            </button>
+            </Button>
           ) : (
-            <Link href="/" className="button button-primary">
+            <ButtonLink href="/" variant="default">
               <RefreshCcw size={15} /> Open ops home
-            </Link>
+            </ButtonLink>
           )}
-          <a href="/backend/docs" className="button button-ghost" target="_blank" rel="noreferrer">
+          <a
+            href="/backend/docs"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "border-border",
+            )}
+            target="_blank"
+            rel="noreferrer"
+          >
             API docs <ArrowUpRight size={14} />
           </a>
         </div>

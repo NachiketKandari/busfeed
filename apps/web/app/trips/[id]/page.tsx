@@ -16,33 +16,23 @@ import {
 } from "lucide-react";
 
 import { AlertActions } from "@/components/AlertActions";
-import { Badge, StatusBadge } from "@/components/Badge";
+import { Badge } from "@/components/Badge";
 import { EmptyState } from "@/components/EmptyState";
+import { ManifestTable } from "@/components/ManifestTable";
 import {
   AlertStatusBadge,
   AlertTypeBadge,
   IssueStatusBadge,
-  JobStatusBadge,
-  LanguageBadge,
-  LiveTesterBadge,
   SeverityBadge,
   TripStatusBadge,
 } from "@/components/OpsBadges";
 import { PageUnavailable } from "@/components/PageUnavailable";
+import { Panel } from "@/components/Panel";
+import { TripCalls } from "@/components/TripCalls";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
-import {
-  formatClock,
-  formatDate,
-  formatDateTime,
-  formatTime,
-} from "@/lib/format";
-import {
-  ISSUE_CATEGORY_LABELS,
-  initials,
-  issueAge,
-  percent,
-} from "@/lib/ops";
+import { formatDate, formatDateTime, formatTime } from "@/lib/format";
+import { ISSUE_CATEGORY_LABELS, issueAge, percent } from "@/lib/ops";
 import type { OpsTripDetail } from "@/lib/ops";
 
 export const dynamic = "force-dynamic";
@@ -141,7 +131,7 @@ export default async function TripDetailPage({
       </section>
 
       <div className={styles.detailGrid}>
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -213,9 +203,9 @@ export default async function TripDetailPage({
               );
             })}
           </div>
-        </section>
+        </Panel>
 
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -228,51 +218,12 @@ export default async function TripDetailPage({
             </div>
           </div>
 
-          <div className={styles.scrollX}>
-            <div className={styles.manifestTable}>
-              <div className={`${styles.manifestRow} ${styles.manifestHead}`}>
-                <span>Seat</span>
-                <span>Rider</span>
-                <span>Phone</span>
-                <span>Destination</span>
-                <span>Language</span>
-                <span>Tester</span>
-              </div>
-              {trip.manifest.map((row) => (
-                <div key={row.manifest_passenger_id} className={styles.manifestRow}>
-                  <span className={styles.seatChip}>{row.seat}</span>
-                  <span className={styles.personLine}>
-                    <span className={styles.avatar}>{initials(row.name)}</span>
-                    <span className={styles.personCopy}>
-                      <strong>{row.name}</strong>
-                      <span>{row.is_live_tester ? "Live tester" : "Synthetic rider"}</span>
-                    </span>
-                  </span>
-                  <span className={styles.personCopy}>
-                    <span>{row.phone_masked}</span>
-                  </span>
-                  <span className={styles.personCopy}>
-                    <strong>{row.destination_stop_name}</strong>
-                    <span>Destination</span>
-                  </span>
-                  <span>
-                    <LanguageBadge language={row.language} />
-                  </span>
-                  <span className={styles.queueBadges}>
-                    <LiveTesterBadge live={row.is_live_tester} />
-                    {row.is_live_tester && !row.on_allowlist ? (
-                      <Badge tone="warning">Not allowlisted</Badge>
-                    ) : null}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+          <ManifestTable rows={trip.manifest} />
+        </Panel>
       </div>
 
       <div className={styles.sectionGrid}>
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -288,60 +239,11 @@ export default async function TripDetailPage({
               description="Mark a stop arrival on the conductor view to create call jobs."
             />
           ) : (
-            <div className={styles.callList}>
-              {trip.calls.map((call) => (
-                <div key={call.id} className={styles.callItem}>
-                  <div className={styles.callTop}>
-                    <div className={styles.callPerson}>
-                      <strong>{call.passenger_name}</strong>
-                      <span>
-                        {call.stop_name} · {call.phone_masked}
-                      </span>
-                    </div>
-                    <JobStatusBadge status={call.status} />
-                  </div>
-                  <div className={styles.callMeta}>
-                    <span>Due {formatDateTime(call.due_at)}</span>
-                    <span>
-                      Attempts {call.attempt_count}/{call.max_attempts}
-                    </span>
-                    {call.last_error ? <span>{call.last_error}</span> : null}
-                  </div>
-                  {call.attempts.length > 0 ? (
-                    <div className={styles.attemptList}>
-                      {call.attempts.map((attempt) => (
-                        <span key={attempt.id} className={styles.attempt}>
-                          #{attempt.attempt_number} · {attempt.provider} ·{" "}
-                          {formatClock(attempt.duration_seconds)} ·{" "}
-                          <StatusBadge
-                            status={attempt.status}
-                            label={attempt.status.replace("_", " ")}
-                          />
-                          {attempt.has_feedback ? (
-                            <Link href={`/feedback/${attempt.id}`} className={styles.queueLink}>
-                              read feedback
-                            </Link>
-                          ) : null}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                  {call.attempts.some((attempt) => attempt.error_message) ? (
-                    <div className={styles.callMeta}>
-                      {call.attempts
-                        .filter((attempt) => attempt.error_message)
-                        .map((attempt) => (
-                          <span key={attempt.id}>{attempt.error_message}</span>
-                        ))}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
+            <TripCalls calls={trip.calls} />
           )}
-        </section>
+        </Panel>
 
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -385,11 +287,11 @@ export default async function TripDetailPage({
               ))}
             </div>
           )}
-        </section>
+        </Panel>
       </div>
 
       <div className={styles.sectionGrid} style={{ marginTop: 14 }}>
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -429,9 +331,9 @@ export default async function TripDetailPage({
               ))}
             </div>
           )}
-        </section>
+        </Panel>
 
-        <section className={`card ${styles.panel}`}>
+        <Panel>
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelKicker}>
@@ -467,7 +369,7 @@ export default async function TripDetailPage({
               ))}
             </div>
           )}
-        </section>
+        </Panel>
       </div>
     </>
   );

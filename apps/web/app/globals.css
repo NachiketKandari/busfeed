@@ -4764,7 +4764,7 @@ svg {
     font-size: 10.5px;
   }
 
-  .breadcrumb span:first-child {
+  .breadcrumb [data-slot="breadcrumb-list"] > :nth-child(-n + 2) {
     display: none;
   }
 

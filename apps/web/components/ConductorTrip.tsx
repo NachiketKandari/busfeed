@@ -411,7 +411,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             {notice}
           </div>
         )}
-        {error && (
+        {error && !panel && (
           <div className={styles.error} role="alert">
             {error}
           </div>
@@ -675,6 +675,12 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                 <X size={18} />
               </button>
             </div>
+
+            {error && (
+              <div className={styles.error} role="alert">
+                {error}
+              </div>
+            )}
 
             {panel === "exception" ? (
               <form onSubmit={submitException} className={styles.form}>

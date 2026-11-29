@@ -13,6 +13,7 @@ import { FilterLink } from "@/components/FilterLink";
 import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
+import { Panel } from "@/components/Panel";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import {
@@ -197,7 +198,7 @@ export default async function IssuesPage({
         )}
       </div>
 
-      <section className={`card ${styles.listCard}`}>
+      <Panel padded={false} className={styles.listCard}>
         {rows.length === 0 ? (
           <div className={styles.emptyPanel}>
             <EmptyState
@@ -254,7 +255,7 @@ export default async function IssuesPage({
             ))}
           </div>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

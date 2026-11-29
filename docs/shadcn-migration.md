@@ -87,7 +87,24 @@ Issues at 1440px; 0 on Home and Feedback at 390px; no horizontal overflow.
   drawer, focus restore and dark-surface states are already verified and more
   specific than shadcn's `Sidebar` defaults. shadcn primitives are used inside it.
 
+## Phase 3 progress
+
+- The Trips board now filters by service date as well as status. Date and status are
+  preserved together in the URL, and "Today" is a one-click shortcut.
+- The trip manifest has client-side search, destination, language and live-tester
+  filters, natural seat sorting and an explicit "N of M" count.
+- Call coverage has client-side search, status and stop filters, with a no-match state.
+- Filter controls share `.tableFilters` at 30px height and 10-11px labels instead of
+  one-off 9px rows.
+- Consistency batch: Panel padding on Issues and trip detail, mobile breadcrumb,
+  conductor sheet errors inside the dialog, safe-area viewport, contrast fixes and a
+  labelled, focusable manifest scroll region.
+
+Verification: `npx tsc --noEmit` and `npm run build` pass. axe reports 0 violations on
+Trips and trip detail at 1440px and 390px, with no document-level horizontal overflow.
+
 ## Next
 
-Phase 3 — Home, Issues and Trips data surfaces: panels, row containers, filter bars and
-the remaining card chrome. Then Phase 4 forms/details and Phase 5 conductor.
+Phase 4 forms/details and Phase 5 conductor controls. Then the design-language pass:
+remove the editorial serif italics and glow gradients, collapse radii/shadows, replace
+icon tiles and tiny kickers, and unify button treatments.

@@ -191,7 +191,7 @@ export default async function FeedbackPage({
         )}
       </div>
 
-      <Panel className={styles.feedbackCard}>
+      <Panel padded={false} className={styles.feedbackCard}>
         {rows.length === 0 ? (
           <div className={styles.emptyPanel}>
             <EmptyState

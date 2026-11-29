@@ -677,6 +677,78 @@
   }
 }
 
+.filterTextButton {
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.filterTextButton:disabled {
+  opacity: 0.55;
+}
+
+.tableFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tableSelect {
+  height: 30px;
+  max-width: 100%;
+  padding: 0 26px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tableCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.tableCheck input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--forest);
+}
+
+.tableClear {
+  color: var(--orange-deep);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.tableCount {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableEmpty {
+  margin: 0;
+  padding: 18px 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
 .listCard {
   overflow: hidden;
 }
@@ -1419,6 +1491,10 @@
   background: var(--green-soft);
 }
 
+.noteResolution .noteHead {
+  color: #286b4e;
+}
+
 .noteHead {
   display: flex;
   flex-wrap: wrap;
@@ -1437,7 +1513,7 @@
   padding: 1px 5px;
   border-radius: 99px;
   background: var(--surface-3);
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1567,7 +1643,7 @@
 }
 
 .resolvedSummary span {
-  color: #4d8a6d;
+  color: #286b4e;
   font-size: 9px;
 }
 
@@ -1688,6 +1764,11 @@
 
   .filterReset {
     margin-left: 0;
+  }
+
+  .tableCount {
+    margin-left: 0;
+    width: 100%;
   }
 
   .detailHeroTop {

@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 
 import { AlertActions } from "@/components/AlertActions";
+import { ButtonLink } from "@/components/ButtonLink";
 import { IssueResolution } from "@/components/IssueResolution";
+import { Panel } from "@/components/Panel";
 import {
   AlertStatusBadge,
   AlertTypeBadge,
@@ -87,13 +89,13 @@ export default async function IssueDetailPage({
         }
         actions={
           <>
-            <Link href={`/trips/${issue.trip_id}`} className="button button-small button-ghost">
+            <ButtonLink href={`/trips/${issue.trip_id}`}>
               <BusFront size={14} /> View trip
-            </Link>
+            </ButtonLink>
             {issue.call_id ? (
-              <Link href={`/feedback/${issue.call_id}`} className="button button-small button-primary">
+              <ButtonLink href={`/feedback/${issue.call_id}`} variant="default">
                 <MessageSquareText size={14} /> View call feedback
-              </Link>
+              </ButtonLink>
             ) : null}
           </>
         }
@@ -101,7 +103,7 @@ export default async function IssueDetailPage({
 
       <div className={styles.detailGrid}>
         <div className={styles.detailStack}>
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -136,9 +138,9 @@ export default async function IssueDetailPage({
               <Meta label="Call status" value={issue.call_status?.replace("_", " ") ?? "No call linked"} />
               <Meta label="Provider" value={issue.provider ?? "—"} />
             </div>
-          </section>
+          </Panel>
 
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -213,10 +215,10 @@ export default async function IssueDetailPage({
                 This issue was not raised from a call. Add the context manually in the note history.
               </p>
             )}
-          </section>
+          </Panel>
 
           {issue.alerts.length > 0 ? (
-            <section className={`card ${styles.panel}`}>
+            <Panel>
               <div className={styles.panelHead}>
                 <div>
                   <div className={styles.panelKicker}>
@@ -247,12 +249,12 @@ export default async function IssueDetailPage({
                   </div>
                 ))}
               </div>
-            </section>
+            </Panel>
           ) : null}
         </div>
 
         <div className={styles.detailStack}>
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -266,9 +268,9 @@ export default async function IssueDetailPage({
               <IssueStatusBadge status={issue.status} />
             </div>
             <IssueResolution key={issue.id} issue={issue} />
-          </section>
+          </Panel>
 
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -298,9 +300,9 @@ export default async function IssueDetailPage({
                 ))}
               </div>
             )}
-          </section>
+          </Panel>
 
-          <section className={`card ${styles.panel}`}>
+          <Panel>
             <div className={styles.panelHead}>
               <div>
                 <div className={styles.panelKicker}>
@@ -318,7 +320,7 @@ export default async function IssueDetailPage({
                 value={issue.passenger.is_live_tester ? "Live tester" : "Synthetic demo"}
               />
             </div>
-          </section>
+          </Panel>
         </div>
       </div>
     </>

@@ -700,6 +700,7 @@
   left: 50%;
   width: min(100%, 560px);
   max-height: 88vh;
+  max-height: 88dvh;
   padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -999,7 +1000,7 @@
 
 @media (min-width: 640px) {
   .page {
-    padding: 28px 18px 112px;
+    padding: 28px 18px calc(112px + env(safe-area-inset-bottom));
   }
 
   .sheet {
