@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { AddRiderForm } from "@/components/AddRiderForm";
 import { AlertActions } from "@/components/AlertActions";
 import { Badge } from "@/components/Badge";
 import { ButtonLink } from "@/components/ButtonLink";
@@ -52,6 +53,11 @@ export default async function TripDetailPage({
 
   const trip = result.data;
   const active = trip.status === "in_progress";
+  const closed = trip.status === "completed" || trip.status === "cancelled";
+  const defaultStopId =
+    trip.stops.find((stop) => stop.status === "pending")?.id ??
+    trip.stops[trip.stops.length - 1]?.id ??
+    "";
 
   return (
     <>
@@ -84,8 +90,7 @@ export default async function TripDetailPage({
             <strong>{trip.actual_start_at ? formatTime(trip.actual_start_at) : "Not started"}</strong>
           </span>
           <span>
-            <Users size={12} /> <strong>{trip.manifest_total}</strong> riders ·{" "}
-            <strong>{trip.live_testers}</strong> live testers
+            <Users size={12} /> <strong>{trip.manifest_total}</strong> riders
           </span>
           <span>
             <PhoneCall size={12} /> <strong>{trip.calls_completed}</strong> calls completed
@@ -216,12 +221,23 @@ export default async function TripDetailPage({
             <div>
               <h2 className={styles.panelTitle}>Passenger manifest</h2>
               <p className={styles.panelSubtitle}>
-                Masked phone numbers only. Live testers are explicitly labelled and allowlisted.
+                Add a rider, record their consent, then place the post-journey call now or let the worker wait for the stop timer.
               </p>
             </div>
           </div>
 
-          <ManifestTable rows={trip.manifest} />
+          <AddRiderForm
+            tripId={trip.id}
+            stops={trip.stops.map((stop) => ({ id: stop.id, name: stop.name }))}
+            defaultStopId={defaultStopId}
+            disabled={closed}
+          />
+          <ManifestTable
+            rows={trip.manifest}
+            tripId={trip.id}
+            callsPaused={trip.calls_paused}
+            tripClosed={closed}
+          />
         </Panel>
       </div>
 

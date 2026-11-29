@@ -23,7 +23,7 @@ from ..domain.errors import NotFoundError
 from ..domain.models import CallAttempt, CallJob, ManifestPassenger, Trip
 from ..domain.policy import LATE_NIGHT_END_HOUR, LATE_NIGHT_START_HOUR
 from ..timeutils import as_ist, utcnow
-from .pilot import calls_paused
+from .call_controls import calls_paused
 from .pilot_events import (
     COMPANY_NAME,
     default_severity,

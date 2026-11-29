@@ -5,8 +5,16 @@ from datetime import date
 from fastapi import APIRouter, Query
 
 from ..domain.enums import TripStatus
-from ..domain.ops_schemas import OpsTripDetailOut, OpsTripListItemOut
+from ..domain.ops_schemas import (
+    OpsCallNowResult,
+    OpsManifestCreate,
+    OpsManifestCreateResult,
+    OpsTripDetailOut,
+    OpsTripListItemOut,
+    TripCreate,
+)
 from ..services import ops as ops_service
+from ..services import routes as routes_service
 from .deps import DbSession
 
 router = APIRouter(tags=["trips"])
@@ -32,3 +40,30 @@ def list_trips(
 @router.get("/trips/{trip_id}", response_model=OpsTripDetailOut)
 def trip_detail(trip_id: str, db: DbSession) -> OpsTripDetailOut:
     return ops_service.trip_detail(db, trip_id)
+
+
+@router.post("/trips", response_model=OpsTripDetailOut, status_code=201)
+def create_trip(payload: TripCreate, db: DbSession) -> OpsTripDetailOut:
+    trip = routes_service.create_trip(db, payload)
+    return ops_service.trip_detail(db, trip.id)
+
+
+@router.post(
+    "/trips/{trip_id}/manifest",
+    response_model=OpsManifestCreateResult,
+    status_code=201,
+)
+def add_manifest_passenger(
+    trip_id: str, payload: OpsManifestCreate, db: DbSession
+) -> OpsManifestCreateResult:
+    return ops_service.add_manifest_passenger(db, trip_id, payload)
+
+
+@router.post(
+    "/trips/{trip_id}/manifest/{manifest_id}/call-now",
+    response_model=OpsCallNowResult,
+)
+def call_manifest_passenger_now(
+    trip_id: str, manifest_id: str, db: DbSession
+) -> OpsCallNowResult:
+    return ops_service.call_manifest_passenger_now(db, trip_id, manifest_id)

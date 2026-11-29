@@ -62,7 +62,6 @@ export interface OpsPerson {
   phone_masked: string;
   seat: string | null;
   language: Language;
-  is_live_tester: boolean;
 }
 
 export interface OpsTurn {
@@ -229,10 +228,13 @@ export interface OpsManifestRow {
   seat: string;
   phone_masked: string;
   language: Language;
-  is_live_tester: boolean;
+  consent_status: string;
   destination_stop_id: string;
   destination_stop_name: string;
-  on_allowlist: boolean;
+  call_job_id: string | null;
+  call_status: CallJobStatus | null;
+  can_call: boolean;
+  call_block_reason: string | null;
 }
 
 export interface OpsCallAttempt {
@@ -262,6 +264,16 @@ export interface OpsCallJob {
   attempts: OpsCallAttempt[];
 }
 
+export interface OpsManifestCreateResult {
+  row: OpsManifestRow;
+  message: string;
+}
+
+export interface OpsCallNowResult {
+  job: OpsCallJob;
+  message: string;
+}
+
 export interface OpsTripListItem {
   id: string;
   route: string;
@@ -274,7 +286,6 @@ export interface OpsTripListItem {
   stops_completed: number;
   next_stop_name: string | null;
   manifest_total: number;
-  live_testers: number;
   calls_completed: number;
   calls_queued: number;
   calls_failed: number;
@@ -286,8 +297,7 @@ export interface OpsTripListItem {
 export interface OpsTripDetail extends OpsTripListItem {
   scheduled_start_at: string;
   actual_start_at: string | null;
-  completed_at: string | null;
-  stops: OpsTripStop[];
+  completed_at: string | null;  stops: OpsTripStop[];
   manifest: OpsManifestRow[];
   calls: OpsCallJob[];
   issues: OpsIssueListItem[];
@@ -325,10 +335,8 @@ export interface WorkerHealth {
 export interface OpsHome {
   server_time: string;
   calls_paused: boolean;
-  pilot_reason: string | null;
+  pause_reason: string | null;
   worker: WorkerHealth;
-  allowlist_entries: number;
-  live_testers: number;
   urgent_alerts: OpsAlert[];
   attention_issues: OpsIssueListItem[];
   today_trips: OpsTripListItem[];
@@ -336,12 +344,10 @@ export interface OpsHome {
   stats: OpsHomeStats;
 }
 
-export interface PilotStatus {
+export interface CallControlStatus {
   calls_paused: boolean;
   reason: string | null;
   updated_at: string | null;
-  allowlist_entries: number;
-  live_testers: number;
 }
 
 export interface HealthResponse {
@@ -513,4 +519,31 @@ export function issueAge(createdAt: string): string {
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.round(hours / 24)}d ago`;
+}
+
+export interface RouteStopSummary {
+  id: string;
+  sequence: number;
+  name: string;
+  offset_minutes: number;
+}
+
+export interface RouteSummary {
+  id: string;
+  code: string;
+  name: string;
+  origin: string;
+  destination: string;
+  service_name: string;
+  stops: RouteStopSummary[];
+  trips_count: number;
+}
+
+export interface NewTripInput {
+  route_id: string;
+  service_date: string;
+  departure: string;
+  bus_number: string;
+  conductor_name: string;
+  conductor_phone?: string | null;
 }

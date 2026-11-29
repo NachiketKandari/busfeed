@@ -6,9 +6,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Passenger
-from ..timeutils import as_ist, utcnow
-from .enums import (
+from app.domain.enums import (
     AlertSeverity,
     AlertSource,
     AlertStatus,
@@ -25,7 +23,7 @@ from .enums import (
     StopStatus,
     TripStatus,
 )
-from .models import (
+from app.domain.models import (
     Alert,
     CallAttempt,
     CallAttemptTurn,
@@ -38,7 +36,7 @@ from .models import (
     Trip,
     TripStop,
 )
-from .seed import (
+from app.domain.seed import (
     BUS_NUMBER,
     CONDUCTOR_NAME,
     PASSENGERS,
@@ -48,6 +46,8 @@ from .seed import (
     STOPS,
     TRIP_ID,
 )
+from app.models import Passenger
+from app.timeutils import as_ist, utcnow
 
 DEMO_TRIP_ID = "trp_demo_history_001"
 
@@ -470,12 +470,12 @@ def _create(db: Session, now: datetime) -> None:
         )
     db.add_all(stops)
 
-    synthetic = [item for item in PASSENGERS if not item.live_tester]
+    synthetic = list(PASSENGERS)
     manifest: dict[str, ManifestPassenger] = {}
     for index, item in enumerate(synthetic, start=1):
         passenger = db.get(Passenger, f"psg_{item.key}")
         if passenger is None:
-            raise RuntimeError("Run the clean pilot seed before the ops demo seed.")
+            raise RuntimeError("Run the sample seed before the ops dataset.")
         row = ManifestPassenger(
             id=f"mfp_demo_history_{index:02d}",
             trip=trip,
@@ -695,7 +695,7 @@ def seed_ops_demo(db: Session) -> OpsDemoReport:
     Turso pilot.
     """
     if db.scalar(select(Trip.id).where(Trip.id == TRIP_ID)) is None:
-        raise RuntimeError("Run the clean pilot seed before the ops demo seed.")
+        raise RuntimeError("Run the sample seed before the ops dataset.")
     existing = db.scalar(select(Trip.id).where(Trip.id == DEMO_TRIP_ID))
     if existing is not None:
         return _report(db, created=False)

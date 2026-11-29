@@ -46,8 +46,7 @@ class SeedPassengerReport(BaseModel):
     phone_masked: str
     language: Language
     destination_stop: str
-    is_live_tester: bool
-    on_allowlist: bool
+    consent: str
 
 
 class SeedReport(BaseModel):
@@ -65,8 +64,6 @@ class SeedReport(BaseModel):
     created: bool
     message: str
     calls_paused: bool
-    live_testers: int = Field(ge=0)
-    allowlist_entries: int = Field(ge=0)
     stops: list[SeedStopReport]
     passengers: list[SeedPassengerReport]
 
@@ -125,8 +122,7 @@ class ManifestSummaryOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     total: int = Field(ge=0)
-    live_testers: int = Field(ge=0)
-    allowlisted_live_testers: int = Field(ge=0)
+    consented: int = Field(ge=0)
 
 
 class ConductorTripOut(BaseModel):
@@ -207,17 +203,15 @@ class AlertAcknowledge(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
-class PilotStatusOut(BaseModel):
+class CallControlOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     calls_paused: bool
     reason: str | None
     updated_at: UtcDatetime | None
-    allowlist_entries: int = Field(ge=0)
-    live_testers: int = Field(ge=0)
 
 
-class PilotPauseRequest(BaseModel):
+class CallPauseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str | None = Field(default=None, max_length=500)

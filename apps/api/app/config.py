@@ -13,10 +13,8 @@ DEFAULT_DB_PATH = API_DIR / "data" / "busfeed.db"
 class Settings(BaseSettings):
     app_name: str = "BusFeed"
     app_env: str = "development"
-    demo_mode: bool = True
-    seed_demo_data: bool = True
-    seed_pilot_data: bool = True
-    seed_ops_demo: bool = False
+    seed_legacy_data: bool = True
+    seed_sample_data: bool = True
     call_mode: str = "mock"
     # Minutes between a stop arrival and the first outbound call attempt.
     # Ops can still override one job with the Reschedule now action.
@@ -42,9 +40,6 @@ class Settings(BaseSettings):
     bolna_webhook_token: str = ""
     bolna_api_base_url: str = "https://api.bolna.ai"
     bolna_http_timeout_seconds: float = 30.0
-    test_phone_number: str = ""
-    # Comma-separated private pilot numbers. Only these can be dialled.
-    live_tester_numbers: str = ""
 
     # Post-call capture. The full provider webhook is large; only terminal
     # events are stored by default, gzip-compressed as a BLOB.
@@ -67,6 +62,31 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    # ------------------------------------------------------------------
+    # Logging and telemetry. See app/logging.py.
+    # ------------------------------------------------------------------
+    # DEBUG, INFO, WARNING, ERROR or CRITICAL.
+    log_level: str = "INFO"
+    # Relative paths resolve against apps/api; Docker uses /data/logs.
+    log_dir: str = "logs"
+    # Blank means one file per service: api.log or worker.log. Separate files
+    # keep two containers from rotating the same file at the same time.
+    log_file_name: str = ""
+    log_to_file: bool = True
+    log_max_bytes: int = 10_000_000
+    log_backup_count: int = 5
+    # JSON lines are easier for a log shipper; text is easier for `docker logs`.
+    log_json: bool = False
+    # Health checks run every few seconds and would otherwise dominate the log.
+    log_http_health: bool = False
+
+    # Optional Sentry. Empty DSN keeps telemetry off; the SDK is imported
+    # lazily, so an install without sentry-sdk still starts normally.
+    sentry_dsn: str = ""
+    sentry_environment: str = ""
+    sentry_release: str = ""
+    sentry_traces_sample_rate: float = 0.0
+
     model_config = SettingsConfigDict(
         env_file=(PROJECT_DIR / ".env", API_DIR / ".env"),
         env_file_encoding="utf-8",
@@ -83,18 +103,6 @@ class Settings(BaseSettings):
         return [
             origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
         ]
-
-    @property
-    def live_tester_number_list(self) -> list[str]:
-        raw = self.live_tester_numbers.replace(";", ",")
-        candidates = [chunk.strip() for chunk in raw.split(",") if chunk.strip()]
-        if not candidates and self.test_phone_number:
-            candidates = [self.test_phone_number.strip()]
-        unique: list[str] = []
-        for number in candidates:
-            if number and number not in unique:
-                unique.append(number)
-        return unique[:3]
 
     @property
     def webhook_payload_status_set(self) -> set[str]:
@@ -118,6 +126,18 @@ class Settings(BaseSettings):
         if self.database_url.startswith("postgres"):
             return "postgres"
         return "unknown"
+
+    @property
+    def log_dir_path(self) -> Path:
+        raw = self.log_dir.strip()
+        if not raw:
+            return API_DIR / "logs"
+        path = Path(raw).expanduser()
+        return path if path.is_absolute() else API_DIR / path
+
+    @property
+    def sentry_enabled(self) -> bool:
+        return bool(self.sentry_dsn.strip())
 
 
 @lru_cache

@@ -1,13 +1,19 @@
 name: busfeed
 
+# Bound Docker's own capture of stdout so a chatty container cannot fill the
+# VPS disk. The app also writes a size-rotated file under /data/logs.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 x-api-environment: &api-environment
   APP_ENV: production
-  # sqlite is the zero-key local default. Set DB_BACKEND=turso for the pilot.
+  # sqlite is the zero-key local default. Set DB_BACKEND=turso for a hosted DB.
   DB_BACKEND: ${DB_BACKEND:-sqlite}
-  DEMO_MODE: ${DEMO_MODE:-true}
-  SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
-  SEED_PILOT_DATA: ${SEED_PILOT_DATA:-true}
-  SEED_OPS_DEMO: ${SEED_OPS_DEMO:-true}
+  SEED_LEGACY_DATA: ${SEED_LEGACY_DATA:-true}
+  SEED_SAMPLE_DATA: ${SEED_SAMPLE_DATA:-true}
   CALL_MODE: ${CALL_MODE:-mock}
   COMPANY_TIMEZONE: Asia/Kolkata
   DATABASE_URL: sqlite:////data/busfeed.db
@@ -20,8 +26,6 @@ x-api-environment: &api-environment
   BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
   BOLNA_WEBHOOK_TOKEN: ${BOLNA_WEBHOOK_TOKEN:-}
   BOLNA_HTTP_TIMEOUT_SECONDS: ${BOLNA_HTTP_TIMEOUT_SECONDS:-30}
-  TEST_PHONE_NUMBER: ${TEST_PHONE_NUMBER:-}
-  LIVE_TESTER_NUMBERS: ${LIVE_TESTER_NUMBERS:-}
   WORKER_PROVIDER: ${WORKER_PROVIDER:-mock}
   MOCK_CALL_OUTCOME: ${MOCK_CALL_OUTCOME:-answered}
   WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-3}
@@ -33,6 +37,17 @@ x-api-environment: &api-environment
   WEBHOOK_PAYLOAD_STATUSES: ${WEBHOOK_PAYLOAD_STATUSES:-completed,no_answer,failed,declined}
   WEBHOOK_GZIP_LEVEL: ${WEBHOOK_GZIP_LEVEL:-6}
   WEBHOOK_PAYLOAD_MAX_BYTES: ${WEBHOOK_PAYLOAD_MAX_BYTES:-10000000}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_DIR: ${LOG_DIR:-/data/logs}
+  LOG_TO_FILE: ${LOG_TO_FILE:-true}
+  LOG_MAX_BYTES: ${LOG_MAX_BYTES:-10000000}
+  LOG_BACKUP_COUNT: ${LOG_BACKUP_COUNT:-5}
+  LOG_JSON: ${LOG_JSON:-false}
+  LOG_HTTP_HEALTH: ${LOG_HTTP_HEALTH:-false}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+  SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
 
 services:
   api:
@@ -43,6 +58,8 @@ services:
       - busfeed-data:/data
     expose:
       - "8000"
+    restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -67,6 +84,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -88,10 +106,14 @@ services:
       NEXT_TELEMETRY_DISABLED: "1"
       API_INTERNAL_URL: http://api:8000
     ports:
-      - "3000:3000"
+      # On a VPS behind Cloudflare Tunnel set WEB_BIND=127.0.0.1 so port 3000
+      # is not reachable directly over the public internet.
+      - "${WEB_BIND:-0.0.0.0}:3000:3000"
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -108,8 +130,8 @@ services:
   # Named Cloudflare Tunnel. Start with:
   #   docker compose --profile tunnel up
   # Copy infra/cloudflared/config.example.yml to config.yml and place the
-  # tunnel credentials JSON beside it. Only the pilot agent tools and the
-  # Bolna webhook are routed; the ops/conductor UI stays private.
+  # tunnel credentials JSON beside it. Only the agent tools and the Bolna
+  # webhook are routed; the ops/conductor UI stays private.
   tunnel:
     image: cloudflare/cloudflared:latest
     profiles: ["tunnel"]
@@ -120,6 +142,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    logging: *default-logging
 
 volumes:
   busfeed-data:

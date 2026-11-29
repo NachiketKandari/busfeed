@@ -1,38 +1,38 @@
-import { Activity, ArrowLeft, Server, ShieldCheck, Users } from "lucide-react";
+import { Activity, ArrowLeft, Database, PhoneCall, Server } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
 import { ButtonLink } from "@/components/ButtonLink";
+import { CallControlPanel } from "@/components/CallControlPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
-import { PilotStrip } from "@/components/PilotStrip";
 import { StatCard } from "@/components/StatCard";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import type { HealthResponse, PilotStatus } from "@/lib/ops";
+import type { CallControlStatus, HealthResponse } from "@/lib/ops";
 import type { IntegrationStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const [pilotResult, healthResult, integrationResult] = await Promise.all([
-    safeServerFetch<PilotStatus>("/pilot/status"),
+  const [controlResult, healthResult, integrationResult] = await Promise.all([
+    safeServerFetch<CallControlStatus>("/call-controls"),
     safeServerFetch<HealthResponse>("/health"),
     safeServerFetch<IntegrationStatus>("/integrations/status"),
   ]);
 
-  if (!pilotResult.data || !healthResult.data) {
+  if (!controlResult.data || !healthResult.data) {
     return (
       <PageUnavailable
-        title="Pilot controls could not load."
-        description="The web app is running, but the pilot status or worker health did not respond."
-        message={pilotResult.error ?? healthResult.error}
+        title="Call controls could not load."
+        description="The web app is running, but the call controls or worker health did not respond."
+        message={controlResult.error ?? healthResult.error}
       />
     );
   }
 
-  const pilot = pilotResult.data;
+  const control = controlResult.data;
   const health = healthResult.data;
   const worker = health.worker;
   const apiLabel = health.status === "ok" ? "OK" : health.status;
@@ -41,15 +41,12 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="Pilot settings"
-        subtitle="Pause outbound calls and verify the worker before a pilot run."
+        title="Call controls"
+        subtitle="Pause outbound calls, check the dialler and verify the connections."
         meta={
           <>
             <span>
-              <Activity size={13} /> {pilot.calls_paused ? "Calls paused" : "Calls live"}
-            </span>
-            <span>
-              <Users size={13} /> {pilot.allowlist_entries} allowlisted
+              <Activity size={13} /> {control.calls_paused ? "Calls paused" : "Calls live"}
             </span>
             <span>
               <Server size={13} /> Worker {worker.ready ? "ready" : worker.status}
@@ -63,20 +60,15 @@ export default async function SettingsPage() {
         }
       />
 
-      <PilotStrip pilot={pilot} worker={worker} />
+      <CallControlPanel control={control} worker={worker} />
 
       <div className="mb-[18px] grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Allowlist"
-          value={pilot.allowlist_entries}
-          hint="Live testers cleared for calls"
-          icon={<ShieldCheck size={16} />}
-        />
-        <StatCard
-          label="Live testers"
-          value={pilot.live_testers}
-          hint="In the active manifest"
-          icon={<Users size={16} />}
+          label="Calls"
+          value={control.calls_paused ? "Paused" : "Live"}
+          hint={control.reason ?? "Worker dials scheduled calls"}
+          icon={<PhoneCall size={16} />}
+          tone={control.calls_paused ? "accent" : "default"}
         />
         <StatCard
           label="Worker"
@@ -95,12 +87,18 @@ export default async function SettingsPage() {
           hint={worker.version ? `Worker v${worker.version}` : "BusFeed API"}
           icon={<Activity size={16} />}
         />
+        <StatCard
+          label="Database"
+          value={integration?.database.label ?? "Unknown"}
+          hint={integration?.database.ready ? "Connected" : "Not connected"}
+          icon={<Database size={16} />}
+        />
       </div>
 
       <Panel>
         <div className={styles.panelHead}>
           <div>
-            <h2 className={styles.panelTitle}>Pilot configuration</h2>
+            <h2 className={styles.panelTitle}>Dialler</h2>
           </div>
           <Badge tone={worker.ready ? "success" : "warning"} dot>
             {worker.ready ? "Worker ready" : worker.status}
@@ -118,12 +116,14 @@ export default async function SettingsPage() {
             <dd>{worker.version ?? "Not reported"}</dd>
           </div>
           <div>
-            <dt>Pilot updated</dt>
-            <dd>{pilot.updated_at ? formatDateTime(pilot.updated_at) : "Not recorded"}</dd>
+            <dt>Controls updated</dt>
+            <dd>
+              {control.updated_at ? formatDateTime(control.updated_at) : "Not recorded"}
+            </dd>
           </div>
           <div>
             <dt>Pause reason</dt>
-            <dd>{pilot.reason ?? "None"}</dd>
+            <dd>{control.reason ?? "None"}</dd>
           </div>
         </dl>
       </Panel>
@@ -134,11 +134,16 @@ export default async function SettingsPage() {
             <h2 className={styles.panelTitle}>Connections</h2>
           </div>
           <Badge tone={integration?.live_call_ready ? "success" : "warning"} dot>
-            {integration ? (integration.live_call_ready ? "Live path ready" : "Demo path") : "Unavailable"}
+            {integration
+              ? integration.live_call_ready
+                ? "Live calling ready"
+                : "Live calling not ready"
+              : "Unavailable"}
           </Badge>
         </div>
         {integration ? (
-          <dl className="settings-fact-grid">
+          <>
+            <dl className="settings-fact-grid">
             <div>
               <dt>Call mode</dt>
               <dd>{integration.call_mode}</dd>
@@ -146,7 +151,8 @@ export default async function SettingsPage() {
             <div>
               <dt>Database</dt>
               <dd>
-                {integration.database.label} · {integration.database.ready ? "ready" : "not ready"}
+                {integration.database.label} ·{" "}
+                {integration.database.ready ? "ready" : "not ready"}
               </dd>
             </div>
             <div>
@@ -160,10 +166,20 @@ export default async function SettingsPage() {
             <div>
               <dt>Webhook</dt>
               <dd>
-                {integration.bolna.webhook_url ? integration.bolna.webhook_url : "Not configured"}
+                {integration.bolna.webhook_url
+                  ? integration.bolna.webhook_url
+                  : "Not configured"}
               </dd>
             </div>
           </dl>
+          {integration.warnings.length > 0 ? (
+            <ul className="settings-connections-note">
+              {integration.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          ) : null}
+          </>
         ) : (
           <p className="settings-connections-note">
             {integrationResult.error ?? "Connection status is unavailable."}

@@ -6,7 +6,7 @@
 
 Bus operators finish thousands of journeys every day but hear from only a small, self-selected group of passengers. Forms and app notifications arrive too late and are easy to ignore. BusFeed closes the loop with a short, proactive voice conversation after the journey and turns the result into structured, actionable feedback.
 
-The first market is intercity bus operators in India. The prototype uses one fictional operator, **Sahyadri Roadways**, and synthetic passengers and journeys. Other verticals are a later expansion, not a Round 2 feature.
+The first market is intercity bus operators in India. The prototype uses one fictional operator, **Sahyadri Roadways**, and sample passengers and trips. Other verticals are a later expansion, not a Round 2 feature.
 
 ## 2. Prototype scope
 
@@ -92,19 +92,28 @@ busfeed/
 | Entity | Purpose |
 | --- | --- |
 | `companies` | Operator profile and support details. |
-| `passengers` | Name, synthetic phone, preferred language, consent and opt-out state. |
-| `journeys` | Route, service, scheduled/actual times, delay, bus, seat and completion. |
+| `passengers` | Name, phone, preferred language, consent and opt-out state. |
+| `journeys` | Legacy per-passenger journey row (prototype schema). |
+| `routes` | Route code, name, origin, destination and service label. |
+| `route_stops` | Ordered stop template for a route, as minutes after departure. |
+| `trips` | One dated bus run on a route: bus number, conductor, departure and status. |
+| `trip_stops` | Instantiated stop times for a trip (`departure + offset`). |
+| `manifest_passengers` | The riders on a trip: seat, destination stop and language. |
+| `call_jobs` | Durable queue row per rider call: status, due time, attempts and last error. |
+| `call_attempts` | One provider dial per attempt with status, duration, cost and summary. |
 | `campaigns` | Status, calling window, retry policy, languages and daily cap. |
 | `questions` | Ordered question set with English, Hindi and Marathi labels. |
-| `calls` | Provider, execution ID, mode, status, language, duration, summary and cost. |
+| `calls` | Legacy prototype call record. |
 | `call_turns` | Ordered transcript turns with speaker and language. |
-| `feedback` | Overall and six service ratings, recommendation and suggestion. |
-| `complaints` | Category, severity, description, callback request and resolution. |
-| `faqs` | Company-specific answers with keyword search terms. |
+| `feedback` | Overall rating, note, recommendation and suggestion. |
+| `issues` | Categorised issue with severity, owner, resolution and evidence. |
+| `alerts` | Stop mismatch and safety alerts linked to a trip, stop and attempt. |
 | `agent_events` | Tool name, request, response and latency. |
 | `webhook_events` | Provider event ID and processed state for idempotency. |
 
-All IDs are readable strings such as `jny_2060` so seeded data is easy to inspect. Synthetic phone numbers are blocked from live dialling.
+All IDs are readable strings such as `trp_demo_001` so data is easy to inspect.
+A route has many trips; every trip has its own manifest. Call jobs are unique per
+`(trip, stop, manifest passenger)`.
 
 ## 7. Voice flow
 
@@ -158,7 +167,6 @@ BOLNA_AGENT_ID=...
 BOLNA_WEBHOOK_TOKEN=...
 AGENT_TOOL_TOKEN=...
 API_PUBLIC_URL=https://your-host.example   # web origin, not API port
-TEST_PHONE_NUMBER=+91...
 ```
 
 The FastAPI adapter calls `POST https://api.bolna.ai/call` with the agent ID, E.164 recipient, journey metadata and `call_id`.
@@ -191,7 +199,7 @@ The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a 
 4. Place one consented test call to a real number.
 5. Compare the execution transcript with the dashboard record.
 
-The current UI shows live calling as configured only when the key, agent ID, public URL and webhook token are present. A real call remains locked to `TEST_PHONE_NUMBER` until one explicit test call is verified.
+The UI reports live calling as ready when the key, agent ID, public URL and webhook token are present. Consent is re-checked immediately before every dial.
 
 The agent is configuration-as-code. `integrations/bolna/agent/agent.json`
 holds the full agent configuration and `prompt.md` holds the system prompt; both
@@ -237,13 +245,35 @@ POST /api/simulator/sessions/{call_id}/turns
 POST /api/simulator/sessions/{call_id}/end
 ```
 
-Pilot call jobs:
+Call jobs, routes and the manifest:
 
 ```text
 GET  /api/call-jobs
 POST /api/call-jobs/{job_id}/cancel
 POST /api/call-jobs/{job_id}/reschedule-now
+GET  /api/routes
+GET  /api/routes/{route_id}
+POST /api/routes
+POST /api/trips
+POST /api/trips/{trip_id}/manifest
+POST /api/trips/{trip_id}/manifest/{manifest_id}/call-now
+POST /api/call-controls/pause
+POST /api/call-controls/resume
 ```
+
+`POST /routes` stores a route and its ordered stop templates as offsets from
+departure. `POST /trips` schedules one bus on a route for a date and departure
+and instantiates the route stops as `trip_stops` at `departure + offset`.
+
+`POST /manifest` creates or reuses a passenger, attaches them to the trip with a
+destination stop and seat, and records consent. Consent is the call gate: the
+conductor's arrival queues a job for every consented rider destined for that
+stop, and the worker re-checks consent immediately before dialling.
+`POST /call-now` creates a `CallJob` due immediately (or pulls a scheduled job
+forward) so the next worker poll places the outbound attempt. The endpoints
+return a conflict with a readable reason when calls are paused, the trip is
+closed, consent is missing, Bolna is not configured, or the rider already has a
+terminal call.
 
 `reschedule-now` sets `due_at` to the current time so the worker's normal claim
 path dials on its next poll. It refuses a job that is already queued, dialing or
@@ -253,7 +283,7 @@ Agent tools and webhook as listed above.
 
 ## 11. Security and consent
 
-- Synthetic data in the public demo.
+- Sample data only in local development.
 - Consent and opt-out are enforced by the API.
 - Calling window, attempt cap and daily cap are configuration values.
 - The agent discloses that it is an AI assistant.
@@ -282,11 +312,19 @@ Tests and CI:
 - GitHub Actions builds both apps and runs a Docker Compose smoke test.
 - The compose smoke test is the cross-machine verification path.
 
+### Logging and observability
+
+`apps/api/app/logging.py` configures the API, worker and seed CLI. Logs go to
+stdout and to size-rotated files (`api.log`, `worker.log`) under `LOG_DIR`,
+with an optional JSON-lines format and a request-id correlation header. Docker's
+`json-file` driver is capped at 10 MB × 5 files per container. Sentry is wired
+but dormant until `SENTRY_DSN` is set. See [logging.md](logging.md) and the
+[VPS deployment guide](deployment-vps.md).
+
 ## 13. Known gaps and next steps
 
 - Live Bolna agent is created and verified; a real call connected with transcript and webhook validation.
 - The first live agent run missed its final `record_feedback` tool call before hangup. A fallback now derives ratings/complaints from Bolna's summary and transcript; the prompt asks for feedback earlier.
-- Public live calls are locked to `TEST_PHONE_NUMBER` in demo mode.
 - Turso support requires the optional `requirements-turso.txt` build.
 - No real booking-system integration yet.
 - No admin authentication yet.

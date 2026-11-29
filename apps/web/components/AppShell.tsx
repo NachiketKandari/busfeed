@@ -11,6 +11,7 @@ import {
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
+  Route,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
@@ -27,7 +28,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { ButtonLink } from "@/components/ButtonLink";
-import { PilotMiniStatus } from "@/components/PilotMiniStatus";
 import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 const NAV = [
@@ -39,7 +39,8 @@ const NAV = [
 
 const WORKSPACE_NAV = [
   { href: "/conductor", label: "Conductor view", icon: Smartphone },
-  { href: "/settings", label: "Pilot controls", icon: SlidersHorizontal },
+  { href: "/routes", label: "Routes", icon: Route },
+  { href: "/settings", label: "Call controls", icon: SlidersHorizontal },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -51,6 +52,7 @@ function titleForPath(pathname: string): string {
   if (pathname === "/") return "Home";
   if (pathname.startsWith("/feedback/")) return "Feedback detail";
   if (pathname.startsWith("/issues/")) return "Issue detail";
+  if (pathname === "/trips/new") return "New trip";
   if (pathname.startsWith("/trips/")) return "Trip detail";
   const match = [...NAV, ...WORKSPACE_NAV].find((item) => isActive(pathname, item.href));
   return match?.label ?? "Home";
@@ -135,7 +137,7 @@ export function AppShell({
           </button>
         </div>
 
-        <div className="workspace-label">Pilot workspace</div>
+        <div className="workspace-label">Operations workspace</div>
         <nav className="nav" aria-label="Main navigation">
           <div className="nav-label">Operations</div>
           {NAV.map((item) => {
@@ -180,16 +182,14 @@ export function AppShell({
 
         <div className="sidebar-spacer" />
 
-        <PilotMiniStatus />
-
         <div className="sidebar-node">
           <div className="sidebar-node-head">
             <ShieldCheck size={15} />
-            <span>Private pilot</span>
+            <span>Operator access</span>
           </div>
           <p>
-            Internal operations only. Live testers are privately allowlisted; synthetic
-            passengers are never dialled.
+            Calls are only placed to passengers on a trip manifest with recorded
+            consent.
           </p>
         </div>
       </aside>
@@ -228,7 +228,7 @@ export function AppShell({
             </ButtonLink>
             <span className="topbar-mode">
               <span className="live-dot muted" />
-              Internal pilot
+              Operations
             </span>
           </div>
         </header>
@@ -241,7 +241,7 @@ export function AppShell({
           <span>
             <BusFront size={14} /> BusFeed · internal operations
           </span>
-          <span>Synthetic demo calls are labelled · live testers are allowlisted</span>
+          <span>Passenger calls are recorded against the trip manifest</span>
         </footer>
       </div>
     </div>

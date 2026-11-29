@@ -3,12 +3,15 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from app.config import settings
+from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
+
 from app.db import SessionLocal
 from app.domain.enums import CallJobStatus, CallStatus
 from app.domain.errors import ConflictError
-from app.domain.models import CallAttempt, CallJob, PilotControl, WorkerHeartbeat
+from app.domain.models import CallAttempt, CallControl, CallJob, WorkerHeartbeat
 from app.domain.seed import seed_clean_subset
+from app.services.call_controls import pause_calls
 from app.services.call_jobs import (
     CallJobSnapshot,
     begin_attempt,
@@ -20,18 +23,15 @@ from app.services.call_jobs import (
     touch_heartbeat,
     worker_health,
 )
-from app.services.pilot import pause_calls
 from app.services.providers import CallResult, MockCallProvider
 from app.timeutils import utcnow
 from app.worker import run_iteration
-from sqlalchemy import delete, select
-from sqlalchemy.orm import selectinload
 
 
 def _reset_and_unpause() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
         control.paused_reason = None
@@ -42,8 +42,6 @@ def _reset_and_unpause() -> None:
 
 @pytest.fixture()
 def worker_client(client, monkeypatch):
-    monkeypatch.setattr(settings, "live_tester_numbers", "+919000000001")
-    monkeypatch.setattr(settings, "test_phone_number", "")
     _reset_and_unpause()
     return client
 
@@ -202,6 +200,102 @@ def test_failure_retries_then_fails(worker_client):
     assert final["status"] is CallJobStatus.FAILED
     assert final["attempt_count"] == 2
     assert all(row["status"] is CallStatus.FAILED for row in final["attempts"])
+
+
+class _CutCallProvider:
+    """Answered, then the line dropped and the provider reported a failure."""
+
+    name = "mock"
+
+    def place_call(self, request):
+        return CallResult(
+            status=CallStatus.FAILED,
+            provider_call_id="mock_cut_1",
+            duration_seconds=42,
+            error="Call disconnected.",
+        )
+
+
+def test_failure_after_the_passenger_answered_is_not_retried(worker_client):
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+    now = utcnow()
+
+    outcomes = _process(_CutCallProvider(), now=now)
+
+    assert len(outcomes) == 1
+    assert outcomes[0].retry_scheduled is False
+    assert outcomes[0].job_status is CallJobStatus.FAILED
+    state = _job_state(job_id)
+    assert state["status"] is CallJobStatus.FAILED
+    assert state["attempt_count"] == 1
+    assert "already answered" in state["last_error"]
+
+    # No second dial, even long after the retry window would have opened.
+    assert _process(MockCallProvider("answered"), now=now + timedelta(hours=1)) == []
+    assert len(_job_state(job_id)["attempts"]) == 1
+
+
+def test_failure_after_the_call_went_in_progress_is_not_retried(worker_client):
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+    now = utcnow()
+    with SessionLocal() as db:
+        claimed = claim_due_jobs(db, now=now)
+        assert claimed == [job_id]
+        snapshot = begin_attempt(db, job_id, now=now, provider_name="bolna")
+        assert snapshot is not None
+        # A webhook already told us the passenger picked up.
+        attempt = db.get(CallAttempt, snapshot.call_attempt_id)
+        assert attempt is not None
+        attempt.status = CallStatus.IN_PROGRESS
+        db.commit()
+
+        outcome = finish_attempt(
+            db,
+            snapshot,
+            CallResult(
+                status=CallStatus.FAILED,
+                provider_call_id="bolna_cut_1",
+                duration_seconds=0,
+                error="Transport error.",
+            ),
+            now=now + timedelta(seconds=30),
+        )
+
+    assert outcome.retry_scheduled is False
+    state = _job_state(job_id)
+    assert state["status"] is CallJobStatus.FAILED
+    assert state["attempt_count"] == 1
+    assert "already answered" in state["last_error"]
+
+
+def test_declined_call_is_terminal_with_a_reason(worker_client):
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+    now = utcnow()
+    with SessionLocal() as db:
+        claimed = claim_due_jobs(db, now=now)
+        assert claimed == [job_id]
+        snapshot = begin_attempt(db, job_id, now=now, provider_name="bolna")
+        assert snapshot is not None
+        outcome = finish_attempt(
+            db,
+            snapshot,
+            CallResult(
+                status=CallStatus.DECLINED,
+                provider_call_id="bolna_declined_1",
+                duration_seconds=18,
+                error="Passenger declined the call.",
+            ),
+            now=now + timedelta(seconds=20),
+        )
+
+    assert outcome.retry_scheduled is False
+    state = _job_state(job_id)
+    assert state["status"] is CallJobStatus.FAILED
+    assert state["attempt_count"] == 1
+    assert "declined" in state["last_error"].lower()
 
 
 def test_terminal_attempt_cannot_regress(worker_client):
@@ -438,7 +532,7 @@ def test_reschedule_now_rejects_a_terminal_job(worker_client):
 def test_reschedule_now_rejects_paused_calls(worker_client):
     job_id = _arrive(worker_client)
     with SessionLocal() as db:
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = True
         db.commit()
@@ -456,14 +550,3 @@ def test_reschedule_now_endpoint_moves_the_job(worker_client):
     assert response.json()["id"] == job_id
     assert response.json()["status"] == "scheduled"
     assert _job_state(job_id)["due_at"] <= utcnow() + timedelta(seconds=1)
-
-def test_mock_provider_ignores_the_demo_number_lock(worker_client, monkeypatch):
-    monkeypatch.setattr(settings, "demo_mode", True)
-    monkeypatch.setattr(settings, "test_phone_number", "+919999999999")
-    job_id = _arrive(worker_client)
-    _mark_due(job_id)
-
-    outcomes = _process(MockCallProvider("answered"), now=utcnow())
-
-    assert len(outcomes) == 1
-    assert _job_state(job_id)["status"] is CallJobStatus.COMPLETED

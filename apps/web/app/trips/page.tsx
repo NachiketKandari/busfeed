@@ -85,6 +85,11 @@ export default async function TripsPage({
       <PageHeader
         title="Trip board"
         subtitle="Conductor, manifest, call coverage and issues by trip."
+        actions={
+          <ButtonLink href="/trips/new">
+            <BusFront size={14} /> New trip
+          </ButtonLink>
+        }
         meta={
           <>
             <span>
@@ -198,7 +203,7 @@ export default async function TripsPage({
                     <Clock3 size={12} /> Next: {trip.next_stop_name ?? "Complete"}
                   </span>
                   <span>
-                    <Users size={12} /> {trip.manifest_total} riders · {trip.live_testers} live
+                    <Users size={12} /> {trip.manifest_total} riders
                   </span>
                 </div>
 

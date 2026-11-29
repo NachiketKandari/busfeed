@@ -6,6 +6,9 @@ from datetime import timedelta
 
 import httpx
 import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
 from app.config import settings
 from app.db import SessionLocal
 from app.domain.enums import (
@@ -21,14 +24,14 @@ from app.domain.enums import (
 from app.domain.models import (
     Alert,
     CallAttempt,
+    CallControl,
     CallJob,
     Issue,
-    PilotAllowlist,
-    PilotControl,
     StoredWebhook,
     ToolEvent,
 )
 from app.domain.seed import TRIP_ID, seed_clean_subset
+from app.models import Passenger
 from app.services.call_jobs import process_due_jobs, recover_stale_jobs
 from app.services.providers import (
     BolnaCallProvider,
@@ -39,8 +42,6 @@ from app.services.providers import (
 )
 from app.services.webhook_store import decompress_webhook
 from app.timeutils import utcnow
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
 LIVE_PHONE = "+919000000001"
 
@@ -69,14 +70,11 @@ def live_client(client, monkeypatch):
     monkeypatch.setattr(settings, "bolna_api_key", "key_test")
     monkeypatch.setattr(settings, "bolna_from_number", "")
     monkeypatch.setattr(settings, "bolna_api_base_url", "https://api.bolna.test")
-    monkeypatch.setattr(settings, "demo_mode", True)
-    monkeypatch.setattr(settings, "test_phone_number", LIVE_PHONE)
-    monkeypatch.setattr(settings, "live_tester_numbers", LIVE_PHONE)
     monkeypatch.setattr(settings, "worker_provider", "bolna")
 
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
         control.paused_reason = None
@@ -226,7 +224,7 @@ def test_live_provider_sends_pilot_context_and_keeps_call_pending(live_client):
     assert build_provider("bolna", "answered").name == "bolna"
 
 
-def test_live_provider_refuses_non_tester_and_demo_other_number(live_client):
+def test_live_provider_requires_bolna_configuration(live_client, monkeypatch):
     provider = BolnaCallProvider()
     base = {
         "call_attempt_id": "att_provider_2",
@@ -244,12 +242,9 @@ def test_live_provider_refuses_non_tester_and_demo_other_number(live_client):
         "attempt_number": 1,
         "is_test": False,
     }
+    monkeypatch.setattr(settings, "bolna_api_key", "")
     with pytest.raises(CallProviderError):
         provider.place_call(CallRequest(**base))
-
-    other = CallRequest(**{**base, "is_test": True, "phone_e164": "+919000000999"})
-    with pytest.raises(CallProviderError):
-        provider.place_call(other)
 
 
 def test_live_call_stays_dialing_until_completed_webhook(live_client):
@@ -500,42 +495,19 @@ def test_safety_flag_creates_urgent_alert_and_issue(live_client):
         assert "braked" in (attempt.feedback.safety_detail or "")
 
 
-def test_non_tester_and_deallowlisted_numbers_are_not_dialled(live_client):
-    with SessionLocal() as db:
-        db.add(
-            CallJob(
-                id="job_synthetic",
-                trip_id=TRIP_ID,
-                stop_id="stp_demo_001_03",
-                manifest_passenger_id="mfp_demo_001_03",
-                status=CallJobStatus.SCHEDULED,
-                due_at=utcnow() - timedelta(minutes=1),
-                attempt_count=0,
-                max_attempts=2,
-            )
-        )
-        db.commit()
-
-    provider = FakeLiveProvider("exec_synthetic")
-    with SessionLocal() as db:
-        process_due_jobs(db, provider, now=utcnow())
-    assert provider.requests == []
-    with SessionLocal() as db:
-        job = db.get(CallJob, "job_synthetic")
-        assert job is not None
-        assert job.status is CallJobStatus.CANCELLED
-        assert "not a live tester" in (job.last_error or "")
-
-    # A scheduled live tester can be de-allowlisted before the worker dials.
+def test_opted_out_number_is_not_dialled(live_client):
     job_id = _arrive(live_client)
     _mark_due(job_id)
     with SessionLocal() as db:
-        allow = db.scalar(select(PilotAllowlist))
-        assert allow is not None
-        allow.active = False
+        passenger = db.scalar(
+            select(Passenger).where(Passenger.phone_e164 == "+910000000001")
+        )
+        assert passenger is not None
+        passenger.consent_status = "opted_out"
+        passenger.opted_out_at = utcnow()
         db.commit()
 
-    provider = FakeLiveProvider("exec_deallowlisted")
+    provider = FakeLiveProvider("exec_opted_out")
     with SessionLocal() as db:
         process_due_jobs(db, provider, now=utcnow())
     assert provider.requests == []
@@ -543,7 +515,7 @@ def test_non_tester_and_deallowlisted_numbers_are_not_dialled(live_client):
         job = db.get(CallJob, job_id)
         assert job is not None
         assert job.status is CallJobStatus.CANCELLED
-        assert "allowlist" in (job.last_error or "")
+        assert "opted out" in (job.last_error or "")
 
 
 def test_no_answer_webhook_schedules_one_retry(live_client):

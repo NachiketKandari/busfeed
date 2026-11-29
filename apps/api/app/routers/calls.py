@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..config import settings
 from ..db import get_db
-from ..models import Call, Complaint, Journey, Passenger
+from ..models import Call, Complaint, Journey
 from ..schemas import ComplaintPatch, LiveCallRequest
 from ..serializers import serialize_call_detail, serialize_call_summary, serialize_complaint
 from ..services.bolna import BolnaError, place_live_call
@@ -85,28 +85,12 @@ def create_live_call(body: LiveCallRequest, db: Session = Depends(get_db)) -> di
     if passenger.consent_status != "granted":
         raise HTTPException(status_code=409, detail="Passenger has not consented to feedback calls.")
 
-    phone = body.phone_number or settings.test_phone_number
+    phone = body.phone_number or passenger.phone_e164
     if not phone:
         raise HTTPException(
             status_code=400,
-            detail="A real test phone number is required. Seeded passenger numbers are never dialled.",
+            detail="This journey has no phone number; pass one in the request.",
         )
-    if settings.demo_mode:
-        if not settings.test_phone_number:
-            raise HTTPException(
-                status_code=400,
-                detail="Live demo calling is locked until TEST_PHONE_NUMBER is configured.",
-            )
-        if phone != settings.test_phone_number:
-            raise HTTPException(
-                status_code=403,
-                detail="Only the configured TEST_PHONE_NUMBER can be called from this demo.",
-            )
-    demo_number = db.scalar(
-        select(Passenger).where(Passenger.phone_e164 == phone, Passenger.is_demo_number.is_(True))
-    )
-    if demo_number:
-        raise HTTPException(status_code=400, detail="Demo passenger numbers cannot be dialled. Use a real test number.")
     language = body.language or passenger.preferred_language
 
     try:

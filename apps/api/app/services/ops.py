@@ -7,6 +7,7 @@ from uuid import uuid4
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from ..config import settings
 from ..domain.enums import (
     AlertSeverity,
     AlertStatus,
@@ -19,8 +20,9 @@ from ..domain.enums import (
     Language,
     StopEventType,
     StopStatus,
+    TripStatus,
 )
-from ..domain.errors import ConflictError, NotFoundError
+from ..domain.errors import ConflictError, DomainError, NotFoundError
 from ..domain.models import (
     Alert,
     CallAttempt,
@@ -29,7 +31,6 @@ from ..domain.models import (
     Issue,
     IssueNote,
     ManifestPassenger,
-    PilotAllowlist,
     StopEvent,
     Trip,
     TripStop,
@@ -38,6 +39,7 @@ from ..domain.ops_schemas import (
     OpsAlertOut,
     OpsCallAttemptOut,
     OpsCallJobOut,
+    OpsCallNowResult,
     OpsFeedbackBriefOut,
     OpsFeedbackDetailOut,
     OpsFeedbackSummaryOut,
@@ -49,6 +51,8 @@ from ..domain.ops_schemas import (
     OpsIssueNoteOut,
     OpsIssueUpdate,
     OpsIssueUpdateResult,
+    OpsManifestCreate,
+    OpsManifestCreateResult,
     OpsManifestRowOut,
     OpsPersonOut,
     OpsStopRefOut,
@@ -59,13 +63,17 @@ from ..domain.ops_schemas import (
     OpsTripStopOut,
     OpsTurnOut,
 )
+from ..domain.phone import normalize_e164
+from ..domain.policy import MAX_CALL_ATTEMPTS
 from ..domain.schemas import ConductorExceptionOut
+from ..logging import get_logger
 from ..models import Passenger
 from ..timeutils import IST, as_ist, mask_phone, utcnow
-from .call_jobs import worker_health
-from .pilot import calls_paused, pilot_status
+from .call_controls import calls_paused, control_status
+from .call_jobs import dial_block_reason, worker_health
 
 OPS_ACTOR = "Ops Lead"
+logger = get_logger("ops")
 
 
 def _ist_day_start(value: date) -> datetime:
@@ -538,7 +546,6 @@ def issue_detail(db: Session, issue_id: str) -> OpsIssueDetailOut:
             phone_masked=mask_phone(passenger.phone_e164),
             seat=manifest.seat,
             language=manifest.language,
-            is_live_tester=passenger.is_live_tester,
         ),
         feedback=_feedback_brief(attempt.feedback)
         if attempt and attempt.feedback
@@ -754,7 +761,6 @@ def _trip_list_item(trip: Trip) -> OpsTripListItemOut:
         stops_completed=sum(1 for stop in stops if stop.status != StopStatus.PENDING),
         next_stop_name=next_stop.name if next_stop else None,
         manifest_total=len(trip.manifest),
-        live_testers=sum(1 for row in trip.manifest if row.passenger.is_live_tester),
         calls_completed=sum(
             1 for job in trip.call_jobs if job.status == CallJobStatus.COMPLETED
         ),
@@ -809,12 +815,253 @@ def list_trips(
     return [_trip_list_item(trip) for trip in db.scalars(query).all()]
 
 
-def _active_allowlist(db: Session) -> set[str]:
-    return set(
-        db.scalars(
-            select(PilotAllowlist.phone_e164).where(PilotAllowlist.active.is_(True))
-        ).all()
+def _manifest_jobs(trip: Trip) -> dict[str, CallJob]:
+    """Latest call job per manifest row, keyed by manifest passenger id."""
+    jobs: dict[str, CallJob] = {}
+    for job in trip.call_jobs:
+        current = jobs.get(job.manifest_passenger_id)
+        if current is None or (job.created_at, job.id) > (
+            current.created_at,
+            current.id,
+        ):
+            jobs[job.manifest_passenger_id] = job
+    return jobs
+
+
+def _manifest_call_block_reason(
+    db: Session,
+    trip: Trip,
+    row: ManifestPassenger,
+    job: CallJob | None,
+    *,
+    paused: bool,
+) -> str | None:
+    if trip.status in (TripStatus.COMPLETED, TripStatus.CANCELLED):
+        return "Trip is closed."
+    if paused:
+        return "Calls are paused. Resume calls before dialling."
+    if settings.worker_provider == "bolna" and not settings.bolna_configured:
+        return (
+            "Bolna is not configured. Set BOLNA_API_KEY and BOLNA_AGENT_ID "
+            "before placing a live call."
+        )
+    if job is not None:
+        reasons = {
+            CallJobStatus.QUEUED: "This call is already queued.",
+            CallJobStatus.DIALING: "This call is dialling now.",
+            CallJobStatus.COMPLETED: "This call is completed.",
+            CallJobStatus.NO_ANSWER: "The last attempt was not answered.",
+            CallJobStatus.FAILED: "The last attempt failed.",
+            CallJobStatus.CANCELLED: "This call was cancelled.",
+        }
+        if job.status in reasons:
+            # A recorded provider reason ("Passenger declined the call",
+            # "already answered; not retried") is more useful than the generic
+            # label, so show it when we have one.
+            return job.last_error or reasons[job.status]
+    return dial_block_reason(row.passenger)
+
+
+def _manifest_row_out(
+    db: Session,
+    trip: Trip,
+    row: ManifestPassenger,
+    job: CallJob | None,
+    *,
+    paused: bool,
+) -> OpsManifestRowOut:
+    reason = _manifest_call_block_reason(db, trip, row, job, paused=paused)
+    return OpsManifestRowOut(
+        manifest_passenger_id=row.id,
+        passenger_id=row.passenger.id,
+        name=row.passenger.name,
+        seat=row.seat,
+        phone_masked=mask_phone(row.passenger.phone_e164),
+        language=row.language,
+        consent_status=row.passenger.consent_status,
+        destination_stop_id=row.destination_stop_id,
+        destination_stop_name=row.destination_stop.name,
+        call_job_id=job.id if job else None,
+        call_status=job.status if job else None,
+        can_call=reason is None,
+        call_block_reason=reason,
     )
+
+
+def _next_free_seat(seats: set[str]) -> str:
+    for number in range(1, 100):
+        for letter in ("A", "B"):
+            candidate = f"{number}{letter}"
+            if candidate not in seats:
+                return candidate
+    raise ConflictError("The bus is full; no free seat is available.")
+
+
+def add_manifest_passenger(
+    db: Session, trip_id: str, payload: OpsManifestCreate
+) -> OpsManifestCreateResult:
+    """Add a rider to a trip manifest after the operator records consent."""
+    trip = db.scalar(_trip_query().where(Trip.id == trip_id))
+    if trip is None:
+        raise NotFoundError("Trip not found.")
+    if trip.status in (TripStatus.COMPLETED, TripStatus.CANCELLED):
+        raise ConflictError("This trip is closed; add the rider to an open trip.")
+    if not payload.consent_confirmed:
+        raise DomainError(
+            "Confirm that the rider consented to a post-journey call before adding them."
+        )
+
+    phone = normalize_e164(payload.phone)
+    if phone is None:
+        raise DomainError(
+            "Enter a valid E.164 phone number, for example +919876543210."
+        )
+
+    stop = next(
+        (row for row in trip.stops if row.id == payload.destination_stop_id), None
+    )
+    if stop is None:
+        raise NotFoundError("Destination stop not found for this trip.")
+
+    if any(row.passenger.phone_e164 == phone for row in trip.manifest):
+        raise ConflictError("This rider is already on the trip manifest.")
+
+    seats = {row.seat.upper() for row in trip.manifest}
+    seat = (payload.seat or "").strip().upper()
+    if seat:
+        if seat in seats:
+            raise ConflictError(f"Seat {seat} is already taken.")
+    else:
+        seat = _next_free_seat(seats)
+
+    passenger = db.scalar(select(Passenger).where(Passenger.phone_e164 == phone))
+    if passenger is None:
+        passenger = Passenger(
+            id=f"psg_{uuid4().hex}",
+            name=payload.name,
+            phone_e164=phone,
+            preferred_language=payload.language.value,
+            consent_status="granted",
+        )
+        db.add(passenger)
+    else:
+        if passenger.opted_out_at is not None or passenger.consent_status == "opted_out":
+            raise ConflictError(
+                "This number opted out and cannot be added to a call list."
+            )
+        # Keep the existing name: it may be attached to historical feedback.
+        passenger.preferred_language = payload.language.value
+        passenger.consent_status = "granted"
+
+    manifest = ManifestPassenger(
+        id=f"mfp_{uuid4().hex}",
+        trip=trip,
+        passenger=passenger,
+        destination_stop=stop,
+        seat=seat,
+        language=payload.language,
+    )
+    db.add(manifest)
+    db.commit()
+
+    row = _manifest_row_out(
+        db,
+        trip,
+        manifest,
+        None,
+        paused=calls_paused(db),
+    )
+    logger.info(
+        "rider added trip=%s seat=%s phone=%s",
+        trip.id,
+        seat,
+        mask_phone(phone),
+    )
+    return OpsManifestCreateResult(
+        row=row,
+        message=(
+            f"{manifest.passenger.name} added on seat {seat} for {stop.name}. "
+            "Call now will dial on the next worker pass."
+        ),
+    )
+
+
+def call_manifest_passenger_now(
+    db: Session, trip_id: str, manifest_id: str
+) -> OpsCallNowResult:
+    """Create or accelerate a call job for one manifest rider."""
+    trip = db.scalar(_trip_query().where(Trip.id == trip_id))
+    if trip is None:
+        raise NotFoundError("Trip not found.")
+    manifest = next((row for row in trip.manifest if row.id == manifest_id), None)
+    if manifest is None:
+        raise NotFoundError("Rider not found on this trip manifest.")
+    if trip.status in (TripStatus.COMPLETED, TripStatus.CANCELLED):
+        raise ConflictError("This trip is closed; no new calls can be placed.")
+    if calls_paused(db):
+        raise ConflictError("Calls are paused. Resume calls before dialling.")
+    if settings.worker_provider == "bolna" and not settings.bolna_configured:
+        raise ConflictError(
+            "Bolna is not configured. Set BOLNA_API_KEY and BOLNA_AGENT_ID "
+            "before placing a live call."
+        )
+
+    job = _manifest_jobs(trip).get(manifest.id)
+    if job is not None and job.status in (
+        CallJobStatus.QUEUED,
+        CallJobStatus.DIALING,
+    ):
+        raise ConflictError(f"This call is already {job.status.value}.")
+    if job is not None and job.status in (
+        CallJobStatus.COMPLETED,
+        CallJobStatus.NO_ANSWER,
+        CallJobStatus.FAILED,
+        CallJobStatus.CANCELLED,
+    ):
+        raise ConflictError(
+            f"This call is already {job.status.value.replace('_', ' ')}. "
+            "Add the rider to a new trip to call again."
+        )
+
+    blocked = dial_block_reason(manifest.passenger)
+    if blocked is not None:
+        raise ConflictError(blocked)
+
+    now = utcnow()
+    if job is None:
+        job = CallJob(
+            id=f"job_{uuid4().hex}",
+            trip_id=trip.id,
+            stop_id=manifest.destination_stop_id,
+            manifest_passenger_id=manifest.id,
+            status=CallJobStatus.SCHEDULED,
+            due_at=now,
+            attempt_count=0,
+            max_attempts=MAX_CALL_ATTEMPTS,
+        )
+        db.add(job)
+        message = (
+            f"Call for {manifest.passenger.name} queued now. "
+            "The worker will dial on its next pass."
+        )
+    else:
+        job.due_at = now
+        job.last_error = None
+        job.updated_at = now
+        message = (
+            f"Call for {manifest.passenger.name} moved to the front of the queue. "
+            "The worker will dial on its next pass."
+        )
+
+    db.commit()
+    logger.info(
+        "call now trip=%s job=%s seat=%s phone=%s",
+        trip.id,
+        job.id,
+        manifest.seat,
+        mask_phone(manifest.passenger.phone_e164),
+    )
+    return OpsCallNowResult(job=_call_job_out(job), message=message)
 
 
 def _call_job_out(job: CallJob) -> OpsCallJobOut:
@@ -852,7 +1099,8 @@ def trip_detail(db: Session, trip_id: str) -> OpsTripDetailOut:
     if trip is None:
         raise NotFoundError("Trip not found.")
     base = _trip_list_item(trip)
-    allowlist = _active_allowlist(db)
+    paused = calls_paused(db)
+    jobs_by_manifest = _manifest_jobs(trip)
 
     job_counts: dict[str, dict[CallJobStatus, int]] = defaultdict(dict)
     for job in trip.call_jobs:
@@ -927,17 +1175,12 @@ def trip_detail(db: Session, trip_id: str) -> OpsTripDetailOut:
         completed_at=trip.completed_at,
         stops=stop_views,
         manifest=[
-            OpsManifestRowOut(
-                manifest_passenger_id=row.id,
-                passenger_id=row.passenger.id,
-                name=row.passenger.name,
-                seat=row.seat,
-                phone_masked=mask_phone(row.passenger.phone_e164),
-                language=row.language,
-                is_live_tester=row.passenger.is_live_tester,
-                destination_stop_id=row.destination_stop_id,
-                destination_stop_name=row.destination_stop.name,
-                on_allowlist=row.passenger.phone_e164 in allowlist,
+            _manifest_row_out(
+                db,
+                trip,
+                row,
+                jobs_by_manifest.get(row.id),
+                paused=paused,
             )
             for row in sorted(trip.manifest, key=lambda row: row.seat)
         ],
@@ -958,7 +1201,7 @@ def trip_detail(db: Session, trip_id: str) -> OpsTripDetailOut:
             )
         ],
         exceptions=exception_views,
-        calls_paused=calls_paused(db),
+        calls_paused=paused,
         server_time=utcnow(),
     )
 
@@ -990,7 +1233,7 @@ def ops_home(db: Session) -> OpsHomeOut:
     ).all()
 
     recent_feedback = list_feedback(db, limit=6)
-    pilot = pilot_status(db)
+    control = control_status(db)
     worker = worker_health(db)
 
     calls_completed_today = (
@@ -1042,11 +1285,9 @@ def ops_home(db: Session) -> OpsHomeOut:
 
     return OpsHomeOut(
         server_time=utcnow(),
-        calls_paused=pilot.calls_paused,
-        pilot_reason=pilot.reason,
+        calls_paused=control.calls_paused,
+        pause_reason=control.reason,
         worker=worker,
-        allowlist_entries=pilot.allowlist_entries,
-        live_testers=pilot.live_testers,
         urgent_alerts=[_alert_out(alert) for alert in urgent_alerts],
         attention_issues=[_issue_list_item(issue) for issue in attention],
         today_trips=trips,

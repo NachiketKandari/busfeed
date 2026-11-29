@@ -1,19 +1,20 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
+
 from app.config import settings
 from app.db import SessionLocal
 from app.domain.enums import CallJobStatus, StopEventType
-from app.domain.models import CallJob, PilotControl, StopEvent
+from app.domain.models import CallControl, CallJob, StopEvent
 from app.domain.seed import TRIP_ID, seed_clean_subset
 from app.timeutils import utcnow
-from sqlalchemy import select
 
 
 def _reset_and_unpause() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
         control.paused_reason = None
@@ -24,7 +25,7 @@ def _reset_and_unpause() -> None:
 def _reset_and_pause(reason: str) -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = True
         control.paused_reason = reason
@@ -58,8 +59,6 @@ def _stop(trip: dict, name: str) -> dict:
 
 @pytest.fixture()
 def conductor_client(client, monkeypatch):
-    monkeypatch.setattr(settings, "live_tester_numbers", "+919000000001")
-    monkeypatch.setattr(settings, "test_phone_number", "")
     _reset_and_unpause()
     return client
 
@@ -72,8 +71,7 @@ def test_current_trip_view(conductor_client):
     assert trip["calls_paused"] is False
     assert trip["manifest"] == {
         "total": 10,
-        "live_testers": 2,
-        "allowlisted_live_testers": 1,
+        "consented": 10,
     }
     assert _stop(trip, "Pune Station")["status"] == "departed"
     assert _stop(trip, "Wakad")["status"] == "pending"
@@ -81,7 +79,7 @@ def test_current_trip_view(conductor_client):
     assert trip["exceptions"] == []
 
 
-def test_arrival_queues_only_allowlisted_destination_testers(conductor_client):
+def test_arrival_queues_consented_riders_for_the_stop(conductor_client):
     trip = _trip(conductor_client)
     wakad = _stop(trip, "Wakad")
 
@@ -133,7 +131,7 @@ def test_arrival_uses_the_configured_call_delay(conductor_client, monkeypatch):
     assert 110 <= delta <= 125
 
 
-def test_dadar_has_no_allowlisted_live_tester(conductor_client):
+def test_arrival_queues_every_consented_rider_for_the_stop(conductor_client):
     trip = _trip(conductor_client)
     dadar = _stop(trip, "Dadar")
 
@@ -141,9 +139,9 @@ def test_dadar_has_no_allowlisted_live_tester(conductor_client):
         f"/api/conductor/trips/{trip['id']}/stops/{dadar['id']}/arrive"
     )
     assert response.status_code == 200, response.text
-    assert response.json()["jobs_created"] == 0
-    assert response.json()["jobs_queued"] == 0
-    assert _jobs() == []
+    assert response.json()["jobs_created"] == 2
+    assert response.json()["jobs_queued"] == 2
+    assert len(_jobs()) == 2
 
 
 def test_kill_switch_blocks_and_cancels_jobs(conductor_client):
@@ -155,7 +153,7 @@ def test_kill_switch_blocks_and_cancels_jobs(conductor_client):
     assert len(_jobs()) == 1
 
     paused = conductor_client.post(
-        "/api/pilot/pause", json={"reason": "Conductor break"}
+        "/api/call-controls/pause", json={"reason": "Conductor break"}
     )
     assert paused.status_code == 200
     assert paused.json()["calls_paused"] is True
@@ -173,7 +171,7 @@ def test_kill_switch_blocks_and_cancels_jobs(conductor_client):
     assert response.json()["jobs_created"] == 0
     assert _jobs() == []
 
-    resumed = conductor_client.post("/api/pilot/resume")
+    resumed = conductor_client.post("/api/call-controls/resume")
     assert resumed.status_code == 200
     assert resumed.json()["calls_paused"] is False
 
@@ -295,13 +293,12 @@ def test_alert_validation_and_missing_stop(conductor_client):
     assert missing.json()["error"]["code"] == "not_found"
 
 
-def test_pilot_status_reports_allowlist(conductor_client):
-    response = conductor_client.get("/api/pilot/status")
+def test_call_controls_report_paused_state(conductor_client):
+    response = conductor_client.get("/api/call-controls")
     assert response.status_code == 200
     body = response.json()
     assert body["calls_paused"] is False
-    assert body["allowlist_entries"] == 1
-    assert body["live_testers"] == 2
+    assert set(body) == {"calls_paused", "reason", "updated_at"}
 
 
 def test_arrival_rejects_unknown_stop(conductor_client):

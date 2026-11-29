@@ -30,7 +30,7 @@ import { Panel } from "@/components/Panel";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
-import { PilotStrip } from "@/components/PilotStrip";
+import { CallControlPanel } from "@/components/CallControlPanel";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatTime, todayLabel } from "@/lib/format";
@@ -59,15 +59,11 @@ export default async function OpsHomePage() {
     <>
       <PageHeader
         title={`Operations today · ${todayLabel()}`}
-        subtitle="Pilot trip, unresolved issues and recent feedback in one view."
+        subtitle="Today's trips, unresolved issues and recent feedback in one view."
         meta={
           <>
             <span>
               <Radio size={13} /> {data.calls_paused ? "Calls paused" : "Calls live"}
-            </span>
-            <span>
-              <Users size={13} /> {data.allowlist_entries} allowlisted ·{" "}
-              {data.live_testers} live testers
             </span>
             <span>
               <Clock3 size={13} /> Updated {formatTime(data.server_time)} IST
@@ -86,7 +82,14 @@ export default async function OpsHomePage() {
         }
       />
 
-      <PilotStrip pilot={{ calls_paused: data.calls_paused, reason: data.pilot_reason, updated_at: null, allowlist_entries: data.allowlist_entries, live_testers: data.live_testers }} worker={data.worker} />
+      <CallControlPanel
+        control={{
+          calls_paused: data.calls_paused,
+          reason: data.pause_reason,
+          updated_at: null,
+        }}
+        worker={data.worker}
+      />
 
       {urgentCount > 0 ? (
         <section className={styles.urgentPanel}>

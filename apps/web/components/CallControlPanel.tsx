@@ -7,38 +7,42 @@ import { PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/ui/button";
 import { clientFetch } from "@/lib/api";
-import type { PilotStatus, WorkerHealth } from "@/lib/ops";
+import type { CallControlStatus, WorkerHealth } from "@/lib/ops";
 import styles from "./ops.module.css";
 
-export function PilotStrip({
-  pilot,
+export function CallControlPanel({
+  control,
   worker,
 }: {
-  pilot: PilotStatus;
+  control: CallControlStatus;
   worker: WorkerHealth;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const paused = pilot.calls_paused;
+  const paused = control.calls_paused;
 
   async function toggle() {
     setBusy(true);
     setError(null);
     try {
       if (paused) {
-        await clientFetch<PilotStatus>("/pilot/resume", { method: "POST" });
+        await clientFetch<CallControlStatus>("/call-controls/resume", {
+          method: "POST",
+        });
       } else {
-        await clientFetch<PilotStatus>("/pilot/pause", {
+        await clientFetch<CallControlStatus>("/call-controls/pause", {
           method: "POST",
           body: JSON.stringify({ reason: "Paused from the ops workspace" }),
         });
       }
-      window.dispatchEvent(new Event("busfeed:pilot-changed"));
+      window.dispatchEvent(new Event("busfeed:controls-changed"));
       startTransition(() => router.refresh());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update the pilot.");
+      setError(
+        cause instanceof Error ? cause.message : "Could not update call controls.",
+      );
     } finally {
       setBusy(false);
     }
@@ -55,12 +59,8 @@ export function PilotStrip({
         <strong>{paused ? "Calls are paused" : "Calls are live"}</strong>
         <span>
           {paused
-            ? pilot.reason || "No calls will be dialled until the pilot resumes."
-            : `${pilot.allowlist_entries} allowlisted tester${
-                pilot.allowlist_entries === 1 ? "" : "s"
-              } · ${pilot.live_testers} live tester${
-                pilot.live_testers === 1 ? "" : "s"
-              } in the manifest`}
+            ? control.reason || "No calls will be dialled until calls resume."
+            : "The worker dials scheduled calls and Call now requests."}
         </span>
       </div>
       <div className={styles.pilotStripActions}>
@@ -79,7 +79,13 @@ export function PilotStrip({
           aria-busy={busy || isPending}
         >
           {paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
-          {busy ? "Updating…" : isPending ? "Refreshing…" : paused ? "Resume calls" : "Pause calls"}
+          {busy
+            ? "Updating…"
+            : isPending
+              ? "Refreshing…"
+              : paused
+                ? "Resume calls"
+                : "Pause calls"}
         </Button>
       </div>
       {error && (

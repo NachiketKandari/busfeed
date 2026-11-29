@@ -20,6 +20,7 @@ RUN mkdir -p /data
 
 ENV DATABASE_URL=sqlite:////data/busfeed.db \
     APP_ENV=production \
+    LOG_DIR=/data/logs \
     PORT=8000
 
 EXPOSE 8000

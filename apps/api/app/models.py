@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -27,8 +27,6 @@ class Passenger(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
     phone_e164: Mapped[str] = mapped_column(String(32))
-    is_demo_number: Mapped[bool] = mapped_column(Boolean, default=True)
-    is_live_tester: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     preferred_language: Mapped[str] = mapped_column(String(8), default="hi")
     consent_status: Mapped[str] = mapped_column(String(24), default="granted")
     opted_out_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

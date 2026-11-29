@@ -427,8 +427,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             <p className={styles.nextCopy}>
               {nextStop.passengers_destined} rider
               {nextStop.passengers_destined === 1 ? "" : "s"} destined here ·{" "}
-              {trip.manifest.allowlisted_live_testers} allowlisted live tester
-              {trip.manifest.allowlisted_live_testers === 1 ? "" : "s"} on the trip
+              {trip.manifest.consented} with consent on the trip
             </p>
             <button
               type="button"

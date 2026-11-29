@@ -1382,12 +1382,63 @@
 }
 
 .manifestTable {
-  min-width: 760px;
+  min-width: 860px;
+}
+
+.manifestCall {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.riderForm {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 11px;
+  border: 1px dashed var(--line-strong, var(--line));
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.riderFormHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+}
+
+.riderFormHead strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.riderFormHead span {
+  color: var(--text-muted);
+  font-size: 9.5px;
+}
+
+.riderFormGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.riderChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
 
 .manifestRow {
   display: grid;
-  grid-template-columns: 44px minmax(150px, 1.3fr) 110px 1fr 96px 88px;
+  grid-template-columns: 44px minmax(150px, 1.3fr) 110px 1fr 96px 98px 92px;
   align-items: center;
   gap: 10px;
   padding: 9px 0;
@@ -1730,6 +1781,12 @@
 
 .fact strong {
   color: var(--ink-soft);
+}
+
+@media (max-width: 1080px) {
+  .riderFormGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1180px) {
@@ -2106,4 +2163,46 @@
       "hint";
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.routeStops {
+  margin: 10px 0 0;
+  padding: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.routeStops li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.routeStops li span:last-child {
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.riderStops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riderStopsHead {
+  color: var(--text-muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.riderStopRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 7px;
+  align-items: center;
 }

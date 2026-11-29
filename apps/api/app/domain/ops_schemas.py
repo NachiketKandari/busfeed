@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, time
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -54,7 +54,6 @@ class OpsPersonOut(BaseModel):
     phone_masked: str
     seat: str | None
     language: Language
-    is_live_tester: bool
 
 
 class OpsTurnOut(BaseModel):
@@ -263,10 +262,40 @@ class OpsManifestRowOut(BaseModel):
     seat: str
     phone_masked: str
     language: Language
-    is_live_tester: bool
+    consent_status: str
     destination_stop_id: str
     destination_stop_name: str
-    on_allowlist: bool
+    call_job_id: str | None = None
+    call_status: CallJobStatus | None = None
+    can_call: bool = True
+    call_block_reason: str | None = None
+
+
+class OpsManifestCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=160)
+    phone: str = Field(min_length=8, max_length=32)
+    destination_stop_id: str = Field(min_length=1, max_length=64)
+    seat: str | None = Field(default=None, max_length=16)
+    language: Language = Language.HI
+    # The operator must explicitly confirm the rider agreed to the call.
+    consent_confirmed: bool = False
+    actor: str = Field(default="Ops Lead", min_length=1, max_length=160)
+
+    @field_validator(
+        "name", "phone", "destination_stop_id", "seat", "actor", mode="before"
+    )
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class OpsManifestCreateResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    row: OpsManifestRowOut
+    message: str
 
 
 class OpsCallAttemptOut(BaseModel):
@@ -300,6 +329,13 @@ class OpsCallJobOut(BaseModel):
     attempts: list[OpsCallAttemptOut]
 
 
+class OpsCallNowResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job: OpsCallJobOut
+    message: str
+
+
 class OpsTripListItemOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -314,7 +350,6 @@ class OpsTripListItemOut(BaseModel):
     stops_completed: int = Field(ge=0)
     next_stop_name: str | None
     manifest_total: int = Field(ge=0)
-    live_testers: int = Field(ge=0)
     calls_completed: int = Field(ge=0)
     calls_queued: int = Field(ge=0)
     calls_failed: int = Field(ge=0)
@@ -353,10 +388,8 @@ class OpsHomeOut(BaseModel):
 
     server_time: UtcDatetime
     calls_paused: bool
-    pilot_reason: str | None
+    pause_reason: str | None
     worker: WorkerHealthOut
-    allowlist_entries: int = Field(ge=0)
-    live_testers: int = Field(ge=0)
     urgent_alerts: list[OpsAlertOut]
     attention_issues: list[OpsIssueListItemOut]
     today_trips: list[OpsTripListItemOut]
@@ -370,6 +403,77 @@ class OpsAlertAction(BaseModel):
     actor: str = Field(default="Ops Lead", min_length=1, max_length=160)
 
     @field_validator("actor", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+# ---------------------------------------------------------------------------
+# Routes and trip scheduling
+# ---------------------------------------------------------------------------
+
+
+class RouteStopIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=120)
+    offset_minutes: int = Field(default=0, ge=0)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip_name(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class RouteCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=160)
+    origin: str = Field(min_length=1, max_length=80)
+    destination: str = Field(min_length=1, max_length=80)
+    service_name: str = Field(default="", max_length=120)
+    stops: list[RouteStopIn] = Field(min_length=2)
+
+    @field_validator("code", "name", "origin", "destination", "service_name", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class RouteStopOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    sequence: int = Field(ge=0)
+    name: str
+    offset_minutes: int = Field(ge=0)
+
+
+class RouteOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    code: str
+    name: str
+    origin: str
+    destination: str
+    service_name: str
+    stops: list[RouteStopOut]
+    trips_count: int = Field(ge=0)
+
+
+class TripCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route_id: str = Field(min_length=1, max_length=64)
+    service_date: date
+    departure: time
+    bus_number: str = Field(min_length=1, max_length=40)
+    conductor_name: str = Field(min_length=1, max_length=160)
+    conductor_phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("route_id", "bus_number", "conductor_name", mode="before")
     @classmethod
     def _strip(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value

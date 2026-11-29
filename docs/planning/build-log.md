@@ -178,7 +178,7 @@ heartbeat, and an explicit local-SQLite/Turso switch.
 - Docker Compose defaults to `DB_BACKEND=sqlite`, so a shared compose file works with no cloud
   database and no Turso account.
 - The private pilot `.env` is set to `DB_BACKEND=turso` to preserve the hosted Turso path.
-- On local SQLite, the clean pilot trip is seeded at API startup when `SEED_PILOT_DATA=true`.
+- On local SQLite, the clean pilot trip is seeded at API startup when `SEED_SAMPLE_DATA=true`.
   The legacy and clean seeds remain separate; tests disable the automatic pilot seed and create
   the trip explicitly.
 - The data layer still uses the same Alembic schema and seed on both backends.

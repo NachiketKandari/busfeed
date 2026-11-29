@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import logging
 import signal
 import threading
 from datetime import datetime
@@ -10,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import SessionLocal, init_db
+from .logging import get_logger, init_sentry, setup_logging
 from .services.call_jobs import (
     JobOutcome,
     process_due_jobs,
@@ -17,11 +17,11 @@ from .services.call_jobs import (
     touch_heartbeat,
     worker_health,
 )
-from .services.pilot import calls_paused
+from .services.call_controls import calls_paused
 from .services.providers import CallProvider, build_provider
 from .timeutils import utcnow
 
-logger = logging.getLogger("busfeed.worker")
+logger = get_logger("worker")
 
 
 def run_iteration(
@@ -98,10 +98,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    )
+    setup_logging("worker")
+    init_sentry("worker")
 
     init_db()
 

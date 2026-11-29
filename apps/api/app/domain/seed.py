@@ -6,7 +6,6 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..config import settings
 from ..models import Passenger
 from ..timeutils import as_ist, mask_phone, utcnow
 from .enums import Language, StopEventType, StopStatus, TripStatus
@@ -14,13 +13,14 @@ from .models import (
     Alert,
     CallAttempt,
     CallAttemptTurn,
+    CallControl,
     CallFeedback,
     CallJob,
     Issue,
     IssueNote,
     ManifestPassenger,
-    PilotAllowlist,
-    PilotControl,
+    Route,
+    RouteStop,
     StopEvent,
     StoredWebhook,
     ToolEvent,
@@ -28,9 +28,9 @@ from .models import (
     TripStop,
     WorkerHeartbeat,
 )
-from .phone import normalize_e164
 from .schemas import SeedPassengerReport, SeedReport, SeedStopReport
 
+ROUTE_ID = "rte_demo_001"
 TRIP_ID = "trp_demo_001"
 ROUTE_NAME = "Pune → Mumbai"
 ROUTE_CODE = "PUNE-BOM-01"
@@ -38,62 +38,46 @@ SERVICE_NAME = "Deccan Voyager"
 BUS_NUMBER = "MH-12-PQ-4821"
 CONDUCTOR_NAME = "Suresh Pawar"
 
-# (name, minutes relative to seed time)
+# (name, minutes after departure from the first stop)
 STOPS: tuple[tuple[str, int], ...] = (
-    ("Pune Station", -45),
-    ("Wakad", 5),
-    ("Hinjewadi", 25),
-    ("Talegaon", 55),
-    ("Lonavala", 80),
-    ("Khandala", 95),
-    ("Vashi", 140),
-    ("Dadar", 170),
-    ("Mumbai Central", 190),
+    ("Pune Station", 0),
+    ("Wakad", 50),
+    ("Hinjewadi", 70),
+    ("Talegaon", 100),
+    ("Lonavala", 125),
+    ("Khandala", 140),
+    ("Vashi", 185),
+    ("Dadar", 215),
+    ("Mumbai Central", 235),
 )
+# The seeded bus left 45 minutes ago.
+DEPARTED_MINUTES_AGO = 45
 
 
 @dataclass(frozen=True)
 class PassengerSeed:
     key: str
     name: str
+    phone: str
     language: Language
     seat: str
     destination_index: int
-    live_tester: bool
 
 
 PASSENGERS: tuple[PassengerSeed, ...] = (
-    PassengerSeed("live_001", "Riya Kulkarni", Language.HI, "1A", 1, True),
-    PassengerSeed("live_002", "Aman Verma", Language.EN, "1B", 7, True),
-    PassengerSeed("demo_001", "Isha Kulkarni", Language.MR, "2A", 2, False),
-    PassengerSeed("demo_002", "Rohan Mehta", Language.EN, "2B", 3, False),
-    PassengerSeed("demo_003", "Kabir Shaikh", Language.HI, "3A", 4, False),
-    PassengerSeed("demo_004", "Meera Joshi", Language.MR, "3B", 5, False),
-    PassengerSeed("demo_005", "Aditya Patil", Language.MR, "4A", 6, False),
-    PassengerSeed("demo_006", "Sara Khan", Language.HI, "4B", 7, False),
-    PassengerSeed("demo_007", "Vivaan Rao", Language.EN, "5A", 8, False),
-    PassengerSeed("demo_008", "Nisha Pawar", Language.MR, "5B", 8, False),
+    PassengerSeed("live_001", "Riya Kulkarni", "+910000000001", Language.HI, "1A", 1),
+    PassengerSeed("live_002", "Aman Verma", "+910000000002", Language.EN, "1B", 7),
+    PassengerSeed("demo_001", "Isha Kulkarni", "+910000000101", Language.MR, "2A", 2),
+    PassengerSeed("demo_002", "Rohan Mehta", "+910000000102", Language.EN, "2B", 3),
+    PassengerSeed("demo_003", "Kabir Shaikh", "+910000000103", Language.HI, "3A", 4),
+    PassengerSeed("demo_004", "Meera Joshi", "+910000000104", Language.MR, "3B", 5),
+    PassengerSeed("demo_005", "Aditya Patil", "+910000000105", Language.MR, "4A", 6),
+    PassengerSeed("demo_006", "Sara Khan", "+910000000106", Language.HI, "4B", 7),
+    PassengerSeed("demo_007", "Vivaan Rao", "+910000000107", Language.EN, "5A", 8),
+    PassengerSeed("demo_008", "Nisha Pawar", "+910000000108", Language.MR, "5B", 8),
 )
 
 SEED_PASSENGER_IDS = tuple(f"psg_{item.key}" for item in PASSENGERS)
-
-
-def _configured_live_numbers() -> list[str]:
-    numbers: list[str] = []
-    for raw in settings.live_tester_number_list:
-        normalized = normalize_e164(raw)
-        if normalized and normalized not in numbers:
-            numbers.append(normalized)
-    return numbers
-
-
-def _seed_phones(live_count: int) -> tuple[list[str], list[str]]:
-    configured = _configured_live_numbers()
-    live_phones = configured[:live_count]
-    while len(live_phones) < live_count:
-        live_phones.append(f"+910000000{len(live_phones) + 1:03d}")
-    synthetic_phones = [f"+910000000{100 + index:03d}" for index in range(1, 9)]
-    return live_phones, synthetic_phones
 
 
 def _reset(db: Session) -> None:
@@ -112,7 +96,8 @@ def _reset(db: Session) -> None:
         ManifestPassenger,
         TripStop,
         Trip,
-        PilotAllowlist,
+        RouteStop,
+        Route,
         WorkerHeartbeat,
     ):
         db.execute(delete(model).execution_options(synchronize_session=False))
@@ -127,68 +112,69 @@ def _reset(db: Session) -> None:
     db.expunge_all()
 
 
-def _ensure_pilot_control(db: Session, now) -> PilotControl:
-    control = db.get(PilotControl, "default")
+def _ensure_call_control(db: Session, now) -> CallControl:
+    control = db.get(CallControl, "default")
     if control is None:
-        control = PilotControl(
+        control = CallControl(
             id="default",
-            calls_paused=True,
-            paused_reason="Awaiting live pilot configuration",
-            paused_at=now,
+            calls_paused=False,
+            paused_reason=None,
+            paused_at=None,
         )
         db.add(control)
         db.flush()
     return control
 
 
-def _ensure_allowlist(db: Session, live_phones: list[str]) -> None:
-    for index, phone in enumerate(live_phones, start=1):
-        existing = db.scalar(
-            select(PilotAllowlist).where(PilotAllowlist.phone_e164 == phone)
-        )
-        if existing is None:
-            db.add(
-                PilotAllowlist(
-                    id=f"alw_{index:02d}",
-                    label=f"Private live tester {index}",
-                    phone_e164=phone,
-                    active=True,
-                    notes="Private pilot allowlist",
-                )
-            )
-    db.flush()
-
-
 def _create(db: Session) -> None:
     now = utcnow()
     service_date = as_ist(now).date()
-    scheduled_start = now + timedelta(minutes=STOPS[0][1])
+    departure = now - timedelta(minutes=DEPARTED_MINUTES_AGO)
 
-    live_count = sum(1 for item in PASSENGERS if item.live_tester)
-    live_phones, synthetic_phones = _seed_phones(live_count)
-    _ensure_pilot_control(db, now)
-    # Placeholder numbers exist only to keep the manifest complete. Never
-    # allowlist them; only numbers explicitly configured by the operator.
-    _ensure_allowlist(db, _configured_live_numbers())
+    _ensure_call_control(db, now)
+
+    route = Route(
+        id=ROUTE_ID,
+        code=ROUTE_CODE,
+        name=ROUTE_NAME,
+        origin="Pune",
+        destination="Mumbai",
+        service_name=SERVICE_NAME,
+    )
+    db.add(route)
+
+    route_stops: list[RouteStop] = []
+    for index, (name, offset) in enumerate(STOPS, start=1):
+        route_stops.append(
+            RouteStop(
+                id=f"rst_demo_001_{index:02d}",
+                route=route,
+                sequence=index,
+                name=name,
+                offset_minutes=offset,
+            )
+        )
+    db.add_all(route_stops)
 
     trip = Trip(
         id=TRIP_ID,
-        route_name=ROUTE_NAME,
-        route_code=ROUTE_CODE,
-        service_name=SERVICE_NAME,
+        route_id=route.id,
+        route_name=route.name,
+        route_code=route.code,
+        service_name=route.service_name,
         bus_number=BUS_NUMBER,
         conductor_name=CONDUCTOR_NAME,
         conductor_phone_e164=None,
         service_date=service_date,
-        scheduled_start_at=scheduled_start,
-        actual_start_at=scheduled_start,
+        scheduled_start_at=departure,
+        actual_start_at=departure,
         status=TripStatus.IN_PROGRESS,
     )
     db.add(trip)
 
     stops: list[TripStop] = []
     for index, (name, offset) in enumerate(STOPS, start=1):
-        scheduled = now + timedelta(minutes=offset)
+        scheduled = departure + timedelta(minutes=offset)
         arrived = scheduled if index == 1 else None
         stops.append(
             TripStop(
@@ -204,24 +190,14 @@ def _create(db: Session) -> None:
         )
     db.add_all(stops)
 
-    live_index = 0
-    synthetic_index = 0
     manifest: list[ManifestPassenger] = []
     for index, item in enumerate(PASSENGERS, start=1):
-        if item.live_tester:
-            phone = live_phones[live_index]
-            live_index += 1
-        else:
-            phone = synthetic_phones[synthetic_index]
-            synthetic_index += 1
         passenger = Passenger(
             id=f"psg_{item.key}",
             name=item.name,
-            phone_e164=phone,
-            is_demo_number=not item.live_tester,
-            is_live_tester=item.live_tester,
+            phone_e164=item.phone,
             preferred_language=item.language.value,
-            consent_status="internal_test" if item.live_tester else "synthetic",
+            consent_status="granted",
         )
         db.add(passenger)
         manifest.append(
@@ -244,7 +220,7 @@ def _create(db: Session) -> None:
             event_type=StopEventType.DEPARTURE,
             note="Departed Pune Station",
             created_by=CONDUCTOR_NAME,
-            created_at=now + timedelta(minutes=STOPS[0][1] + 2),
+            created_at=departure + timedelta(minutes=2),
         )
     )
     db.flush()
@@ -267,12 +243,7 @@ def _report(db: Session, *, created: bool, message: str) -> SeedReport:
     if len(trip.stops) != len(STOPS) or len(trip.manifest) != len(PASSENGERS):
         raise RuntimeError("Clean-subset seed is partial; rerun with --reset.")
 
-    allowlist = set(
-        db.scalars(
-            select(PilotAllowlist.phone_e164).where(PilotAllowlist.active.is_(True))
-        ).all()
-    )
-    control = db.get(PilotControl, "default")
+    control = db.get(CallControl, "default")
     passengers = sorted(trip.manifest, key=lambda row: row.seat)
 
     return SeedReport(
@@ -286,8 +257,6 @@ def _report(db: Session, *, created: bool, message: str) -> SeedReport:
         created=created,
         message=message,
         calls_paused=control.calls_paused if control else True,
-        live_testers=sum(1 for row in passengers if row.passenger.is_live_tester),
-        allowlist_entries=len(allowlist),
         stops=[
             SeedStopReport(
                 sequence=stop.sequence,
@@ -305,8 +274,7 @@ def _report(db: Session, *, created: bool, message: str) -> SeedReport:
                 phone_masked=mask_phone(row.passenger.phone_e164),
                 language=row.language,
                 destination_stop=row.destination_stop.name,
-                is_live_tester=row.passenger.is_live_tester,
-                on_allowlist=row.passenger.phone_e164 in allowlist,
+                consent=row.passenger.consent_status,
             )
             for row in passengers
         ],
@@ -314,13 +282,13 @@ def _report(db: Session, *, created: bool, message: str) -> SeedReport:
 
 
 def seed_clean_subset(db: Session, *, reset: bool = False) -> SeedReport:
-    """Create the single pilot trip. The caller owns the transaction."""
+    """Create the sample route and trip. The caller owns the transaction."""
     if reset:
         _reset(db)
 
     existing = db.scalar(select(Trip.id).where(Trip.id == TRIP_ID))
     if existing is not None:
-        return _report(db, created=False, message="Pilot trip already exists.")
+        return _report(db, created=False, message="Sample trip already exists.")
 
     _create(db)
-    return _report(db, created=True, message="Pilot trip created.")
+    return _report(db, created=True, message="Sample trip created.")

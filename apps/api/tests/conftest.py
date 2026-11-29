@@ -16,11 +16,9 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_path).as_posix()}"
 # Tests always use the local SQLite database, even when .env has Turso configured.
 os.environ["TURSO_DATABASE_URL"] = ""
 os.environ["TURSO_AUTH_TOKEN"] = ""
-os.environ["DEMO_MODE"] = "true"
-os.environ["SEED_DEMO_DATA"] = "true"
-# Conductor/worker tests create the clean trip explicitly.
-os.environ["SEED_PILOT_DATA"] = "false"
-os.environ["SEED_OPS_DEMO"] = "false"
+os.environ["SEED_LEGACY_DATA"] = "true"
+# Conductor/worker tests create the sample trip explicitly.
+os.environ["SEED_SAMPLE_DATA"] = "false"
 # Tests must not depend on the developer's private .env integrations.
 os.environ["CALL_MODE"] = "mock"
 os.environ["WORKER_PROVIDER"] = "mock"
@@ -31,7 +29,11 @@ os.environ["BOLNA_FROM_NUMBER"] = ""
 os.environ["BOLNA_WEBHOOK_TOKEN"] = ""
 os.environ["AGENT_TOOL_TOKEN"] = ""
 os.environ["API_PUBLIC_URL"] = ""
-os.environ["TEST_PHONE_NUMBER"] = ""
+# Keep the test run quiet and out of the working tree; test_logging covers the
+# file handler with its own temporary directory.
+os.environ["LOG_TO_FILE"] = "false"
+os.environ["LOG_LEVEL"] = "WARNING"
+os.environ["SENTRY_DSN"] = ""
 
 from app.main import app
 from app.services.simulator import reset_sessions

@@ -56,8 +56,7 @@ export interface ConductorStop {
 
 export interface ManifestSummary {
   total: number;
-  live_testers: number;
-  allowlisted_live_testers: number;
+  consented: number;
 }
 
 export interface ConductorTripView {

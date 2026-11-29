@@ -93,7 +93,7 @@ async def bolna_webhook(request: Request, db: DbSession) -> dict:
             provided, settings.bolna_webhook_token
         ):
             raise HTTPException(status_code=401, detail="Invalid webhook token.")
-    elif settings.call_mode == "live" and not settings.demo_mode:
+    elif settings.call_mode == "live":
         raise HTTPException(
             status_code=503,
             detail="BOLNA_WEBHOOK_TOKEN must be configured for live webhooks.",

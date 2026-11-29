@@ -7,3 +7,5 @@ httpx>=0.27,<1.0
 python-dotenv>=1.0,<2.0
 tzdata>=2024.1
 psycopg[binary]>=3.2,<4.0
+# Dormant unless SENTRY_DSN is set; app/logging.py imports it lazily.
+sentry-sdk>=2.20,<4.0

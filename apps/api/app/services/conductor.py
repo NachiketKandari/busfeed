@@ -24,7 +24,6 @@ from ..domain.models import (
     Alert,
     CallJob,
     ManifestPassenger,
-    PilotAllowlist,
     StopEvent,
     Trip,
     TripStop,
@@ -43,7 +42,7 @@ from ..domain.schemas import (
     ManifestSummaryOut,
 )
 from ..timeutils import utcnow
-from .pilot import calls_paused
+from .call_controls import calls_paused
 
 _JOB_QUEUED_STATUSES = (
     CallJobStatus.SCHEDULED,
@@ -68,14 +67,6 @@ def _trip_and_stop(db: Session, trip_id: str, stop_id: str) -> tuple[Trip, TripS
     if stop is None:
         raise NotFoundError("Stop not found for this trip.")
     return trip, stop
-
-
-def _active_allowlist(db: Session) -> set[str]:
-    return set(
-        db.scalars(
-            select(PilotAllowlist.phone_e164).where(PilotAllowlist.active.is_(True))
-        ).all()
-    )
 
 
 def _job_counts(db: Session, trip_id: str) -> dict[str, dict[CallJobStatus, int]]:
@@ -139,7 +130,6 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
         .where(ManifestPassenger.trip_id == trip.id)
         .options(selectinload(ManifestPassenger.passenger))
     ).all()
-    allowlist = _active_allowlist(db)
     job_counts = _job_counts(db, trip.id)
 
     exception_rows = db.scalars(
@@ -174,7 +164,12 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
     alerts = [_alert_out(alert) for alert in alert_rows]
 
     destinations = Counter(row.destination_stop_id for row in manifest)
-    live_testers = [row for row in manifest if row.passenger.is_live_tester]
+    consent_count = sum(
+        1
+        for row in manifest
+        if row.passenger.consent_status == "granted"
+        and row.passenger.opted_out_at is None
+    )
     last_served = max(
         (stop.sequence for stop in stops if stop.status != StopStatus.PENDING),
         default=0,
@@ -225,10 +220,7 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
         exceptions=exceptions,
         manifest=ManifestSummaryOut(
             total=len(manifest),
-            live_testers=len(live_testers),
-            allowlisted_live_testers=sum(
-                1 for row in live_testers if row.passenger.phone_e164 in allowlist
-            ),
+            consented=consent_count,
         ),
         server_time=utcnow(),
     )
@@ -257,11 +249,7 @@ def _queue_jobs(
     trip: Trip,
     stop: TripStop,
     now: datetime,
-    allowlist: set[str],
 ) -> int:
-    if not allowlist:
-        return 0
-
     manifest = db.scalars(
         select(ManifestPassenger)
         .where(
@@ -273,7 +261,8 @@ def _queue_jobs(
     eligible = [
         row
         for row in manifest
-        if row.passenger.is_live_tester and row.passenger.phone_e164 in allowlist
+        if row.passenger.consent_status == "granted"
+        and row.passenger.opted_out_at is None
     ]
     if not eligible:
         return 0
@@ -357,7 +346,7 @@ def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
 
     paused = calls_paused(db)
     jobs_created = (
-        0 if paused else _queue_jobs(db, trip, stop, now, _active_allowlist(db))
+        0 if paused else _queue_jobs(db, trip, stop, now)
     )
     db.commit()
 
@@ -373,7 +362,7 @@ def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
         )
     else:
         message = (
-            "Arrival recorded. No allowlisted live testers were destined for this stop."
+            "Arrival recorded. No consented riders were destined for this stop."
         )
 
     return ArrivalResult(

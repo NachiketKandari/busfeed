@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends
@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..config import settings
 from ..db import get_db
 from ..models import Call, Campaign, Company, Complaint, Feedback, Journey, Passenger
-from ..serializers import serialize_call_summary, serialize_campaign, serialize_company, serialize_complaint
+from ..serializers import (
+    serialize_call_summary,
+    serialize_campaign,
+    serialize_company,
+    serialize_complaint,
+)
 from ..timeutils import as_ist, iso_utc, utcnow
 
 router = APIRouter(tags=["dashboard"])
@@ -89,9 +94,8 @@ def overview(db: Session = Depends(get_db)) -> dict:
     return {
         "company": serialize_company(company),
         "campaign": serialize_campaign(campaign) if campaign else None,
-        "demo": {
+        "runtime": {
             "call_mode": settings.call_mode,
-            "demo_mode": settings.demo_mode,
             "bolna_configured": settings.bolna_configured,
         },
         "stats": {

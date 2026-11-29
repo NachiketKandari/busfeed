@@ -1,34 +1,37 @@
 from __future__ import annotations
 
+import pytest
+from sqlalchemy import create_engine, func, inspect, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
 import app.domain.models
 import app.models  # noqa: F401
-import pytest
-from app.config import settings
 from app.db import Base
 from app.domain.enums import IssueCategory, IssueSeverity, IssueStatus
 from app.domain.models import (
     CallJob,
     Issue,
     ManifestPassenger,
-    PilotAllowlist,
+    Route,
+    RouteStop,
     Trip,
     TripStop,
 )
 from app.domain.phone import normalize_e164
-from app.domain.seed import SEED_PASSENGER_IDS, TRIP_ID, seed_clean_subset
+from app.domain.seed import (
+    ROUTE_ID,
+    SEED_PASSENGER_IDS,
+    TRIP_ID,
+    seed_clean_subset,
+)
 from app.migrations import current_revision, run_migrations
 from app.models import Passenger
 from app.timeutils import utcnow
-from sqlalchemy import create_engine, func, inspect, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
 
 
 @pytest.fixture()
-def clean_session(tmp_path, monkeypatch):
-    monkeypatch.setattr(settings, "live_tester_numbers", "+919000000001")
-    monkeypatch.setattr(settings, "test_phone_number", "")
-
+def clean_session(tmp_path):
     engine = create_engine(f"sqlite:///{(tmp_path / 'clean.db').as_posix()}")
     Base.metadata.create_all(engine)
     factory = sessionmaker(
@@ -49,9 +52,7 @@ def test_seed_is_idempotent_and_masks_phones(clean_session):
     db = clean_session
     first = _seed(db)
     assert first.created is True
-    assert first.live_testers == 2
-    assert first.allowlist_entries == 1
-    assert first.calls_paused is True
+    assert first.calls_paused is False
     assert len(first.passengers) == 10
     assert all(row.phone_masked.startswith("••••") for row in first.passengers)
 
@@ -63,10 +64,13 @@ def test_seed_is_idempotent_and_masks_phones(clean_session):
     assert db.scalar(select(func.count(Trip.id))) == 1
     assert db.scalar(select(func.count(ManifestPassenger.id))) == 10
     assert db.scalar(select(func.count(CallJob.id))) == 0
-    assert db.scalar(select(func.count(PilotAllowlist.id))) == 1
+    assert db.scalar(select(func.count(Route.id))) == 1
+    assert db.scalar(select(func.count(RouteStop.id))) == 9
+    trip = db.get(Trip, TRIP_ID)
+    assert trip is not None and trip.route_id == ROUTE_ID
 
 
-def test_manifest_matches_trip_stops_and_live_testers(clean_session):
+def test_manifest_matches_trip_stops_and_consent(clean_session):
     db = clean_session
     _seed(db)
 
@@ -85,39 +89,7 @@ def test_manifest_matches_trip_stops_and_live_testers(clean_session):
     }
     for row in rows:
         assert row.destination_stop_id in stop_ids
-
-    live = [row for row in rows if row.passenger.is_live_tester]
-    synthetic = [row for row in rows if not row.passenger.is_live_tester]
-    assert len(live) == 2
-    assert len(synthetic) == len(rows) - 2
-    assert all(row.passenger.consent_status == "synthetic" for row in synthetic)
-
-
-def test_placeholders_are_never_allowlisted(clean_session, monkeypatch):
-    db = clean_session
-    monkeypatch.setattr(settings, "live_tester_numbers", "")
-    monkeypatch.setattr(settings, "test_phone_number", "")
-
-    report = _seed(db)
-    assert report.live_testers == 2
-    assert report.allowlist_entries == 0
-    assert all(not row.on_allowlist for row in report.passengers)
-
-    allowlist = db.scalars(select(PilotAllowlist)).all()
-    assert allowlist == []
-
-    monkeypatch.setattr(settings, "live_tester_numbers", "+919000000001")
-    report = seed_clean_subset(db, reset=True)
-    db.commit()
-    allowlist = db.scalars(select(PilotAllowlist)).all()
-    assert [row.phone_e164 for row in allowlist] == ["+919000000001"]
-    assert report.allowlist_entries == 1
-    assert sum(1 for row in report.passengers if row.on_allowlist) == 1
-    assert not any(
-        row.phone_masked.endswith("0002")
-        for row in report.passengers
-        if row.on_allowlist
-    )
+        assert row.passenger.consent_status == "granted"
 
 
 def test_new_feedback_table_has_no_seven_rating_columns(clean_session):
@@ -197,14 +169,17 @@ def test_migration_upgrade_from_empty_database(tmp_path):
 
     tables = set(inspect(engine).get_table_names())
     assert {
+        "routes",
+        "route_stops",
         "trips",
         "trip_stops",
         "manifest_passengers",
         "call_jobs",
         "alerts",
     } <= tables
+    assert "pilot_allowlist" not in tables
     assert "alembic_version" in tables
-    assert current_revision(engine) == "0004_webhook_payloads"
+    assert current_revision(engine) == "0006_route_endpoints"
     engine.dispose()
 
 

@@ -568,7 +568,6 @@ def seed_database() -> None:
                     id=f"psg_{index + 1:03d}",
                     name=name,
                     phone_e164=f"+91990000{index + 1:04d}",
-                    is_demo_number=True,
                     preferred_language=language,
                     consent_status=consent,
                     opted_out_at=now - timedelta(days=4) if consent == "opted_out" else None,

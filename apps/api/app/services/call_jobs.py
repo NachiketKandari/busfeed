@@ -14,10 +14,8 @@ from ..domain.models import (
     CallAttempt,
     CallJob,
     ManifestPassenger,
-    PilotAllowlist,
     WorkerHeartbeat,
 )
-from ..domain.phone import normalize_e164
 from ..domain.policy import RETRY_DELAY_MINUTES
 from ..domain.schemas import (
     CallAttemptOut,
@@ -26,7 +24,7 @@ from ..domain.schemas import (
 )
 from ..models import Passenger
 from ..timeutils import mask_phone, utcnow
-from .pilot import calls_paused
+from .call_controls import calls_paused
 from .providers import CallProvider, CallRequest, CallResult
 
 TERMINAL_JOB_STATUSES = frozenset(
@@ -206,29 +204,17 @@ def claim_due_jobs(
     return claimed
 
 
-def _dial_block_reason(
-    db: Session, passenger: Passenger, *, enforce_demo_lock: bool = True
-) -> str | None:
-    """Re-check the private pilot gate immediately before dialling.
+def dial_block_reason(passenger: Passenger) -> str | None:
+    """Re-check the call gate immediately before dialling.
 
-    The manifest seed already filters to live testers, but the allowlist and
-    the demo test-number lock can change between scheduling and dialling. The
-    lock is skipped for the mock provider, which never touches the phone
-    network.
+    Consent is the only gate here. The allowlist and test-number lock are gone:
+    every rider on a manifest is a real rider, and the operator records consent
+    when they add the rider.
     """
-    if not passenger.is_live_tester:
-        return "Blocked: passenger is not a live tester."
-    active = set(
-        db.scalars(
-            select(PilotAllowlist.phone_e164).where(PilotAllowlist.active.is_(True))
-        ).all()
-    )
-    if passenger.phone_e164 not in active:
-        return "Blocked: number is not on the live-test allowlist."
-    if enforce_demo_lock and settings.demo_mode and settings.test_phone_number:
-        test_number = normalize_e164(settings.test_phone_number)
-        if test_number and normalize_e164(passenger.phone_e164) != test_number:
-            return "Blocked: demo mode only dials TEST_PHONE_NUMBER."
+    if passenger.opted_out_at is not None or passenger.consent_status == "opted_out":
+        return "Blocked: this rider opted out of calls."
+    if passenger.consent_status != "granted":
+        return "Blocked: consent has not been recorded for this rider."
     return None
 
 
@@ -258,9 +244,7 @@ def begin_attempt(
 
     manifest = job.manifest_passenger
     passenger = manifest.passenger
-    blocked = _dial_block_reason(
-        db, passenger, enforce_demo_lock=provider_name != "mock"
-    )
+    blocked = dial_block_reason(passenger)
     if blocked is not None:
         job.status = CallJobStatus.CANCELLED
         job.last_error = blocked
@@ -299,7 +283,7 @@ def begin_attempt(
         status=CallStatus.RINGING,
         language=manifest.language,
         recipient_phone=passenger.phone_e164,
-        is_test=passenger.is_live_tester,
+        is_test=False,
         started_at=attempt_time,
     )
     db.add(attempt)
@@ -320,7 +304,7 @@ def begin_attempt(
         passenger_name=passenger.name,
         phone_e164=passenger.phone_e164,
         language=manifest.language,
-        is_test=passenger.is_live_tester,
+        is_test=False,
     )
 
 
@@ -328,6 +312,19 @@ def _retry_message(result: CallResult) -> str:
     if result.status == CallStatus.NO_ANSWER:
         return "No answer."
     return (result.error or "Call failed.")[:1000]
+
+
+def _call_connected(attempt: CallAttempt, result: CallResult) -> bool:
+    """True when the attempt got past ringing, so a retry would be a second call.
+
+    A provider that reports a transport failure after the passenger answered
+    would otherwise look like a pre-connect failure and be redialled. The
+    strongest signal is that a webhook already moved the attempt to
+    ``in_progress``; talk time is the fallback for a single final webhook.
+    """
+    if attempt.status == CallStatus.IN_PROGRESS:
+        return True
+    return max(0, result.duration_seconds) > 0
 
 
 def _finish_attempt(
@@ -378,6 +375,8 @@ def _finish_attempt(
         )
 
     call_status = result.status
+    # Capture before the attempt status is overwritten below.
+    connected = _call_connected(attempt, result)
     if call_status in PENDING_CALL_STATUSES:
         if not result.provider_call_id:
             call_status = CallStatus.FAILED
@@ -424,12 +423,18 @@ def _finish_attempt(
 
     retry_scheduled = False
     next_due_at: datetime | None = None
+    retryable = call_status in RETRYABLE_CALL_STATUSES and not (
+        call_status == CallStatus.FAILED and connected
+    )
     if call_status == CallStatus.COMPLETED:
         job.status = CallJobStatus.COMPLETED
         job.last_error = None
-    elif (
-        call_status in RETRYABLE_CALL_STATUSES and job.attempt_count < job.max_attempts
-    ):
+    elif call_status == CallStatus.DECLINED:
+        # The call connected and the passenger declined the journey details.
+        # Terminal: never redial.
+        job.status = CallJobStatus.FAILED
+        job.last_error = result.error or "Passenger declined the call."
+    elif retryable and job.attempt_count < job.max_attempts:
         message = _retry_message(result)
         job.status = CallJobStatus.SCHEDULED
         job.due_at = finish_time + timedelta(minutes=RETRY_DELAY_MINUTES)
@@ -439,6 +444,14 @@ def _finish_attempt(
     elif call_status == CallStatus.NO_ANSWER:
         job.status = CallJobStatus.NO_ANSWER
         job.last_error = "No answer after the final attempt."
+    elif call_status == CallStatus.FAILED and connected:
+        # The passenger picked up, so a retry would be a second call. That is
+        # an ops decision, not an automatic one.
+        job.status = CallJobStatus.FAILED
+        job.last_error = (
+            f"{_retry_message(result)} The passenger had already answered; "
+            "not retried automatically."
+        )
     else:
         job.status = CallJobStatus.FAILED
         job.last_error = _retry_message(result)

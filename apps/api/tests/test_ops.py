@@ -1,20 +1,20 @@
 from __future__ import annotations
 
 import pytest
-from app.config import settings
+from ops_dataset import DEMO_TRIP_ID, seed_ops_demo
+from sqlalchemy import func, select
+
 from app.db import SessionLocal
 from app.domain.enums import IssueStatus
-from app.domain.models import Alert, CallFeedback, CallJob, Issue, PilotControl, Trip
-from app.domain.ops_demo import DEMO_TRIP_ID, seed_ops_demo
+from app.domain.models import Alert, CallControl, CallFeedback, CallJob, Issue, Trip
 from app.domain.seed import TRIP_ID, seed_clean_subset
-from sqlalchemy import func, select
 
 
 def _reset_demo() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
         seed_ops_demo(db)
-        control = db.get(PilotControl, "default")
+        control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
         control.paused_reason = None
@@ -24,8 +24,6 @@ def _reset_demo() -> None:
 
 @pytest.fixture()
 def ops_client(client, monkeypatch):
-    monkeypatch.setattr(settings, "live_tester_numbers", "+919000000001")
-    monkeypatch.setattr(settings, "test_phone_number", "")
     _reset_demo()
     return client
 
@@ -246,15 +244,13 @@ def test_trip_list_and_detail(ops_client):
     assert pilot["status"] == "in_progress"
     assert pilot["next_stop_name"] == "Wakad"
     assert pilot["manifest_total"] == 10
-    assert pilot["live_testers"] == 2
     assert pilot["calls_completed"] == 0
     assert pilot["open_alerts"] == 0
 
     assert demo["status"] == "completed"
     assert demo["stops_total"] == 9
     assert demo["stops_completed"] == 9
-    assert demo["manifest_total"] == 8
-    assert demo["live_testers"] == 0
+    assert demo["manifest_total"] == 10
     assert demo["calls_completed"] == 6
     assert demo["open_issues"] == 4
     assert demo["urgent_alerts"] == 2
@@ -263,7 +259,7 @@ def test_trip_list_and_detail(ops_client):
     assert detail.status_code == 200, detail.text
     body = detail.json()
     assert len(body["stops"]) == 9
-    assert len(body["manifest"]) == 8
+    assert len(body["manifest"]) == 10
     assert len(body["calls"]) == 8
     assert len(body["issues"]) == 5
     assert len(body["alerts"]) == 3
@@ -279,7 +275,7 @@ def test_trip_list_and_detail(ops_client):
         if call["status"] == "completed"
         for attempt in call["attempts"]
     )
-    assert any(row["is_live_tester"] is False for row in body["manifest"])
+    assert all(row["consent_status"] == "granted" for row in body["manifest"])
 
     missing = ops_client.get("/api/trips/trp_missing")
     assert missing.status_code == 404

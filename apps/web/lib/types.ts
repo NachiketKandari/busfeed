@@ -2,7 +2,6 @@ export type Language = "en" | "hi" | "mr";
 
 export interface IntegrationStatus {
   timestamp: string;
-  demo_mode: boolean;
   call_mode: string;
   live_call_ready: boolean;
   bolna: {

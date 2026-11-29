@@ -17,7 +17,6 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     false,
-    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -55,6 +54,49 @@ class TimestampMixin:
     )
 
 
+class Route(TimestampMixin, Base):
+    """A bus route: a named origin → destination with an ordered stop list.
+
+    A route has many trips (one trip per dated bus run). Stop times live on the
+    route as offsets from departure, and each trip instantiates them.
+    """
+
+    __tablename__ = "routes"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    origin: Mapped[str] = mapped_column(String(80))
+    destination: Mapped[str] = mapped_column(String(80))
+    service_name: Mapped[str] = mapped_column(String(120), default="")
+
+    stops: Mapped[list[RouteStop]] = relationship(
+        back_populates="route",
+        cascade="all, delete-orphan",
+        order_by="RouteStop.sequence",
+    )
+    trips: Mapped[list[Trip]] = relationship(back_populates="route")
+
+
+class RouteStop(TimestampMixin, Base):
+    __tablename__ = "route_stops"
+    __table_args__ = (
+        UniqueConstraint("route_id", "sequence", name="route_stop_sequence"),
+        UniqueConstraint("route_id", "name", name="route_stop_name"),
+        CheckConstraint("offset_minutes >= 0", name="route_stop_offset_non_negative"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    route_id: Mapped[str] = mapped_column(
+        ForeignKey("routes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sequence: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(120))
+    offset_minutes: Mapped[int] = mapped_column(Integer, default=0)
+
+    route: Mapped[Route] = relationship(back_populates="stops")
+
+
 class Trip(TimestampMixin, Base):
     __tablename__ = "trips"
     __table_args__ = (
@@ -66,6 +108,11 @@ class Trip(TimestampMixin, Base):
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    route_id: Mapped[str | None] = mapped_column(
+        ForeignKey("routes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    # Snapshot of the route at scheduling time, so historical trips keep their
+    # labels if a route is renamed later.
     route_name: Mapped[str] = mapped_column(String(160))
     route_code: Mapped[str] = mapped_column(String(40))
     service_name: Mapped[str] = mapped_column(String(120))
@@ -85,6 +132,7 @@ class Trip(TimestampMixin, Base):
         cascade="all, delete-orphan",
         order_by="TripStop.sequence",
     )
+    route: Mapped[Route | None] = relationship(back_populates="trips")
     manifest: Mapped[list[ManifestPassenger]] = relationship(
         back_populates="trip",
         cascade="all, delete-orphan",
@@ -541,7 +589,9 @@ class ToolEvent(Base):
     call_attempt: Mapped[CallAttempt] = relationship(back_populates="tool_events")
 
 
-class PilotControl(Base):
+class CallControl(Base):
+    """Global outbound-call switch. One row, id ``default``."""
+
     __tablename__ = "pilot_controls"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default="default")
@@ -553,16 +603,6 @@ class PilotControl(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, onupdate=utcnow, nullable=False
     )
-
-
-class PilotAllowlist(TimestampMixin, Base):
-    __tablename__ = "pilot_allowlist"
-
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    label: Mapped[str] = mapped_column(String(120))
-    phone_e164: Mapped[str] = mapped_column(String(32), unique=True, index=True)
-    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class WorkerHeartbeat(Base):

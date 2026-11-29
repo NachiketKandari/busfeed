@@ -10,18 +10,23 @@ from fastapi.responses import JSONResponse
 from .config import settings
 from .db import SessionLocal, init_db
 from .domain.errors import DomainError
-from .domain.ops_demo import seed_ops_demo
 from .domain.schemas import WorkerHealthOut
 from .domain.seed import seed_clean_subset
+from .logging import (
+    RequestLoggingMiddleware,
+    get_logger,
+    init_sentry,
+    setup_logging,
+)
 from .migrations import current_revision
 from .routers import (
     agent_tools,
     alerts,
+    call_controls,
     call_jobs,
     calls,
     campaigns,
     conductor,
-    demo,
     feedback,
     integrations,
     issues,
@@ -29,7 +34,7 @@ from .routers import (
     ops,
     overview,
     passengers,
-    pilot,
+    routes,
     simulator,
     trips,
     webhooks,
@@ -38,24 +43,39 @@ from .schemas import HealthResponse
 from .seed import seed_database
 from .services.call_jobs import worker_health
 
+# Configure handlers before the app starts serving so imports, startup and
+# request logs all use the same format. Safe to call more than once.
+setup_logging("api")
+init_sentry("api")
+logger = get_logger("api")
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    logger.info(
+        "api starting env=%s database=%s mode=%s",
+        settings.app_env,
+        settings.database_kind,
+        settings.call_mode,
+    )
     init_db()
-    # Local SQLite is the zero-key demo, never the hosted pilot.
-    if settings.seed_demo_data and settings.database_kind == "sqlite":
+    # Local SQLite seeds sample data; the hosted database is provisioned separately.
+    if settings.seed_legacy_data and settings.database_kind == "sqlite":
         seed_database()
-    if settings.seed_pilot_data and settings.database_kind == "sqlite":
+    if settings.seed_sample_data and settings.database_kind == "sqlite":
         with SessionLocal() as db:
             try:
                 seed_clean_subset(db)
-                if settings.seed_ops_demo:
-                    seed_ops_demo(db)
                 db.commit()
             except Exception:
                 db.rollback()
+                logger.exception("sample seed failed")
                 raise
-    yield
+    logger.info("api ready")
+    try:
+        yield
+    finally:
+        logger.info("api stopped")
 
 
 app = FastAPI(
@@ -75,6 +95,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Added last so it wraps CORS and times every request, including failures.
+app.add_middleware(RequestLoggingMiddleware, service="api")
 
 app.include_router(overview.router, prefix="/api")
 app.include_router(calls.router, prefix="/api")
@@ -89,11 +111,11 @@ app.include_router(feedback.router, prefix="/api")
 app.include_router(issues.router, prefix="/api")
 app.include_router(trips.router, prefix="/api")
 app.include_router(alerts.router, prefix="/api")
-app.include_router(pilot.router, prefix="/api")
+app.include_router(call_controls.router, prefix="/api")
 app.include_router(agent_tools.router, prefix="/api")
 app.include_router(webhooks.router, prefix="/api")
 app.include_router(integrations.router, prefix="/api")
-app.include_router(demo.router, prefix="/api")
+app.include_router(routes.router, prefix="/api")
 
 
 @app.exception_handler(DomainError)
@@ -139,3 +161,4 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+

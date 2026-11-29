@@ -8,7 +8,6 @@ import httpx
 
 from ..config import settings
 from ..domain.enums import CallStatus, Language
-from ..domain.phone import normalize_e164
 
 
 @dataclass(frozen=True)
@@ -139,16 +138,6 @@ class BolnaCallProvider:
             raise CallProviderError(
                 "Bolna is not configured. Set BOLNA_API_KEY and BOLNA_AGENT_ID."
             )
-        if not request.is_test:
-            raise CallProviderError(
-                "Refusing to dial a passenger who is not a live tester."
-            )
-        if settings.demo_mode and settings.test_phone_number:
-            test_number = normalize_e164(settings.test_phone_number)
-            if test_number and normalize_e164(request.phone_e164) != test_number:
-                raise CallProviderError(
-                    "Demo mode only dials the configured TEST_PHONE_NUMBER."
-                )
 
         payload = self._payload(request)
         try:

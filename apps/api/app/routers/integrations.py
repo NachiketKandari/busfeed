@@ -16,7 +16,7 @@ def integration_status(db: DbSession) -> dict:
     webhook_url = f"{public_url}/api/webhooks/bolna" if public_url else None
     tools_base = f"{public_url}/api/agent/tools/pilot" if public_url else None
     database_labels = {
-        "sqlite": "SQLite (local demo)",
+        "sqlite": "SQLite (local)",
         "turso": "Turso (cloud SQLite)",
         "postgres": "PostgreSQL / Supabase",
         "unknown": "Unknown database",
@@ -42,10 +42,6 @@ def integration_status(db: DbSession) -> dict:
         warnings.append(
             "CALL_MODE=live but WORKER_PROVIDER is not 'bolna'; the worker will not place live calls."
         )
-    if settings.bolna_configured and not settings.test_phone_number:
-        warnings.append(
-            "TEST_PHONE_NUMBER is not set. Public live calls stay locked until a test number is configured."
-        )
     worker = worker_health(db)
     if not worker.ready:
         warnings.append(
@@ -54,7 +50,6 @@ def integration_status(db: DbSession) -> dict:
 
     return {
         "timestamp": iso_utc(utcnow()),
-        "demo_mode": settings.demo_mode,
         "call_mode": settings.call_mode,
         "live_call_ready": bool(
             settings.bolna_configured
@@ -62,7 +57,6 @@ def integration_status(db: DbSession) -> dict:
             and settings.bolna_webhook_token
             and settings.agent_tool_token
             and settings.worker_provider == "bolna"
-            and (settings.test_phone_number or not settings.demo_mode)
         ),
         "worker_provider": settings.worker_provider,
         "bolna": {
@@ -78,7 +72,7 @@ def integration_status(db: DbSession) -> dict:
             "webhook_url": webhook_url,
             "tools_base": tools_base,
             "message": (
-                "Bolna is configured. Live test calls can be placed with a real test number."
+                "Bolna is configured. Consent is checked before every call."
                 if settings.bolna_configured
                 else "Bolna is not configured. Add BOLNA_API_KEY and BOLNA_AGENT_ID to enable live calling."
             ),

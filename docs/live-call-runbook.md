@@ -1,14 +1,13 @@
 # Live Bolna call runbook
 
-Use this when the demo must include one real, allowlisted call. The normal demo
-flow uses the mock provider; this runbook adds the live path.
+Use this when you need one real call through Bolna. Local development uses the
+mock provider; this runbook adds the live path.
 
 ## What is missing today
 
-- `API_PUBLIC_URL` still points at an old quick tunnel, not the named pilot host.
+- `API_PUBLIC_URL` still points at an old quick tunnel, not the named host.
 - `BOLNA_AGENT_ID` still points at the legacy prototype agent with the old
   `/backend/...` tools.
-- `LIVE_TESTER_NUMBERS` is empty.
 - The local worker is running with `WORKER_PROVIDER=mock`.
 - The named Cloudflare Tunnel has not been created.
 - Marathi has not passed a live quality test; use Hindi or English for the live
@@ -76,42 +75,26 @@ In the private `.env`:
 ```text
 CALL_MODE=live
 WORKER_PROVIDER=bolna
-DEMO_MODE=true
 API_PUBLIC_URL=https://<public-host>
 BOLNA_API_KEY=...
 BOLNA_WEBHOOK_TOKEN=...
 AGENT_TOOL_TOKEN=...
-TEST_PHONE_NUMBER=+91...
-LIVE_TESTER_NUMBERS=+91...
 ```
 
-For a demo, keep `DEMO_MODE=true` and make `TEST_PHONE_NUMBER` and
-`LIVE_TESTER_NUMBERS` the same number. The demo-number lock then allows only
-that number. For the private pilot, after the demo, set `DEMO_MODE=false` and
-use the allowlist as the gate.
+Calls are enabled by default. Pause them from **Call controls** before pointing a
+public hostname at the API, then resume only for the call window.
 
-## 3. Seed the manifest with the real number
+## 3. Add the rider
 
-Set the same values in the shell before seeding, or ensure they are in `.env`:
+Open `/trips/<trip-id>`, use **Add a rider** in the passenger manifest: name,
+E.164 phone, destination stop and language, then tick the consent box. Press
+**Add & call now** to queue the call immediately, or wait for the conductor to
+mark their stop.
 
-```bash
-docker compose exec api python -m app.seed_clean --reset --yes --with-ops-demo
-```
-
-Local checkout:
-
-```powershell
-$env:DB_BACKEND="sqlite"
-$env:DATABASE_URL="sqlite:///C:/Users/Admin/AppData/Local/Temp/busfeed_m4_view.db"
-$env:TEST_PHONE_NUMBER="+91..."
-$env:LIVE_TESTER_NUMBERS="+91..."
-$env:PYTHONPATH="apps/api"
-apps\api\.venv\Scripts\python.exe -m app.seed_clean --reset --yes --with-ops-demo
-```
-
-The first live tester (Riya, seat 1A, destined for Wakad) gets the configured
-number and is allowlisted. The second live tester (Aman, Dadar) gets a
-placeholder and is never dialled. That is why the demo uses **Wakad**.
+There is no separate allowlist: the rider's manifest row and recorded consent are
+the gate. If the button is disabled, its tooltip names the reason: calls are
+paused, the trip is closed, consent is missing or the rider opted out, Bolna is
+not configured, or that rider already has a terminal call.
 
 ## 4. Create and verify the pilot agent
 
@@ -163,12 +146,12 @@ Insert this in place of the mock call at about 3:15 in `docs/demo-flow.md`.
 
 **Say:**
 
-> We are going to call the tester now. The number is allowlisted, the manifest
-> is seeded with it, and the agent has the trip, stop and language context. The
-> call is about 90 seconds.
+> We are going to call the rider now. They are on the manifest with consent on
+> file, and the agent has the trip, stop and language context. The call is about
+> 90 seconds.
 
 **Do:** Resume calls, mark **Reached Wakad**, open **Call coverage**, click
-**Reschedule now**. Put the phone on speaker.
+**Call now**. Put the phone on speaker.
 
 **Tester script:**
 
@@ -210,16 +193,16 @@ webhook will still recover a conservative fallback; show the source honestly.
 | Tunnel is down | Do not fake a call. Use the mock walkthrough and say the live path is pending. |
 | Agent misses a tool | The post-call fallback recovers explicit rating/summary; show `source=fallback`. |
 | Marathi quality is poor | Switch to Hindi/English for the live call and mark Marathi as pending. |
-| Bolna rejects the call | Check `/api/integrations/status`, the agent ID, the allowlist and the demo-number lock before retrying. |
+| Bolna rejects the call | Check `/api/integrations/status`, the agent ID and the API key before retrying. |
 
 ## 8. After the call
 
 - Pause calls.
 - Reset the seed if the next run needs the same initial state.
 - Close the quick tunnel if you used one.
-- Do not leave `DEMO_MODE=false` or live dialling on unattended.
+- Do not leave live dialling on unattended.
 
 ## The one-line claim
 
-> “This is one real allowlisted call through the same agent tools and webhook
-> the pilot uses; the rest of the walkthrough is seeded demo data.”
+> “This is one real call through the same agent tools and webhook the product
+> uses; the rest of the walkthrough is sample data.”

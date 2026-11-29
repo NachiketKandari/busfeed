@@ -105,13 +105,3 @@ export function RatingBadge({ rating }: { rating: number | null }) {
 export function LanguageBadge({ language }: { language: string }) {
   return <Badge tone="neutral">{LANGUAGE_LABELS[language] ?? language}</Badge>;
 }
-
-export function LiveTesterBadge({ live }: { live: boolean }) {
-  return live ? (
-    <Badge tone="accent" dot>
-      Live tester
-    </Badge>
-  ) : (
-    <Badge tone="neutral">Synthetic</Badge>
-  );
-}

@@ -291,10 +291,6 @@ export default async function IssueDetailPage({
               <Meta label="Name" value={issue.passenger.name} />
               <Meta label="Seat" value={issue.passenger.seat ?? "—"} />
               <Meta label="Phone" value={issue.passenger.phone_masked} />
-              <Meta
-                label="Tester"
-                value={issue.passenger.is_live_tester ? "Live tester" : "Synthetic demo"}
-              />
             </div>
           </Panel>
         </div>
