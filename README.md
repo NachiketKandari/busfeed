@@ -241,8 +241,10 @@ busfeed/
 - [Pilot agent spec](integrations/bolna/agent/agent.json)
 - [Pilot agent prompt](integrations/bolna/agent/prompt.md)
 - [Named tunnel setup](infra/cloudflared/README.md)
+- [Pilot demo flow](docs/demo-flow.md) - step-by-step 7-minute walkthrough and speak track
+- [Pilot demo deck](docs/BusFeed_Demo_Deck.pdf) - 10-slide PDF
 - [Submission checklist](docs/submission.md)
-- [Demo script](docs/demo-script.md)
-- [Demo video](docs/demo/BusFeed_Demo.mp4) — generated screen recording with synthetic narration
-- [Pitch deck outline](docs/pitch-deck.md)
-- [Pitch deck PDF](docs/BusFeed_Pitch_Deck.pdf)
+- [Earlier three-minute demo script](docs/demo-script.md)
+- [Demo video](docs/demo/BusFeed_Demo.mp4) - earlier generated screen recording with synthetic narration
+- [Earlier pitch deck outline](docs/pitch-deck.md)
+- [Earlier pitch deck PDF](docs/BusFeed_Pitch_Deck.pdf)

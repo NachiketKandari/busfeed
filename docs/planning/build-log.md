@@ -421,6 +421,15 @@ demo-use-case catalogue.
   keeps the controls available when the table headers collapse.
 - Web production build and TypeScript both pass.
 
+### Demo assets
+
+- `docs/demo-flow.md` is the step-by-step 7-minute pilot walkthrough, with a
+  pre-flight reset, speaker lines, a 90-second version and a Q&A cheat sheet.
+- `docs/BusFeed_Demo_Deck.pdf` is the 10-slide pilot demo deck;
+  `docs/generate_demo_deck.py` regenerates it from `docs/demo_deck/` images.
+- The walkthrough uses the mock provider and seeded historical trip. It does not
+  claim a live Bolna call.
+
 ### Verification
 
 - Backend tests: 89 passed, including the live provider payload, non-terminal
