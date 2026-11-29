@@ -429,6 +429,9 @@ demo-use-case catalogue.
   `docs/generate_demo_deck.py` regenerates it from `docs/demo_deck/` images.
 - The walkthrough uses the mock provider and seeded historical trip. It does not
   claim a live Bolna call.
+- `docs/live-call-runbook.md` covers the optional real-call segment: named
+  tunnel, allowlist and manifest seeding, pilot agent creation, pre-flight call,
+  on-stage tester script and fallbacks.
 
 ### Verification
 

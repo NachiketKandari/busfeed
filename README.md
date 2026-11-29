@@ -242,6 +242,7 @@ busfeed/
 - [Pilot agent prompt](integrations/bolna/agent/prompt.md)
 - [Named tunnel setup](infra/cloudflared/README.md)
 - [Pilot demo flow](docs/demo-flow.md) - step-by-step 7-minute walkthrough and speak track
+- [Live call runbook](docs/live-call-runbook.md) - named tunnel, allowlist, agent creation and pre-flight call
 - [Pilot demo deck](docs/BusFeed_Demo_Deck.pdf) - 10-slide PDF
 - [Submission checklist](docs/submission.md)
 - [Earlier three-minute demo script](docs/demo-script.md)
