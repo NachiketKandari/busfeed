@@ -366,13 +366,22 @@ demo-use-case catalogue.
   `/api/agent/tools/pilot/*` and `/api/webhooks/bolna`; every other path is 404.
 - `docker compose --profile tunnel up` starts the named tunnel alongside the
   private API. `infra/cloudflared/config.yml` and credentials are gitignored.
-- `scripts/create_pilot_agent.py` creates the pilot agent with the four tools,
-  points its webhook at `/api/webhooks/bolna`, reads the prompt from
-  `integrations/bolna/pilot_agent_prompt.md`, and writes the agent id to `.env`
-  without printing it.
-- `integrations/bolna/pilot_agent_prompt.md` documents the Hinglish/Marathi
-  style, the 90-second flow, the late-night safety question, the one-issue rule
-  and the exact tool sequence.
+- `integrations/bolna/agent/agent.json` is the committed agent spec and
+  `prompt.md` is the system prompt. Deployment values are
+  `${API_PUBLIC_URL}`, `${AGENT_TOOL_TOKEN}` and `${BOLNA_WEBHOOK_TOKEN}`
+  placeholders rendered from `.env`; no host, token, phone number or agent id is
+  committed.
+- `scripts/create_pilot_agent.py` renders the spec, creates the four-tool agent,
+  points its webhook at `/api/webhooks/bolna`, writes the agent id to `.env` and
+  verifies the live object against the spec.
+- `scripts/sync_bolna_agent.py check|export|apply` compares, captures or applies
+  the agent. `check` exits non-zero on config, prompt, host or token drift and
+  never prints a secret. `export` refuses to overwrite the pilot spec when the
+  live agent name differs, so the legacy agent cannot be captured by accident.
+- `prompt.md` documents the Hinglish/Marathi style, the 90-second flow, the
+  late-night safety question, the one-issue rule and the exact tool sequence.
+- The duplicated legacy scripts and prompt files were removed; git history keeps
+  the prototype path.
 
 ### Demo use cases
 
@@ -387,11 +396,13 @@ demo-use-case catalogue.
 
 ### Verification
 
-- Backend tests: 71 passed, including the live provider payload, non-terminal
+- Backend tests: 82 passed, including the live provider payload, non-terminal
   attempt handling, token gates, trip context, feedback/issue writes, urgent
   mismatch/safety alerts, idempotent tool calls, allowlist and demo-number
   blocks, webhook finalization, the one-retry policy, fallback feedback without
-  fabricated alerts, token/agent checks, live recovery and the late-night flag.
+  fabricated alerts, token/agent checks, live recovery, the late-night flag and
+  the committed Bolna spec (rendering, secret-free export round-trip, route and
+  enum alignment, missing values and diff paths).
 - Web production build: passed (no M5 UI changes; M5 is backend-only).
 - Alembic: fresh SQLite database reached `0004_webhook_payloads`.
 - Local smoke: a fake live provider kept the job dialing, the four tools wrote

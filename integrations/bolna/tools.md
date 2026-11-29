@@ -1,137 +1,140 @@
-# Bolna tool contract
+# Pilot tool contract
 
-The BusFeed API exposes these tools through HTTP. Configure them in the Bolna agent with the header `X-Agent-Token: <AGENT_TOOL_TOKEN>` when token auth is enabled.
-
-Base URL:
+The pilot agent calls four HTTP tools on the FastAPI service. Every request
+carries:
 
 ```text
-https://<API_PUBLIC_URL>/backend/agent/tools
+X-Agent-Token: <AGENT_TOOL_TOKEN>
+Content-Type: application/json
 ```
 
-`API_PUBLIC_URL` is the public web origin. The Next.js proxy forwards `/backend/*` to FastAPI.
+`AGENT_TOOL_TOKEN` is required. A missing server-side token returns `503`, and a
+wrong or missing request header returns `401`. There is no open-token fallback.
 
-## journey-context
+All four endpoints accept `call_attempt_id`, the id the worker put in
+`user_data` for this attempt. Unknown ids return `404`.
 
-`POST /journey-context`
+## get_trip_context
 
-Request:
-
-```json
-{ "call_id": "call_live_..." }
-```
-
-Response:
+`POST /api/agent/tools/pilot/trip-context`
 
 ```json
-{
-  "call_id": "call_live_...",
-  "passenger": {
-    "id": "psg_001",
-    "name": "Aarav Deshpande",
-    "phone_masked": "•••• 0001",
-    "preferred_language": "hi",
-    "consent_status": "granted"
-  },
-  "journey": {
-    "id": "jny_2060",
-    "route": "Pune → Mumbai",
-    "service_name": "Deccan Voyager",
-    "seat": "12D",
-    "delay_minutes": 25
-  },
-  "company": {
-    "name": "Sahyadri Roadways",
-    "support_phone": "+91 22 0000 0000"
-  },
-  "consent": { "status": "granted", "can_call": true }
-}
-```
-
-## faq
-
-`POST /faq`
-
-Request:
-
-```json
-{ "query": "Will I get a refund?", "language": "en" }
+{ "call_attempt_id": "cat_..." }
 ```
 
 Response:
 
 ```json
 {
-  "found": true,
-  "id": "faq_refund",
-  "question": "Will I get a refund?",
-  "answer": "Refunds ...",
-  "score": 3.0
+  "call_attempt_id": "cat_...",
+  "job_id": "cjb_...",
+  "trip_id": "trp_...",
+  "route": "Pune → Mumbai",
+  "service_name": "Deccan Voyager",
+  "bus_number": "MH 12 AB 1234",
+  "conductor_name": "Rohit Patil",
+  "company_name": "Sahyadri Roadways",
+  "stop": { "id": "stp_...", "name": "Shivajinagar", "sequence": 2 },
+  "passenger_first_name": "Aarav",
+  "seat": "12D",
+  "language": "hi",
+  "attempt_number": 1,
+  "is_test": true,
+  "late_night": false,
+  "ask_safety": false,
+  "calls_paused": false,
+  "has_feedback": false,
+  "has_issue": false,
+  "stops": [
+    { "id": "stp_...", "name": "Shivajinagar", "sequence": 2 }
+  ]
 }
 ```
 
-If no match is found, return the fallback in the agent prompt instead of inventing an answer.
+`late_night` and `ask_safety` are true between 21:00 and 07:00 IST.
+`calls_paused` tells the agent to keep the conversation short and not promise a
+follow-up call while the ops workspace has paused dialling.
 
-## record-feedback
+## record_feedback
 
-`POST /record-feedback`
-
-Request:
+`POST /api/agent/tools/pilot/record-feedback`
 
 ```json
 {
-  "call_id": "call_live_...",
+  "call_attempt_id": "cat_...",
   "overall_rating": 4,
-  "cleanliness_rating": 5,
-  "safety_rating": 5,
-  "punctuality_rating": 2,
-  "bus_condition_rating": 4,
-  "stops_rating": 4,
-  "staff_rating": 5,
-  "would_recommend": true,
-  "suggestion": "The bus left 25 minutes late without a message."
+  "feedback_note": "Bus was clean, left Pune 25 minutes late.",
+  "stop_confirmed": true,
+  "reported_stop_name": "Shivajinagar",
+  "reached_safely": true,
+  "safety_detail": null,
+  "callback_requested": false,
+  "issue_category": "punctuality",
+  "issue_description": "Left Pune 25 minutes late without an update.",
+  "issue_severity": "medium"
 }
 ```
 
+Only `call_attempt_id` is required, but at least one signal field must be
+present. `issue_category` is one of `safety`, `punctuality`, `cleanliness`,
+`staff`, `stop_boarding`, `bus_condition`, `other`. `issue_severity` is `low`,
+`medium`, `high` or `critical`.
+
 Response:
-
-```json
-{ "saved": true, "call_id": "call_live_...", "overall_rating": 4 }
-```
-
-## flag-complaint
-
-`POST /flag-complaint`
-
-Request:
 
 ```json
 {
-  "call_id": "call_live_...",
-  "category": "punctuality",
-  "description": "Bus left 25 minutes late and no update was sent.",
-  "severity": "medium",
-  "follow_up_requested": true
+  "saved": true,
+  "call_attempt_id": "cat_...",
+  "feedback_id": "fb_...",
+  "issue_id": "iss_...",
+  "alert_id": null
 }
 ```
 
-Response:
+Repeated calls update the same feedback and issue; they do not create duplicates.
+
+## flag_stop_mismatch
+
+`POST /api/agent/tools/pilot/flag-stop-mismatch`
 
 ```json
-{ "saved": true, "complaint_id": "compl_...", "call_id": "call_live_..." }
+{
+  "call_attempt_id": "cat_...",
+  "reported_stop_name": "Kothrud",
+  "still_onboard": true,
+  "detail": "Passenger is still on the bus; conductor marked Shivajinagar."
+}
 ```
+
+`reported_stop_name` or `reported_stop_id` is required. A mismatch creates a
+conductor and ops flag. `still_onboard: true` raises it to urgent.
+
+## flag_safety
+
+`POST /api/agent/tools/pilot/flag-safety`
+
+```json
+{
+  "call_attempt_id": "cat_...",
+  "detail": "Passenger says the driver was speeding and they felt unsafe.",
+  "still_onboard": false
+}
+```
+
+`detail` is required (minimum 3 characters). This creates an urgent safety alert
+with an ops "call passenger" action. There is no automated emergency handling.
 
 ## Webhook
 
-Configure the Bolna agent webhook URL:
+Bolna posts call events to:
 
 ```text
-https://<API_PUBLIC_URL>/backend/webhooks/bolna
+POST /api/webhooks/bolna
+X-Bolna-Webhook-Token: <BOLNA_WEBHOOK_TOKEN>
 ```
 
-Set `BOLNA_WEBHOOK_TOKEN` in the API environment. Add the same value as a custom request header from the Bolna webhook configuration:
-
-```text
-X-BusFeed-Token: <BOLNA_WEBHOOK_TOKEN>
-```
-
-The endpoint is idempotent by execution ID and status. It finalises on `completed`.
+The handler stores terminal payloads gzip-compressed in `stored_webhooks`,
+finalises the attempt on `completed`, and processes the transcript and
+`extracted_data` into feedback, one issue and any alert. Delivery is idempotent;
+a repeated event key is a no-op.

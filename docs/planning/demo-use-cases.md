@@ -12,7 +12,8 @@ never seeded on Turso.
 
 ## Tool contract
 
-The pilot agent is instructed by `integrations/bolna/pilot_agent_prompt.md`.
+The pilot agent is instructed by `integrations/bolna/agent/prompt.md` and
+configured by `integrations/bolna/agent/agent.json`.
 It has exactly four tools:
 
 | Tool | Endpoint | What it writes |

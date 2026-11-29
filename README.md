@@ -146,11 +146,11 @@ pilot, never on a public dashboard.
 
 1. **Named tunnel.** Follow [infra/cloudflared/README.md](infra/cloudflared/README.md). The tunnel routes only `/api/agent/tools/pilot/*` and `/api/webhooks/bolna` to FastAPI; the ops and conductor UI return 404 from the public hostname.
 2. **Private configuration.** In `.env`, set `API_PUBLIC_URL` to the tunnel origin, generate `AGENT_TOOL_TOKEN` and `BOLNA_WEBHOOK_TOKEN`, set `BOLNA_API_KEY`, `LIVE_TESTER_NUMBERS` and `TEST_PHONE_NUMBER`. Keep `DEMO_MODE=true` to lock dialling to the test number; set it to `false` only when the private allowlist is the intended gate.
-3. **Create the pilot agent.** The prompt is versioned at `integrations/bolna/pilot_agent_prompt.md`:
+3. **Create the pilot agent.** The full agent configuration is versioned at `integrations/bolna/agent/agent.json` and the prompt at `integrations/bolna/agent/prompt.md`:
    ```bash
    python scripts/create_pilot_agent.py
    ```
-   The script creates the agent with the four pilot tools, points its webhook at `API_PUBLIC_URL/api/webhooks/bolna`, and writes `BOLNA_AGENT_ID` back to `.env` without printing the full id.
+   The script creates the agent with the four pilot tools, points its webhook at `API_PUBLIC_URL/api/webhooks/bolna`, and writes `BOLNA_AGENT_ID` back to `.env` without printing the full id. After any agent change, run `python scripts/sync_bolna_agent.py check` to catch drift between the repo and the live agent.
 4. **Start the live stack.** Set `CALL_MODE=live` and `WORKER_PROVIDER=bolna`, then start the API and worker. `GET /api/integrations/status` should report `live_call_ready: true`.
 5. **One real call.** Resume calls, mark the tester's stop arrived in the conductor view, and wait eight minutes. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes.
 6. **Stop immediately** with the ops Pause calls button. It cancels scheduled and queued jobs and prevents new dials; it does not hang up a call already in progress.
@@ -185,7 +185,7 @@ Copy `.env.example` to `.env` only when you need to override the demo. Do not co
 | `WEBHOOK_GZIP_LEVEL` | Compression level for stored payloads, default 6 |
 | `WEBHOOK_PAYLOAD_MAX_BYTES` | Skip storage above this raw size, default 10 MB; 0 disables |
 | `BOLNA_API_KEY` | Bolna live calling |
-| `BOLNA_AGENT_ID` | Pilot agent created by `scripts/create_pilot_agent.py` |
+| `BOLNA_AGENT_ID` | Pilot agent created from `integrations/bolna/agent/` by `scripts/create_pilot_agent.py` |
 | `BOLNA_FROM_NUMBER` | Optional Bolna outbound number |
 | `BOLNA_WEBHOOK_TOKEN` | Required shared secret for pilot webhooks |
 | `BOLNA_HTTP_TIMEOUT_SECONDS` | Bolna API timeout, default 30 seconds |
@@ -203,7 +203,7 @@ busfeed/
 ├── apps/
 │   ├── web/                    # Next.js app: ops desktop + conductor mobile
 │   └── api/                    # FastAPI service, worker, tests and seed data
-├── integrations/bolna/         # legacy prompt, pilot prompt and tool contract
+├── integrations/bolna/         # versioned agent spec, prompt and tool contract
 ├── infra/cloudflared/          # named-tunnel config example and setup
 ├── docs/                       # architecture, planning, demo script, pitch notes
 ├── docker-compose.yml
@@ -237,7 +237,8 @@ busfeed/
 - [Architecture](docs/architecture.md)
 - [Milestones](docs/planning/milestones.md)
 - [Demo use cases](docs/planning/demo-use-cases.md)
-- [Pilot agent prompt](integrations/bolna/pilot_agent_prompt.md)
+- [Pilot agent spec](integrations/bolna/agent/agent.json)
+- [Pilot agent prompt](integrations/bolna/agent/prompt.md)
 - [Named tunnel setup](infra/cloudflared/README.md)
 - [Submission checklist](docs/submission.md)
 - [Demo script](docs/demo-script.md)
