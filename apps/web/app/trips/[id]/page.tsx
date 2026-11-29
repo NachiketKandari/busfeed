@@ -143,9 +143,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <MapPin size={13} /> Stop timeline
-              </div>
               <h2 className={styles.panelTitle}>Stop timeline</h2>
               <p className={styles.panelSubtitle}>
                 Scheduled and actual times, riders destined for each stop, and the calls raised there.
@@ -217,9 +214,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <Users size={13} /> Manifest
-              </div>
               <h2 className={styles.panelTitle}>Passenger manifest</h2>
               <p className={styles.panelSubtitle}>
                 Masked phone numbers only. Live testers are explicitly labelled and allowlisted.
@@ -235,9 +229,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <PhoneCall size={13} /> Call coverage
-              </div>
               <h2 className={styles.panelTitle}>Call coverage</h2>
             </div>
           </div>
@@ -255,9 +246,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <CircleAlert size={13} /> Issues
-              </div>
               <h2 className={styles.panelTitle}>Open issues</h2>
             </div>
             <Link href={`/issues`} className="text-link">
@@ -303,9 +291,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <ShieldAlert size={13} /> Alerts
-              </div>
               <h2 className={styles.panelTitle}>Alerts</h2>
             </div>
           </div>
@@ -345,9 +330,6 @@ export default async function TripDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <UserRound size={13} /> Conductor exceptions
-              </div>
               <h2 className={styles.panelTitle}>Conductor exceptions</h2>
             </div>
           </div>

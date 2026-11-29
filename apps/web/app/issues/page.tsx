@@ -9,12 +9,14 @@ import {
 
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
-import { FilterLink } from "@/components/FilterLink";
-import { FilterSearch } from "@/components/FilterSearch";
 import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
+import {
+  TableFilterSearch,
+  TableFilterSelect,
+} from "@/components/TableFilter";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import {
@@ -87,22 +89,78 @@ export default async function IssuesPage({
   if (q) query.set("q", q);
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
-  const result = await safeServerFetch<OpsIssueListItem[]>(`/issues${suffix}`);
+  const [result, allResult] = await Promise.all([
+    safeServerFetch<OpsIssueListItem[]>(`/issues${suffix}`),
+    safeServerFetch<OpsIssueListItem[]>("/issues?limit=500"),
+  ]);
   if (!result.data) {
     return <PageUnavailable message={result.error} />;
   }
 
   const rows = result.data;
+  const allRows = allResult.data ?? rows;
   const current = { status, severity, category, owner, unassigned, q };
   const hasFilters = Boolean(status || severity || category || owner || unassigned || q);
-  const open = rows.filter((row) => row.status === "open").length;
-  const review = rows.filter((row) => row.status === "in_review").length;
-  const resolved = rows.filter((row) => row.status === "resolved").length;
+  const open = allRows.filter((row) => row.status === "open").length;
+  const review = allRows.filter((row) => row.status === "in_review").length;
+  const resolved = allRows.filter((row) => row.status === "resolved").length;
+
+  const owners = [
+    ...new Set(
+      allRows
+        .map((row) => row.owner_name)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ].sort();
+  if (owner && !owners.includes(owner)) owners.push(owner);
+
+  const statusOptions = [
+    { value: "", label: "All", href: hrefWith(current, { status: undefined }) },
+    ...STATUSES.map((value) => ({
+      value,
+      label: ISSUE_STATUS_LABELS[value],
+      href: hrefWith(current, { status: value }),
+    })),
+  ];
+  const severityOptions = [
+    { value: "", label: "All", href: hrefWith(current, { severity: undefined }) },
+    ...SEVERITIES.map((value) => ({
+      value,
+      label: ISSUE_SEVERITY_LABELS[value],
+      href: hrefWith(current, { severity: value }),
+    })),
+  ];
+  const categoryOptions = [
+    { value: "", label: "All", href: hrefWith(current, { category: undefined }) },
+    ...CATEGORIES.map((value) => ({
+      value,
+      label: ISSUE_CATEGORY_LABELS[value],
+      href: hrefWith(current, { category: value }),
+    })),
+  ];
+  const ownerValue = unassigned === "true" ? "unassigned" : owner ?? "";
+  const ownerOptions = [
+    {
+      value: "",
+      label: "All",
+      href: hrefWith(current, { owner: undefined, unassigned: undefined }),
+    },
+    {
+      value: "unassigned",
+      label: "Unassigned",
+      href: hrefWith(current, { unassigned: "true", owner: undefined }),
+    },
+    ...owners.map((name) => ({
+      value: name,
+      label: name,
+      href: hrefWith(current, { owner: name, unassigned: undefined }),
+    })),
+  ];
+  const searchParamsForFilter = { status, severity, category, owner, unassigned };
 
   return (
     <>
       <PageHeader
-        eyebrow="Follow-up"
         title="Issue queue"
         subtitle="Owner and action note required to close. Newest and most severe first."
         meta={
@@ -117,127 +175,52 @@ export default async function IssuesPage({
               <CircleCheck size={13} /> {resolved} resolved
             </span>
             <span>
-              <UserRound size={13} /> {rows.filter((row) => row.owner_name).length} with an owner
+              <UserRound size={13} /> {allRows.filter((row) => row.owner_name).length} with an owner
             </span>
           </>
         }
         actions={
-          <ButtonLink href="/feedback">
-            Trace to feedback <ArrowRight size={13} />
-          </ButtonLink>
+          <>
+            {hasFilters ? (
+              <ButtonLink href="/issues" variant="outline">
+                Reset filters
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href="/feedback">
+              Trace to feedback <ArrowRight size={13} />
+            </ButtonLink>
+          </>
         }
       />
 
-      <div className={styles.filterBar}>
-        <FilterSearch
+      <div className={styles.mobileFilterBar}>
+        <TableFilterSearch
+          label="Issue"
           value={q}
           basePath="/issues"
-          params={{ status, severity, category, owner, unassigned }}
+          params={searchParamsForFilter}
           placeholder="Search issue, stop, rider or route"
-          label="Search"
         />
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Status</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { status: undefined })}
-              className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
-              active={!status}
-            >
-              All
-            </FilterLink>
-            {STATUSES.map((value) => (
-              <FilterLink
-                key={value}
-                href={hrefWith(current, { status: value })}
-                className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
-                active={status === value}
-              >
-                {ISSUE_STATUS_LABELS[value]}
-              </FilterLink>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Severity</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { severity: undefined })}
-              className={`${styles.filterChip} ${!severity ? styles.filterChipActive : ""}`}
-              active={!severity}
-            >
-              All
-            </FilterLink>
-            {SEVERITIES.map((value) => (
-              <FilterLink
-                key={value}
-                href={hrefWith(current, { severity: value })}
-                className={`${styles.filterChip} ${severity === value ? styles.filterChipActive : ""}`}
-                active={severity === value}
-              >
-                {ISSUE_SEVERITY_LABELS[value]}
-              </FilterLink>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Category</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { category: undefined })}
-              className={`${styles.filterChip} ${!category ? styles.filterChipActive : ""}`}
-              active={!category}
-            >
-              All
-            </FilterLink>
-            {CATEGORIES.map((value) => (
-              <FilterLink
-                key={value}
-                href={hrefWith(current, { category: value })}
-                className={`${styles.filterChip} ${category === value ? styles.filterChipActive : ""}`}
-                active={category === value}
-              >
-                {ISSUE_CATEGORY_LABELS[value]}
-              </FilterLink>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Owner</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { owner: undefined, unassigned: undefined })}
-              className={`${styles.filterChip} ${!owner && !unassigned ? styles.filterChipActive : ""}`}
-              active={!owner && !unassigned}
-            >
-              All
-            </FilterLink>
-            <FilterLink
-              href={hrefWith(current, { unassigned: "true", owner: undefined })}
-              className={`${styles.filterChip} ${unassigned === "true" ? styles.filterChipActive : ""}`}
-              active={unassigned === "true"}
-            >
-              Unassigned
-            </FilterLink>
-            <FilterLink
-              href={hrefWith(current, { owner: "Ops Lead", unassigned: undefined })}
-              className={`${styles.filterChip} ${owner === "Ops Lead" ? styles.filterChipActive : ""}`}
-              active={owner === "Ops Lead"}
-            >
-              Mine
-            </FilterLink>
-          </div>
-        </div>
-
-        {hasFilters && (
-          <FilterLink href="/issues" className={styles.filterReset}>
-            Reset filters
-          </FilterLink>
-        )}
+        <TableFilterSelect
+          label="Status"
+          value={status ?? ""}
+          options={statusOptions}
+        />
+        <TableFilterSelect
+          label="Severity"
+          value={severity ?? ""}
+          options={severityOptions}
+        />
+        <TableFilterSelect
+          label="Category"
+          value={category ?? ""}
+          options={categoryOptions}
+        />
+        <TableFilterSelect
+          label="Owner"
+          value={ownerValue}
+          options={ownerOptions}
+        />
       </div>
 
       {rows.length >= 100 ? (
@@ -251,20 +234,40 @@ export default async function IssuesPage({
           <div className={styles.emptyPanel}>
             <EmptyState
               title="No issues match those filters."
-              description="Clear the search and filters, or wait for the next call to raise an issue."
-              action={
-                <ButtonLink href="/issues">Clear filters</ButtonLink>
-              }
+              description="Clear the filters, or wait for the next call to raise an issue."
+              action={<ButtonLink href="/issues">Clear filters</ButtonLink>}
             />
           </div>
         ) : (
           <div className={`${styles.listScroll} ${styles.issuesCompact}`}>
             <div className={styles.issueRow + " " + styles.issueHead}>
-              <span>Issue</span>
-              <span>Category</span>
-              <span>Severity</span>
-              <span>Status</span>
-              <span>Owner</span>
+              <TableFilterSearch
+                label="Issue"
+                value={q}
+                basePath="/issues"
+                params={searchParamsForFilter}
+                placeholder="Search issue, stop, rider or route"
+              />
+              <TableFilterSelect
+                label="Category"
+                value={category ?? ""}
+                options={categoryOptions}
+              />
+              <TableFilterSelect
+                label="Severity"
+                value={severity ?? ""}
+                options={severityOptions}
+              />
+              <TableFilterSelect
+                label="Status"
+                value={status ?? ""}
+                options={statusOptions}
+              />
+              <TableFilterSelect
+                label="Owner"
+                value={ownerValue}
+                options={ownerOptions}
+              />
               <span className={styles.hideTablet}>Age</span>
               <span />
             </div>

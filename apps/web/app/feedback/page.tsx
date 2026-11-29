@@ -5,8 +5,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/Badge";
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
-import { FilterLink } from "@/components/FilterLink";
-import { FilterSearch } from "@/components/FilterSearch";
 import {
   IssueStatusBadge,
   LanguageBadge,
@@ -16,6 +14,10 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
+import {
+  TableFilterSearch,
+  TableFilterSelect,
+} from "@/components/TableFilter";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -30,6 +32,8 @@ type SearchParams = Promise<{
   max_rating?: string;
   language?: string;
   issue?: string;
+  stop_id?: string;
+  has_note?: string;
   q?: string;
 }>;
 
@@ -38,6 +42,8 @@ type Filters = {
   max_rating?: string;
   language?: string;
   issue?: string;
+  stop_id?: string;
+  has_note?: string;
   q?: string;
 };
 
@@ -72,6 +78,10 @@ export default async function FeedbackPage({
   const issue = ["true", "false"].includes(params.issue ?? "")
     ? params.issue
     : undefined;
+  const stopId = params.stop_id?.trim().slice(0, 64) || undefined;
+  const hasNote = ["true", "false"].includes(params.has_note ?? "")
+    ? params.has_note
+    : undefined;
   const q = params.q?.trim().slice(0, 120) || undefined;
 
   const query = new URLSearchParams();
@@ -79,27 +89,98 @@ export default async function FeedbackPage({
   if (maxRating) query.set("max_rating", maxRating);
   if (language) query.set("language", language);
   if (issue) query.set("has_issue", issue);
+  if (stopId) query.set("stop_id", stopId);
+  if (hasNote) query.set("has_note", hasNote);
   if (q) query.set("q", q);
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
-  const result = await safeServerFetch<OpsFeedbackSummary[]>(`/feedback${suffix}`);
+  const [result, allResult] = await Promise.all([
+    safeServerFetch<OpsFeedbackSummary[]>(`/feedback${suffix}`),
+    safeServerFetch<OpsFeedbackSummary[]>("/feedback?limit=200"),
+  ]);
   if (!result.data) {
     return <PageUnavailable message={result.error} />;
   }
 
   const rows = result.data;
+  const allRows = allResult.data ?? rows;
   const rated = rows.filter((row) => row.overall_rating !== null);
   const average =
     rated.length > 0
       ? rated.reduce((sum, row) => sum + (row.overall_rating ?? 0), 0) / rated.length
       : null;
-  const current = { rating, max_rating: maxRating, language, issue, q };
-  const hasFilters = Boolean(rating || maxRating || language || issue || q);
+  const current: Filters = {
+    rating,
+    max_rating: maxRating,
+    language,
+    issue,
+    stop_id: stopId,
+    has_note: hasNote,
+    q,
+  };
+  const hasFilters = Boolean(
+    rating || maxRating || language || issue || stopId || hasNote || q,
+  );
+
+  const stops = [
+    ...new Map(
+      allRows.map((row) => [row.stop_id, row.stop_name] as const),
+    ).entries(),
+  ]
+    .map(([value, label]) => ({ value, label }))
+    .sort((left, right) => left.label.localeCompare(right.label));
+
+  const searchParamsForFilter = {
+    rating,
+    max_rating: maxRating,
+    language,
+    issue,
+    stop_id: stopId,
+    has_note: hasNote,
+  };
+
+  const ratingOptions = [
+    { value: "", label: "All", href: hrefWith(current, { rating: undefined, max_rating: undefined }) },
+    { value: "max:3", label: "≤3", href: hrefWith(current, { max_rating: "3", rating: undefined }) },
+    ...["5", "4", "3", "2", "1"].map((value) => ({
+      value: `rating:${value}`,
+      label: value === "1" ? "1 star" : `${value} stars`,
+      href: hrefWith(current, { rating: value, max_rating: undefined }),
+    })),
+  ];
+  const ratingValue = maxRating === "3" ? "max:3" : rating ? `rating:${rating}` : "";
+
+  const stopOptions = [
+    { value: "", label: "All", href: hrefWith(current, { stop_id: undefined }) },
+    ...stops.map((stop) => ({
+      value: stop.value,
+      label: stop.label,
+      href: hrefWith(current, { stop_id: stop.value }),
+    })),
+  ];
+
+  const noteOptions = [
+    { value: "", label: "All", href: hrefWith(current, { has_note: undefined }) },
+    { value: "true", label: "With a note", href: hrefWith(current, { has_note: "true" }) },
+    { value: "false", label: "Without a note", href: hrefWith(current, { has_note: "false" }) },
+  ];
+
+  const issueOptions = [
+    { value: "", label: "All", href: hrefWith(current, { issue: undefined }) },
+    { value: "true", label: "With issue", href: hrefWith(current, { issue: "true" }) },
+    { value: "false", label: "No issue", href: hrefWith(current, { issue: "false" }) },
+  ];
+
+  const languageOptions = [
+    { value: "", label: "All", href: hrefWith(current, { language: undefined }) },
+    { value: "en", label: "English", href: hrefWith(current, { language: "en" }) },
+    { value: "hi", label: "Hinglish", href: hrefWith(current, { language: "hi" }) },
+    { value: "mr", label: "Marathi", href: hrefWith(current, { language: "mr" }) },
+  ];
 
   return (
     <>
       <PageHeader
-        eyebrow="Voice feedback"
         title="Rider feedback"
         subtitle="Completed calls with rider words, stop, rating and issue."
         meta={
@@ -116,110 +197,36 @@ export default async function FeedbackPage({
           </>
         }
         actions={
-          <ButtonLink href="/issues">
-            Open issue queue <ArrowRight size={13} />
-          </ButtonLink>
+          <>
+            {hasFilters ? (
+              <ButtonLink href="/feedback" variant="outline">
+                Reset filters
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href="/issues">
+              Open issue queue <ArrowRight size={13} />
+            </ButtonLink>
+          </>
         }
       />
 
-      <div className={styles.filterBar}>
-        <FilterSearch
+      <div className={styles.mobileFilterBar}>
+        <TableFilterSearch
+          label="Rider"
           value={q}
           basePath="/feedback"
-          params={{ rating, max_rating: maxRating, language, issue }}
-          placeholder="Search rider, stop, route or note"
-          label="Search"
+          params={searchParamsForFilter}
+          placeholder="Search rider or note"
         />
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Rating</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { rating: undefined, max_rating: undefined })}
-              className={`${styles.filterChip} ${!rating && !maxRating ? styles.filterChipActive : ""}`}
-              active={!rating && !maxRating}
-            >
-              All
-            </FilterLink>
-            <FilterLink
-              href={hrefWith(current, { max_rating: "3", rating: undefined })}
-              className={`${styles.filterChip} ${maxRating === "3" ? styles.filterChipActive : ""}`}
-              active={maxRating === "3"}
-            >
-              ≤3 ★
-            </FilterLink>
-            {["5", "4", "3", "2", "1"].map((value) => (
-              <FilterLink
-                key={value}
-                href={hrefWith(current, { rating: value, max_rating: undefined })}
-                className={`${styles.filterChip} ${rating === value ? styles.filterChipActive : ""}`}
-                active={rating === value}
-              >
-                {value} ★
-              </FilterLink>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Language</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { language: undefined })}
-              className={`${styles.filterChip} ${!language ? styles.filterChipActive : ""}`}
-              active={!language}
-            >
-              All
-            </FilterLink>
-            {[
-              ["en", "English"],
-              ["hi", "Hinglish"],
-              ["mr", "Marathi"],
-            ].map(([value, label]) => (
-              <FilterLink
-                key={value}
-                href={hrefWith(current, { language: value })}
-                className={`${styles.filterChip} ${language === value ? styles.filterChipActive : ""}`}
-                active={language === value}
-              >
-                {label}
-              </FilterLink>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Issue</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={hrefWith(current, { issue: undefined })}
-              className={`${styles.filterChip} ${!issue ? styles.filterChipActive : ""}`}
-              active={!issue}
-            >
-              All
-            </FilterLink>
-            <FilterLink
-              href={hrefWith(current, { issue: "true" })}
-              className={`${styles.filterChip} ${issue === "true" ? styles.filterChipActive : ""}`}
-              active={issue === "true"}
-            >
-              With issue
-            </FilterLink>
-            <FilterLink
-              href={hrefWith(current, { issue: "false" })}
-              className={`${styles.filterChip} ${issue === "false" ? styles.filterChipActive : ""}`}
-              active={issue === "false"}
-            >
-              No issue
-            </FilterLink>
-          </div>
-        </div>
-
-        {hasFilters && (
-          <FilterLink href="/feedback" className={styles.filterReset}>
-            Reset filters
-          </FilterLink>
-        )}
+        <TableFilterSelect label="Stop" value={stopId ?? ""} options={stopOptions} />
+        <TableFilterSelect label="Rating" value={ratingValue} options={ratingOptions} />
+        <TableFilterSelect label="Feedback" value={hasNote ?? ""} options={noteOptions} />
+        <TableFilterSelect label="Issue" value={issue ?? ""} options={issueOptions} />
+        <TableFilterSelect
+          label="Call"
+          value={language ?? ""}
+          options={languageOptions}
+        />
       </div>
 
       {rows.length >= 50 ? (
@@ -234,22 +241,30 @@ export default async function FeedbackPage({
           <div className={styles.emptyPanel}>
             <EmptyState
               title="No feedback matches those filters."
-              description="Clear the search or try a different rating, language or issue filter."
-              action={
-                <ButtonLink href="/feedback">Clear filters</ButtonLink>
-              }
+              description="Clear the filters or try a different rating, language, stop or issue."
+              action={<ButtonLink href="/feedback">Clear filters</ButtonLink>}
             />
           </div>
         ) : (
           <div className={styles.listScroll}>
             <div className={`${styles.feedbackRows} ${styles.feedbackCompact}`}>
               <div className={`${styles.feedbackRow} ${styles.feedbackHead}`}>
-                <span>Rider</span>
-                <span>Stop</span>
-                <span>Rating</span>
-                <span>Feedback</span>
-                <span>Issue</span>
-                <span className={styles.hideTablet}>Call</span>
+                <TableFilterSearch
+                  label="Rider"
+                  value={q}
+                  basePath="/feedback"
+                  params={searchParamsForFilter}
+                  placeholder="Search rider or note"
+                />
+                <TableFilterSelect label="Stop" value={stopId ?? ""} options={stopOptions} />
+                <TableFilterSelect label="Rating" value={ratingValue} options={ratingOptions} />
+                <TableFilterSelect label="Feedback" value={hasNote ?? ""} options={noteOptions} />
+                <TableFilterSelect label="Issue" value={issue ?? ""} options={issueOptions} />
+                <TableFilterSelect
+                  label="Call"
+                  value={language ?? ""}
+                  options={languageOptions}
+                />
                 <span />
               </div>
               {rows.map((row) => (
@@ -291,7 +306,7 @@ export default async function FeedbackPage({
                       <Badge tone="success">No issue</Badge>
                     )}
                   </span>
-                  <span className={`${styles.queueMeta} ${styles.hideTablet}`}>
+                  <span className={styles.queueMeta}>
                     <LanguageBadge language={row.language} />
                     <span>{formatDateTime(row.created_at)}</span>
                   </span>

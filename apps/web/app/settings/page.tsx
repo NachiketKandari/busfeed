@@ -41,7 +41,6 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Pilot controls"
         title="Pilot settings"
         subtitle="Pause outbound calls and verify the worker before a pilot run."
         meta={
@@ -101,9 +100,6 @@ export default async function SettingsPage() {
       <Panel>
         <div className={styles.panelHead}>
           <div>
-            <div className={styles.panelKicker}>
-              <Server size={14} /> Runtime
-            </div>
             <h2 className={styles.panelTitle}>Pilot configuration</h2>
           </div>
           <Badge tone={worker.ready ? "success" : "warning"} dot>
@@ -135,9 +131,6 @@ export default async function SettingsPage() {
       <Panel id="integrations" className="settings-connections">
         <div className={styles.panelHead}>
           <div>
-            <div className={styles.panelKicker}>
-              <Activity size={14} /> Connections
-            </div>
             <h2 className={styles.panelTitle}>Connections</h2>
           </div>
           <Badge tone={integration?.live_call_ready ? "success" : "warning"} dot>

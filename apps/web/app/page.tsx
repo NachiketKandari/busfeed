@@ -58,8 +58,7 @@ export default async function OpsHomePage() {
   return (
     <>
       <PageHeader
-        eyebrow={`Operations · ${todayLabel()}`}
-        title="Operations today"
+        title={`Operations today · ${todayLabel()}`}
         subtitle="Pilot trip, unresolved issues and recent feedback in one view."
         meta={
           <>
@@ -175,9 +174,6 @@ export default async function OpsHomePage() {
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <CircleAlert size={13} /> Attention queue
-              </div>
               <h2 className={styles.panelTitle}>Open issues</h2>
               <p className={styles.panelSubtitle}>Top 10 open and in review, severity first.</p>
             </div>
@@ -223,9 +219,6 @@ export default async function OpsHomePage() {
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <BusFront size={13} /> Service board
-              </div>
               <h2 className={styles.panelTitle}>Today’s trips</h2>
               <p className={styles.panelSubtitle}>Call coverage and flags by service.</p>
             </div>
@@ -302,9 +295,6 @@ export default async function OpsHomePage() {
       <Panel className={styles.feedbackCard}>
         <div className={styles.feedbackIntro}>
           <div className={styles.feedbackIntroCopy}>
-            <div className={styles.panelKicker}>
-              <MessageSquareText size={13} /> Rider feedback
-            </div>
             <h2>Latest calls</h2>
             <p>Latest 6 completed conversations.</p>
           </div>

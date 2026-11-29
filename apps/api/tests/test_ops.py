@@ -118,6 +118,19 @@ def test_feedback_filters_detail_and_masked_phone(ops_client):
     assert len(low.json()) == 4
     assert all(row["overall_rating"] <= 3 for row in low.json())
 
+    stop_id = rows[0]["stop_id"]
+    by_stop = ops_client.get(f"/api/feedback?stop_id={stop_id}")
+    assert by_stop.status_code == 200
+    assert by_stop.json()
+    assert all(row["stop_id"] == stop_id for row in by_stop.json())
+
+    with_note = ops_client.get("/api/feedback?has_note=true")
+    assert with_note.status_code == 200
+    assert all(row["feedback_note"] for row in with_note.json())
+    without_note = ops_client.get("/api/feedback?has_note=false")
+    assert without_note.status_code == 200
+    assert all(not row["feedback_note"] for row in without_note.json())
+
     search = ops_client.get("/api/feedback?q=Sara")
     assert search.status_code == 200
     assert [row["passenger_name"] for row in search.json()] == ["Sara Khan"]

@@ -281,6 +281,8 @@ def list_feedback(
     max_rating: int | None = None,
     language: Language | None = None,
     has_issue: bool | None = None,
+    stop_id: str | None = None,
+    has_note: bool | None = None,
     q: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
@@ -329,6 +331,25 @@ def list_feedback(
             .exists()
         )
         query = query.where(issue_exists if has_issue else ~issue_exists)
+    if stop_id:
+        query = query.where(
+            CallFeedback.call_attempt.has(
+                CallAttempt.job.has(CallJob.stop_id == stop_id)
+            )
+        )
+    if has_note is not None:
+        if has_note:
+            query = query.where(
+                CallFeedback.feedback_note.is_not(None),
+                CallFeedback.feedback_note != "",
+            )
+        else:
+            query = query.where(
+                or_(
+                    CallFeedback.feedback_note.is_(None),
+                    CallFeedback.feedback_note == "",
+                )
+            )
     rows = db.scalars(query.limit(limit).offset(offset)).all()
     return [_feedback_summary(row) for row in rows]
 

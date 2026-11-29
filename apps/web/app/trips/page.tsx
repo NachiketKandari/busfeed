@@ -13,6 +13,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
 import { FilterSearch } from "@/components/FilterSearch";
+import { TableFilterSelect } from "@/components/TableFilter";
 import { Progress } from "@/components/ui/progress";
 import { TripStatusBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
@@ -82,7 +83,6 @@ export default async function TripsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Service board"
         title="Trip board"
         subtitle="Conductor, manifest, call coverage and issues by trip."
         meta={
@@ -112,28 +112,23 @@ export default async function TripsPage({
           label="Search"
         />
 
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Status</span>
-          <div className={styles.filterChips}>
-            <FilterLink
-              href={tripsHref(undefined, serviceDate, q)}
-              className={`${styles.filterChip} ${!status ? styles.filterChipActive : ""}`}
-              active={!status}
-            >
-              All
-            </FilterLink>
-            {STATUSES.map((value) => (
-              <FilterLink
-                key={value}
-                href={tripsHref(value, serviceDate, q)}
-                className={`${styles.filterChip} ${status === value ? styles.filterChipActive : ""}`}
-                active={status === value}
-              >
-                {TRIP_STATUS_LABELS[value]}
-              </FilterLink>
-            ))}
-          </div>
-        </div>
+        <TableFilterSelect
+          label="Status"
+          value={status ?? ""}
+          inline
+          options={[
+            {
+              value: "",
+              label: "All",
+              href: tripsHref(undefined, serviceDate, q),
+            },
+            ...STATUSES.map((value) => ({
+              value,
+              label: TRIP_STATUS_LABELS[value],
+              href: tripsHref(value, serviceDate, q),
+            })),
+          ]}
+        />
         <TripsDateFilter
           status={status}
           value={serviceDate}

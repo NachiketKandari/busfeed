@@ -408,6 +408,19 @@ demo-use-case catalogue.
 - Tests cover the service, the API endpoint, the arrival-to-dial path and the
   paused/queued/terminal rejections.
 
+### Ops list UX
+
+- Issue and feedback filters moved out of the top filter bar and into the
+  column headers: search in the issue/rider column, dropdowns for category,
+  severity, status, owner, stop, rating, feedback note, issue and call language.
+- The feedback API now accepts `stop_id` and `has_note`; the page fetches an
+  unfiltered facet query so stop options do not collapse after a filter.
+- Page eyebrows and duplicated panel kickers were removed. The home title now
+  carries today's date directly.
+- The trip board status chips became a dropdown, and a compact mobile filter bar
+  keeps the controls available when the table headers collapse.
+- Web production build and TypeScript both pass.
+
 ### Verification
 
 - Backend tests: 89 passed, including the live provider payload, non-terminal

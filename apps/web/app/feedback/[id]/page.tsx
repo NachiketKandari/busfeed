@@ -61,7 +61,6 @@ export default async function FeedbackDetailPage({
       </div>
 
       <PageHeader
-        eyebrow={`Call feedback · ${feedback.trip.route}`}
         title={`${feedback.passenger_name.split(" ")[0]}’s call`}
         subtitle={
           <>
@@ -71,6 +70,9 @@ export default async function FeedbackDetailPage({
         }
         meta={
           <>
+            <span>
+              <BusFront size={13} /> {feedback.trip.route}
+            </span>
             <span>
               <Star size={13} /> {rating === null ? "No rating" : `${rating} / 5`}
             </span>
@@ -103,9 +105,6 @@ export default async function FeedbackDetailPage({
         <Panel>
           <div className={styles.panelHead}>
             <div>
-              <div className={styles.panelKicker}>
-                <MessageSquareText size={13} /> Call transcript
-              </div>
               <h2 className={styles.panelTitle}>Transcript</h2>
               <p className={styles.panelSubtitle}>
                 {LANGUAGE_LABELS[feedback.language] ?? feedback.language} ·{" "}
@@ -147,9 +146,6 @@ export default async function FeedbackDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <UserRound size={13} /> Rider and call
-                </div>
                 <h2 className={styles.panelTitle}>Ride context</h2>
               </div>
             </div>
@@ -194,9 +190,6 @@ export default async function FeedbackDetailPage({
             <Panel>
               <div className={styles.panelHead}>
                 <div>
-                  <div className={styles.panelKicker}>
-                    <CircleAlert size={13} /> Issue created
-                  </div>
                   <h2 className={styles.panelTitle}>
                     {ISSUE_CATEGORY_LABELS[feedback.issue.category]}
                   </h2>
@@ -220,9 +213,6 @@ export default async function FeedbackDetailPage({
             <Panel>
               <div className={styles.panelHead}>
                 <div>
-                  <div className={styles.panelKicker}>
-                    <ShieldAlert size={13} /> Alerts from this call
-                  </div>
                   <h2 className={styles.panelTitle}>Alerts</h2>
                 </div>
               </div>
@@ -255,9 +245,6 @@ export default async function FeedbackDetailPage({
             <Panel>
               <div className={styles.panelHead}>
                 <div>
-                  <div className={styles.panelKicker}>
-                    <CornerUpLeft size={13} /> Agent evidence
-                  </div>
                   <h2 className={styles.panelTitle}>Tool calls</h2>
                 </div>
               </div>

@@ -63,7 +63,6 @@ export default async function IssueDetailPage({
       </div>
 
       <PageHeader
-        eyebrow={`Issue · ${ISSUE_CATEGORY_LABELS[issue.category]}`}
         title={`${ISSUE_CATEGORY_LABELS[issue.category]} at ${issue.stop.name}`}
         subtitle={issue.description}
         meta={
@@ -101,9 +100,6 @@ export default async function IssueDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <CircleAlert size={13} /> Issue context
-                </div>
                 <h2 className={styles.panelTitle}>Issue summary</h2>
               </div>
               <div className={styles.queueBadges}>
@@ -138,9 +134,6 @@ export default async function IssueDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <MessageSquareText size={13} /> Rider evidence
-                </div>
                 <h2 className={styles.panelTitle}>Call transcript</h2>
                 <p className={styles.panelSubtitle}>
                   The rating and words the rider gave, not an ops interpretation.
@@ -216,9 +209,6 @@ export default async function IssueDetailPage({
             <Panel>
               <div className={styles.panelHead}>
                 <div>
-                  <div className={styles.panelKicker}>
-                    <ShieldAlert size={13} /> Linked alerts
-                  </div>
                   <h2 className={styles.panelTitle}>Alerts</h2>
                 </div>
               </div>
@@ -252,9 +242,6 @@ export default async function IssueDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <Star size={13} /> Resolution
-                </div>
                 <h2 className={styles.panelTitle}>Resolution</h2>
                 <p className={styles.panelSubtitle}>
                   An owner and an action note are required. Reopening keeps the note history.
@@ -268,9 +255,6 @@ export default async function IssueDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <Clock3 size={13} /> Note history
-                </div>
                 <h2 className={styles.panelTitle}>Activity log</h2>
               </div>
             </div>
@@ -300,9 +284,6 @@ export default async function IssueDetailPage({
           <Panel>
             <div className={styles.panelHead}>
               <div>
-                <div className={styles.panelKicker}>
-                  <UserRound size={13} /> Rider
-                </div>
                 <h2 className={styles.panelTitle}>Passenger contact</h2>
               </div>
             </div>
