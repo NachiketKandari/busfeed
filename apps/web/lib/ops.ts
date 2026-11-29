@@ -301,6 +301,7 @@ export interface OpsTripDetail extends OpsTripListItem {
     created_by: string;
     created_at: string;
   }[];
+  calls_paused: boolean;
   server_time: string;
 }
 

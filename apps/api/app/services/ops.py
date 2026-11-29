@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 
 from sqlalchemy import case, func, or_, select
@@ -63,7 +63,7 @@ from ..domain.schemas import ConductorExceptionOut
 from ..models import Passenger
 from ..timeutils import IST, as_ist, mask_phone, utcnow
 from .call_jobs import worker_health
-from .pilot import pilot_status
+from .pilot import calls_paused, pilot_status
 
 OPS_ACTOR = "Ops Lead"
 
@@ -71,7 +71,7 @@ OPS_ACTOR = "Ops Lead"
 def _ist_day_start(value: date) -> datetime:
     return (
         datetime.combine(value, time.min, tzinfo=IST)
-        .astimezone(timezone.utc)
+        .astimezone(UTC)
         .replace(tzinfo=None)
     )
 _ACTIVE_JOB_STATUSES = (
@@ -937,6 +937,7 @@ def trip_detail(db: Session, trip_id: str) -> OpsTripDetailOut:
             )
         ],
         exceptions=exception_views,
+        calls_paused=calls_paused(db),
         server_time=utcnow(),
     )
 

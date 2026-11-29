@@ -33,3 +33,9 @@ def cancel(
 ) -> CallJobOut:
     reason = payload.reason if payload else "Cancelled by operator"
     return call_jobs_service.cancel_job(db, job_id, reason=reason)
+
+
+@router.post("/call-jobs/{job_id}/reschedule-now", response_model=CallJobOut)
+def reschedule_now(job_id: str, db: DbSession) -> CallJobOut:
+    """Override the arrival timer and dial on the next worker pass."""
+    return call_jobs_service.reschedule_now(db, job_id)

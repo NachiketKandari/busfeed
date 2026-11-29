@@ -117,6 +117,22 @@ def test_arrival_queues_only_allowlisted_destination_testers(conductor_client):
     assert len(_jobs()) == 1
 
 
+def test_arrival_uses_the_configured_call_delay(conductor_client, monkeypatch):
+    monkeypatch.setattr(settings, "call_delay_minutes", 2)
+    trip = _trip(conductor_client)
+    wakad = _stop(trip, "Wakad")
+
+    response = conductor_client.post(
+        f"/api/conductor/trips/{trip['id']}/stops/{wakad['id']}/arrive"
+    )
+
+    assert response.status_code == 200, response.text
+    jobs = _jobs()
+    assert len(jobs) == 1
+    delta = (jobs[0].due_at - utcnow()).total_seconds()
+    assert 110 <= delta <= 125
+
+
 def test_dadar_has_no_allowlisted_live_tester(conductor_client):
     trip = _trip(conductor_client)
     dadar = _stop(trip, "Dadar")

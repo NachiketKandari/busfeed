@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     seed_pilot_data: bool = True
     seed_ops_demo: bool = False
     call_mode: str = "mock"
+    # Minutes between a stop arrival and the first outbound call attempt.
+    # Ops can still override one job with the Reschedule now action.
+    call_delay_minutes: int = 8
     company_timezone: str = "Asia/Kolkata"
 
     # auto: Turso when TURSO_DATABASE_URL is set, otherwise local SQLite.

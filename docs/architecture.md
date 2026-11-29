@@ -237,6 +237,18 @@ POST /api/simulator/sessions/{call_id}/turns
 POST /api/simulator/sessions/{call_id}/end
 ```
 
+Pilot call jobs:
+
+```text
+GET  /api/call-jobs
+POST /api/call-jobs/{job_id}/cancel
+POST /api/call-jobs/{job_id}/reschedule-now
+```
+
+`reschedule-now` sets `due_at` to the current time so the worker's normal claim
+path dials on its next poll. It refuses a job that is already queued, dialing or
+terminal, and refuses while calls are paused.
+
 Agent tools and webhook as listed above.
 
 ## 11. Security and consent

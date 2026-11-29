@@ -7,6 +7,7 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from ..config import settings
 from ..domain.enums import (
     AlertSeverity,
     AlertSource,
@@ -28,7 +29,7 @@ from ..domain.models import (
     Trip,
     TripStop,
 )
-from ..domain.policy import CALL_DELAY_MINUTES, CONDUCTOR_ALERT_LIMIT, MAX_CALL_ATTEMPTS
+from ..domain.policy import CONDUCTOR_ALERT_LIMIT, MAX_CALL_ATTEMPTS
 from ..domain.schemas import (
     AlertAcknowledge,
     AlertCreate,
@@ -285,7 +286,7 @@ def _queue_jobs(
             )
         ).all()
     )
-    due_at = now + timedelta(minutes=CALL_DELAY_MINUTES)
+    due_at = now + timedelta(minutes=max(0, settings.call_delay_minutes))
     jobs = [
         CallJob(
             id=f"job_{uuid4().hex}",
@@ -367,7 +368,8 @@ def mark_arrival(db: Session, trip_id: str, stop_id: str) -> ArrivalResult:
     elif jobs_created:
         message = (
             f"Arrival recorded. {jobs_created} call"
-            f"{'s' if jobs_created != 1 else ''} queued for {CALL_DELAY_MINUTES} minutes from now."
+            f"{'s' if jobs_created != 1 else ''} queued for "
+            f"{max(0, settings.call_delay_minutes)} minutes from now."
         )
     else:
         message = (

@@ -6,6 +6,7 @@ import pytest
 from app.config import settings
 from app.db import SessionLocal
 from app.domain.enums import CallJobStatus, CallStatus
+from app.domain.errors import ConflictError
 from app.domain.models import CallAttempt, CallJob, PilotControl, WorkerHeartbeat
 from app.domain.seed import seed_clean_subset
 from app.services.call_jobs import (
@@ -15,6 +16,7 @@ from app.services.call_jobs import (
     finish_attempt,
     process_due_jobs,
     recover_stale_jobs,
+    reschedule_now,
     touch_heartbeat,
     worker_health,
 )
@@ -395,3 +397,73 @@ def test_health_reports_worker_heartbeat(worker_client):
     stale = worker_client.get("/api/health")
     assert stale.status_code == 200
     assert stale.json()["worker"]["ready"] is False
+
+def test_reschedule_now_overrides_the_arrival_timer(worker_client):
+    job_id = _arrive(worker_client)
+    before = _job_state(job_id)
+    assert before["status"] is CallJobStatus.SCHEDULED
+    assert before["due_at"] > utcnow() + timedelta(minutes=7)
+
+    with SessionLocal() as db:
+        out = reschedule_now(db, job_id)
+
+    assert out.id == job_id
+    assert out.status is CallJobStatus.SCHEDULED
+    assert out.due_at <= utcnow() + timedelta(seconds=1)
+
+    outcomes = _process(MockCallProvider("answered"), now=utcnow())
+    assert len(outcomes) == 1
+    assert _job_state(job_id)["attempt_count"] == 1
+
+
+def test_reschedule_now_rejects_a_queued_job(worker_client):
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+    with SessionLocal() as db:
+        assert claim_due_jobs(db, now=utcnow()) == [job_id]
+
+    with SessionLocal() as db, pytest.raises(ConflictError, match="already queued"):
+        reschedule_now(db, job_id)
+
+
+def test_reschedule_now_rejects_a_terminal_job(worker_client):
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+    _process(MockCallProvider("answered"), now=utcnow())
+
+    with SessionLocal() as db, pytest.raises(ConflictError, match="already completed"):
+        reschedule_now(db, job_id)
+
+
+def test_reschedule_now_rejects_paused_calls(worker_client):
+    job_id = _arrive(worker_client)
+    with SessionLocal() as db:
+        control = db.get(PilotControl, "default")
+        assert control is not None
+        control.calls_paused = True
+        db.commit()
+
+    with SessionLocal() as db, pytest.raises(ConflictError, match="paused"):
+        reschedule_now(db, job_id)
+
+
+def test_reschedule_now_endpoint_moves_the_job(worker_client):
+    job_id = _arrive(worker_client)
+
+    response = worker_client.post(f"/api/call-jobs/{job_id}/reschedule-now")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["id"] == job_id
+    assert response.json()["status"] == "scheduled"
+    assert _job_state(job_id)["due_at"] <= utcnow() + timedelta(seconds=1)
+
+def test_mock_provider_ignores_the_demo_number_lock(worker_client, monkeypatch):
+    monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setattr(settings, "test_phone_number", "+919999999999")
+    job_id = _arrive(worker_client)
+    _mark_due(job_id)
+
+    outcomes = _process(MockCallProvider("answered"), now=utcnow())
+
+    assert len(outcomes) == 1
+    assert _job_state(job_id)["status"] is CallJobStatus.COMPLETED

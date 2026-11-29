@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { AlarmClock } from "lucide-react";
 
 import { StatusBadge } from "@/components/Badge";
 import { JobStatusBadge } from "@/components/OpsBadges";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import styles from "@/components/ops.module.css";
+import { clientFetch } from "@/lib/api";
 import { formatClock, formatDateTime } from "@/lib/format";
 import type { OpsCallJob } from "@/lib/ops";
 
@@ -32,10 +36,80 @@ function matchesStatus(call: OpsCallJob, status: string) {
   return call.status === status;
 }
 
-export function TripCalls({ calls }: { calls: OpsCallJob[] }) {
+export function TripCalls({
+  calls,
+  callsPaused,
+}: {
+  calls: OpsCallJob[];
+  callsPaused: boolean;
+}) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [stop, setStop] = useState("all");
+  const [now, setNow] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [requestedId, setRequestedId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function rescheduleNow(jobId: string) {
+    setBusyId(jobId);
+    setActionError(null);
+    try {
+      await clientFetch<OpsCallJob>(`/call-jobs/${jobId}/reschedule-now`, {
+        method: "POST",
+      });
+      setRequestedId(jobId);
+      startTransition(() => router.refresh());
+    } catch (cause) {
+      setActionError(
+        cause instanceof Error ? cause.message : "Could not reschedule the call.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function dueLabel(call: OpsCallJob): string {
+    if (call.status === "queued") {
+      return "Queued — dialling on the next worker pass";
+    }
+    if (call.status === "dialing") {
+      return "Dialling now";
+    }
+    if (call.status === "completed") {
+      return "Completed";
+    }
+    if (call.status === "no_answer") {
+      return "No answer";
+    }
+    if (call.status === "failed") {
+      return "Call failed";
+    }
+    if (call.status === "cancelled") {
+      return "Timer cancelled";
+    }
+    if (now === null) {
+      return `Due ${formatDateTime(call.due_at)}`;
+    }
+    const remaining = Date.parse(call.due_at) - now;
+    if (remaining <= 0) {
+      return "Due now — waiting for the worker";
+    }
+    const total = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return minutes > 0
+      ? `Calls in ${minutes}m ${String(seconds).padStart(2, "0")}s`
+      : `Calls in ${seconds}s`;
+  }
 
   const stops = [...new Set(calls.map((call) => call.stop_name))].sort();
   const needle = query.trim().toLowerCase();
@@ -103,6 +177,12 @@ export function TripCalls({ calls }: { calls: OpsCallJob[] }) {
         </span>
       </div>
 
+      {actionError ? (
+        <p className={styles.inlineError} role="alert">
+          {actionError}
+        </p>
+      ) : null}
+
       {filtered.length === 0 ? (
         <p className={styles.tableEmpty}>No calls match these filters.</p>
       ) : (
@@ -119,11 +199,34 @@ export function TripCalls({ calls }: { calls: OpsCallJob[] }) {
                 <JobStatusBadge status={call.status} />
               </div>
               <div className={styles.callMeta}>
-                <span>Due {formatDateTime(call.due_at)}</span>
                 <span>
                   Attempts {call.attempt_count}/{call.max_attempts}
                 </span>
                 {call.last_error ? <span>{call.last_error}</span> : null}
+              </div>
+              <div className={styles.callFooter}>
+                <span className={styles.callCountdown}>{dueLabel(call)}</span>
+                {call.status === "scheduled" ? (
+                  callsPaused ? (
+                    <span className={styles.callPaused}>Calls paused</span>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => rescheduleNow(call.id)}
+                      disabled={busyId !== null || isPending}
+                      aria-busy={busyId === call.id || isPending}
+                    >
+                      <AlarmClock size={13} />
+                      {busyId === call.id
+                        ? "Requesting…"
+                        : isPending && requestedId === call.id
+                          ? "Refreshing…"
+                          : "Reschedule now"}
+                    </Button>
+                  )
+                ) : null}
               </div>
               {call.attempts.length > 0 ? (
                 <div className={styles.attemptList}>

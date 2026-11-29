@@ -333,6 +333,7 @@ class OpsTripDetailOut(OpsTripListItemOut):
     issues: list[OpsIssueListItemOut]
     alerts: list[OpsAlertOut]
     exceptions: list[ConductorExceptionOut]
+    calls_paused: bool
     server_time: UtcDatetime
 
 

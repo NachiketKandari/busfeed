@@ -394,9 +394,23 @@ demo-use-case catalogue.
   detail page shows the same trace the live agent produces.
 - The active pilot trip (`trp_demo_001`) is untouched.
 
+### Arrival timer override
+
+- `CALL_DELAY_MINUTES` sets the default wait (8 minutes); the per-job action
+  overrides it.
+- Ops can see a live countdown in the trip's Call coverage panel and click
+  `Reschedule now` to move a scheduled job's `due_at` to the current time.
+- `POST /api/call-jobs/{job_id}/reschedule-now` only accepts a scheduled job and
+  refuses queued, dialing, terminal and paused-call states. A conditional update
+  means a worker claim cannot be overwritten.
+- Trip detail now returns `calls_paused`, so the action is replaced by
+  `Calls paused` while the kill switch is on.
+- Tests cover the service, the API endpoint, the arrival-to-dial path and the
+  paused/queued/terminal rejections.
+
 ### Verification
 
-- Backend tests: 82 passed, including the live provider payload, non-terminal
+- Backend tests: 89 passed, including the live provider payload, non-terminal
   attempt handling, token gates, trip context, feedback/issue writes, urgent
   mismatch/safety alerts, idempotent tool calls, allowlist and demo-number
   blocks, webhook finalization, the one-retry policy, fallback feedback without

@@ -152,7 +152,7 @@ pilot, never on a public dashboard.
    ```
    The script creates the agent with the four pilot tools, points its webhook at `API_PUBLIC_URL/api/webhooks/bolna`, and writes `BOLNA_AGENT_ID` back to `.env` without printing the full id. After any agent change, run `python scripts/sync_bolna_agent.py check` to catch drift between the repo and the live agent.
 4. **Start the live stack.** Set `CALL_MODE=live` and `WORKER_PROVIDER=bolna`, then start the API and worker. `GET /api/integrations/status` should report `live_call_ready: true`.
-5. **One real call.** Resume calls, mark the tester's stop arrived in the conductor view, and wait eight minutes. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes.
+5. **One real call.** Resume calls, mark the tester's stop arrived in the conductor view, and wait eight minutes. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes. The ops trip page shows the countdown and a **Reschedule now** button that overrides the wait and dials on the next worker pass.
 6. **Stop immediately** with the ops Pause calls button. It cancels scheduled and queued jobs and prevents new dials; it does not hang up a call already in progress.
 
 Only numbers on the private allowlist can be dialled, and demo mode additionally locks the dial to `TEST_PHONE_NUMBER`. Synthetic manifest numbers are blocked at scheduling and again immediately before dialling.
@@ -171,6 +171,7 @@ Copy `.env.example` to `.env` only when you need to override the demo. Do not co
 | --- | --- |
 | `DB_BACKEND` | `auto` (default), `sqlite`, or `turso`; Docker defaults to `sqlite` |
 | `CALL_MODE` | `mock` (default) or `live` |
+| `CALL_DELAY_MINUTES` | Minutes between a stop arrival and the first call, default 8; ops can override one job with Reschedule now |
 | `DATABASE_URL` | SQLite by default; set a Supabase/Postgres URL for hosted Postgres |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Turso/libSQL for the hosted private pilot; local SQLite remains the default |
 | `SEED_PILOT_DATA` | Seed the clean pilot trip on local SQLite at startup |

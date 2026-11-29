@@ -206,11 +206,15 @@ def claim_due_jobs(
     return claimed
 
 
-def _dial_block_reason(db: Session, passenger: Passenger) -> str | None:
+def _dial_block_reason(
+    db: Session, passenger: Passenger, *, enforce_demo_lock: bool = True
+) -> str | None:
     """Re-check the private pilot gate immediately before dialling.
 
     The manifest seed already filters to live testers, but the allowlist and
-    the demo test-number lock can change between scheduling and dialling.
+    the demo test-number lock can change between scheduling and dialling. The
+    lock is skipped for the mock provider, which never touches the phone
+    network.
     """
     if not passenger.is_live_tester:
         return "Blocked: passenger is not a live tester."
@@ -221,7 +225,7 @@ def _dial_block_reason(db: Session, passenger: Passenger) -> str | None:
     )
     if passenger.phone_e164 not in active:
         return "Blocked: number is not on the live-test allowlist."
-    if settings.demo_mode and settings.test_phone_number:
+    if enforce_demo_lock and settings.demo_mode and settings.test_phone_number:
         test_number = normalize_e164(settings.test_phone_number)
         if test_number and normalize_e164(passenger.phone_e164) != test_number:
             return "Blocked: demo mode only dials TEST_PHONE_NUMBER."
@@ -254,7 +258,9 @@ def begin_attempt(
 
     manifest = job.manifest_passenger
     passenger = manifest.passenger
-    blocked = _dial_block_reason(db, passenger)
+    blocked = _dial_block_reason(
+        db, passenger, enforce_demo_lock=provider_name != "mock"
+    )
     if blocked is not None:
         job.status = CallJobStatus.CANCELLED
         job.last_error = blocked
@@ -509,6 +515,42 @@ def cancel_job(
             attempt.ended_at = utcnow()
     db.commit()
     return call_job_out(job)
+
+
+def reschedule_now(db: Session, job_id: str) -> CallJobOut:
+    """Move a scheduled call to the front of the queue.
+
+    The ops workspace uses this to override the arrival timer.
+    Only a job that has not been claimed by the worker can be moved; setting
+    ``due_at`` to now keeps the normal claim path and its idempotency intact.
+    """
+    job = _load_job(db, job_id)
+    if calls_paused(db):
+        raise ConflictError("Calls are paused. Resume calls before dialling.")
+    if job.status == CallJobStatus.QUEUED:
+        raise ConflictError("This call is already queued for the next worker pass.")
+    if job.status == CallJobStatus.DIALING:
+        raise ConflictError("This call is already dialing.")
+    if job.status != CallJobStatus.SCHEDULED:
+        raise ConflictError(f"This job is already {job.status.value}.")
+
+    now = utcnow()
+    updated = db.execute(
+        update(CallJob)
+        .where(
+            CallJob.id == job.id,
+            CallJob.status == CallJobStatus.SCHEDULED,
+        )
+        .values(due_at=now, updated_at=now)
+        .returning(CallJob.id)
+    ).scalar_one_or_none()
+    if updated is None:
+        db.rollback()
+        raise ConflictError("This call changed state before it could be rescheduled.")
+
+    db.commit()
+    db.expire_all()
+    return call_job_out(_load_job(db, job_id))
 
 
 def _cancel_queued_job(db: Session, job_id: str, *, reason: str, now: datetime) -> None:

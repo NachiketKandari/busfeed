@@ -248,7 +248,7 @@ export default async function TripDetailPage({
               description="Mark a stop arrival on the conductor view to create call jobs."
             />
           ) : (
-            <TripCalls calls={trip.calls} />
+            <TripCalls calls={trip.calls} callsPaused={trip.calls_paused} />
           )}
         </Panel>
 
