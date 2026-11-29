@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 
 import { AlertActions } from "@/components/AlertActions";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/Badge";
+import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import {
   AlertTypeBadge,
@@ -24,6 +26,7 @@ import {
   TripStatusBadge,
 } from "@/components/OpsBadges";
 import { KpiStrip } from "@/components/KpiStrip";
+import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { PilotStrip } from "@/components/PilotStrip";
@@ -77,12 +80,12 @@ export default async function OpsHomePage() {
         }
         actions={
           <>
-            <Link href="/trips" className="button button-small button-ghost">
+            <ButtonLink href="/trips">
               <BusFront size={14} /> All trips
-            </Link>
-            <Link href="/feedback" className="button button-small button-primary">
+            </ButtonLink>
+            <ButtonLink href="/feedback" variant="default">
               <MessageSquareText size={14} /> Read feedback
-            </Link>
+            </ButtonLink>
           </>
         }
       />
@@ -265,12 +268,15 @@ export default async function OpsHomePage() {
                       </span>
                       <span>{trip.manifest_total} riders</span>
                     </div>
-                    <div className={styles.progressTrack}>
-                      <span
-                        className={styles.progressFill}
-                        style={{ width: `${percent(trip.stops_completed, trip.stops_total)}%` }}
-                      />
-                    </div>
+                    <Progress
+                      value={percent(trip.stops_completed, trip.stops_total)}
+                      aria-label={`${trip.route} trip progress`}
+                      className={
+                        active
+                          ? "h-[5px] gap-0 [&_[data-slot=progress-track]]:h-[5px] [&_[data-slot=progress-track]]:bg-white/15 [&_[data-slot=progress-indicator]]:bg-[var(--orange)]"
+                          : "h-[5px] gap-0 [&_[data-slot=progress-track]]:h-[5px] [&_[data-slot=progress-track]]:bg-[var(--surface-3)] [&_[data-slot=progress-indicator]]:bg-[var(--orange)]"
+                      }
+                    />
                     <div className={styles.tripStats}>
                       <span>
                         <strong>{trip.calls_completed}</strong> completed
@@ -305,9 +311,9 @@ export default async function OpsHomePage() {
             <h2>What riders actually said.</h2>
             <p>Latest completed calls.</p>
           </div>
-          <Link href="/feedback" className="button button-small button-ghost">
+          <ButtonLink href="/feedback">
             Full feedback list <ArrowUpRight size={13} />
-          </Link>
+          </ButtonLink>
         </div>
 
         {data.recent_feedback.length === 0 ? (
@@ -332,7 +338,11 @@ export default async function OpsHomePage() {
               {data.recent_feedback.map((row) => (
                 <Link key={row.call_id} href={`/feedback/${row.call_id}`} className={styles.feedbackRow}>
                   <span className={styles.personLine}>
-                    <span className={styles.avatar}>{initials(row.passenger_name)}</span>
+                    <Avatar className="size-7">
+                      <AvatarFallback className="bg-[var(--surface-3)] text-[10px] font-extrabold text-[var(--forest-2)]">
+                        {initials(row.passenger_name)}
+                      </AvatarFallback>
+                    </Avatar>
                     <span className={styles.personCopy}>
                       <strong>{row.passenger_name}</strong>
                       <span>

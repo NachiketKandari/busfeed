@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { ArrowLeft, SearchX } from "lucide-react";
+
+import { ButtonLink } from "@/components/ButtonLink";
 
 export default function NotFound() {
   return (
@@ -12,12 +13,10 @@ export default function NotFound() {
         <h1>That record isn&apos;t in the feedback loop.</h1>
         <p>The feedback, issue or trip may have been removed when the demo workspace was reset.</p>
         <div className="unavailable-actions">
-          <Link href="/" className="button button-primary">
+          <ButtonLink href="/" variant="default" size="default">
             <ArrowLeft size={15} /> Back to overview
-          </Link>
-          <Link href="/trips" className="button button-ghost">
-            View trips
-          </Link>
+          </ButtonLink>
+          <ButtonLink href="/trips">View trips</ButtonLink>
         </div>
       </div>
     </div>

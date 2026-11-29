@@ -16,13 +16,13 @@ import {
 
 import { AlertActions } from "@/components/AlertActions";
 import { AlertStatusBadge, AlertTypeBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ButtonLink } from "@/components/ButtonLink";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
-import { buttonVariants } from "@/components/ui/button";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import {
   formatDateTime,
   formatTranscriptTime,
@@ -92,19 +92,13 @@ export default async function FeedbackDetailPage({
         }
         actions={
           <>
-            <Link
-              href={`/trips/${feedback.trip_id}`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
-            >
+            <ButtonLink href={`/trips/${feedback.trip_id}`}>
               <BusFront size={14} /> View trip
-            </Link>
+            </ButtonLink>
             {feedback.issue ? (
-              <Link
-                href={`/issues/${feedback.issue.id}`}
-                className={buttonVariants({ size: "sm" })}
-              >
+              <ButtonLink href={`/issues/${feedback.issue.id}`} variant="default">
                 <CircleAlert size={14} /> Open issue
-              </Link>
+              </ButtonLink>
             ) : null}
           </>
         }
@@ -124,7 +118,11 @@ export default async function FeedbackDetailPage({
                 {feedback.provider}
               </p>
             </div>
-            <span className={styles.avatar}>{initials(feedback.passenger_name)}</span>
+            <Avatar className="size-7">
+              <AvatarFallback className="bg-[var(--surface-3)] text-[10px] font-extrabold text-[var(--forest-2)]">
+                {initials(feedback.passenger_name)}
+              </AvatarFallback>
+            </Avatar>
           </div>
 
           {feedback.transcript.length === 0 ? (

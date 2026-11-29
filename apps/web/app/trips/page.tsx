@@ -9,8 +9,10 @@ import {
   Users,
 } from "lucide-react";
 
+import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
+import { Progress } from "@/components/ui/progress";
 import { TripStatusBadge } from "@/components/OpsBadges";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
@@ -107,9 +109,7 @@ export default async function TripsPage({
             title="No trips match that status."
             description="Clear the filter or seed a trip to see the board."
             action={
-              <Link href="/trips" className="button button-small button-ghost">
-                Clear filter
-              </Link>
+              <ButtonLink href="/trips">Clear filter</ButtonLink>
             }
           />
         </div>
@@ -154,12 +154,11 @@ export default async function TripsPage({
                     </span>
                     <span>{percent(trip.stops_completed, trip.stops_total)}%</span>
                   </div>
-                  <div className={styles.progressTrack}>
-                    <span
-                      className={styles.progressFill}
-                      style={{ width: `${percent(trip.stops_completed, trip.stops_total)}%` }}
-                    />
-                  </div>
+                  <Progress
+                    value={percent(trip.stops_completed, trip.stops_total)}
+                    aria-label={`${trip.route} trip progress`}
+                    className="h-[5px] gap-0 [&_[data-slot=progress-track]]:h-[5px] [&_[data-slot=progress-track]]:bg-[var(--surface-3)] [&_[data-slot=progress-indicator]]:bg-[var(--orange)]"
+                  />
                 </div>
 
                 <div className={styles.tripHeroStats}>

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, MessageSquareText, Star } from "lucide-react";
 
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/Badge";
+import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
 import {
@@ -13,10 +15,8 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
 import { Panel } from "@/components/Panel";
-import { buttonVariants } from "@/components/ui/button";
 import styles from "@/components/ops.module.css";
 import { safeServerFetch } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 import { initials } from "@/lib/ops";
 import type { OpsFeedbackSummary } from "@/lib/ops";
@@ -100,12 +100,9 @@ export default async function FeedbackPage({
           </>
         }
         actions={
-          <Link
-            href="/issues"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
-          >
+          <ButtonLink href="/issues">
             Open issue queue <ArrowRight size={13} />
-          </Link>
+          </ButtonLink>
         }
       />
 
@@ -201,12 +198,7 @@ export default async function FeedbackPage({
               title="No feedback matches those filters."
               description="Try a different rating, language or issue filter."
               action={
-                <Link
-                  href="/feedback"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "border-border")}
-                >
-                  Clear filters
-                </Link>
+                <ButtonLink href="/feedback">Clear filters</ButtonLink>
               }
             />
           </div>
@@ -229,7 +221,11 @@ export default async function FeedbackPage({
                   className={styles.feedbackRow}
                 >
                   <span className={styles.personLine}>
-                    <span className={styles.avatar}>{initials(row.passenger_name)}</span>
+                    <Avatar className="size-7">
+                      <AvatarFallback className="bg-[var(--surface-3)] text-[10px] font-extrabold text-[var(--forest-2)]">
+                        {initials(row.passenger_name)}
+                      </AvatarFallback>
+                    </Avatar>
                     <span className={styles.personCopy}>
                       <strong>{row.passenger_name}</strong>
                       <span>

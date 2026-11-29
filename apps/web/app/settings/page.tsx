@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { Activity, ArrowLeft, Server, ShieldCheck, Users } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
+import { ButtonLink } from "@/components/ButtonLink";
 import { PageHeader } from "@/components/PageHeader";
 import { PageUnavailable } from "@/components/PageUnavailable";
+import { Panel } from "@/components/Panel";
 import { PilotStrip } from "@/components/PilotStrip";
 import { StatCard } from "@/components/StatCard";
 import styles from "@/components/ops.module.css";
@@ -61,15 +62,15 @@ export default async function SettingsPage() {
           </>
         }
         actions={
-          <Link href="/" className="button button-small button-ghost">
+          <ButtonLink href="/">
             <ArrowLeft size={14} /> Ops home
-          </Link>
+          </ButtonLink>
         }
       />
 
       <PilotStrip pilot={pilot} worker={worker} />
 
-      <div className="stat-grid">
+      <div className="mb-[18px] grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="Allowlist"
           value={pilot.allowlist_entries}
@@ -101,7 +102,7 @@ export default async function SettingsPage() {
         />
       </div>
 
-      <section className={`card ${styles.panel}`}>
+      <Panel>
         <div className={styles.panelHead}>
           <div>
             <div className={styles.panelKicker}>
@@ -133,12 +134,9 @@ export default async function SettingsPage() {
             <strong>{pilot.reason ?? "None"}</strong>
           </div>
         </div>
-      </section>
+      </Panel>
 
-      <section
-        id="integrations"
-        className={`card ${styles.panel} settings-connections`}
-      >
+      <Panel id="integrations" className="settings-connections">
         <div className={styles.panelHead}>
           <div>
             <div className={styles.panelKicker}>
@@ -182,7 +180,7 @@ export default async function SettingsPage() {
             {integrationResult.error ?? "Connection status is unavailable."}
           </p>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

@@ -60,8 +60,24 @@ The shadcn CLI's dependency step on this machine looked for a local
 removed after scaffolding. If `shadcn add` fails the same way later, reinstall it
 temporarily, add the components, then remove it again.
 
+## Phase 1 progress
+
+- Added `ButtonLink`, a single shadcn `buttonVariants` wrapper for navigation actions.
+  All page-header actions on Home, Feedback, Issues, Trips, Settings and the 404 page
+  now use it.
+- `StatCard` is now a compact shadcn `Card` (112px on Settings instead of the old
+  154px decorative cards). The Settings grid uses Tailwind instead of `.stat-grid`.
+- `Avatar` is used for feedback rider initials; `Progress` replaces the custom trip
+  bars on Home and Trips, with an accessible name per trip.
+- Settings runtime/connection sections now use the branded `Panel`.
+- `EmptyState`, `PageHeader` and the KPI strip remain intentionally custom; they carry
+  product-specific layout rather than generic primitive behavior.
+
+Verification after Phase 1: 0 axe violations on Home, Settings, Trips, Feedback and
+Issues at 1440px; 0 on Home and Feedback at 390px; no horizontal overflow.
+
 ## Next
 
-Phase 1 — shared primitives: PageHeader, EmptyState, StatCard/KPI wrappers, Avatar,
-Breadcrumb, Progress, Tooltip, and the remaining panel headers. Migrate the rest of
-Home, Issues, Trips and Settings. Keep the conductor flow until Phase 5.
+Phase 2 — shell: shadcn sidebar/tooltip/breadcrumb behaviour, preserving the existing
+cookie and 72px rail. Then Phase 3 data screens, Phase 4 forms/details, Phase 5
+conductor.

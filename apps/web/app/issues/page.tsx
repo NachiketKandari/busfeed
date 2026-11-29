@@ -7,6 +7,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterLink } from "@/components/FilterLink";
 import { CategoryBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
@@ -113,9 +114,9 @@ export default async function IssuesPage({
           </>
         }
         actions={
-          <Link href="/feedback" className="button button-small button-ghost">
+          <ButtonLink href="/feedback">
             Trace to feedback <ArrowRight size={13} />
-          </Link>
+          </ButtonLink>
         }
       />
 
@@ -203,9 +204,7 @@ export default async function IssuesPage({
               title="No issues match those filters."
               description="Clear the filters or wait for the next call to raise an issue."
               action={
-                <Link href="/issues" className="button button-small button-ghost">
-                  Clear filters
-                </Link>
+                <ButtonLink href="/issues">Clear filters</ButtonLink>
               }
             />
           </div>
