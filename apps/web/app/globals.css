@@ -57,13 +57,13 @@
   --secondary-foreground: #1b2f26;
   --muted: #ede6d9;
   --muted-foreground: var(--text-muted);
-  --accent: var(--orange-soft);
-  --accent-foreground: #6b3a16;
+  --accent: var(--green-soft);
+  --accent-foreground: #1e5c43;
   --destructive: #a63a24;
   --destructive-foreground: #fff8f2;
   --border: var(--line);
   --input: #8f806c;
-  --ring: #b75d1d;
+  --ring: var(--green);
   --chart-1: #0d3529;
   --chart-2: #2b7a5b;
   --chart-3: #4f8490;
@@ -72,12 +72,12 @@
   --radius: 0.25rem;
   --sidebar: var(--forest);
   --sidebar-foreground: #f1eadd;
-  --sidebar-primary: var(--orange);
-  --sidebar-primary-foreground: #10231b;
+  --sidebar-primary: var(--green);
+  --sidebar-primary-foreground: #f1eadd;
   --sidebar-accent: #1b4a3a;
   --sidebar-accent-foreground: #f1eadd;
   --sidebar-border: #2a4d40;
-  --sidebar-ring: #e09355;
+  --sidebar-ring: var(--green);
 }
 
 * {
@@ -129,7 +129,7 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 
@@ -246,7 +246,7 @@ svg {
 .brand-icon {
   width: 35px;
   height: 35px;
-  color: var(--orange);
+  color: var(--green);
   flex: 0 0 auto;
 }
 
@@ -265,7 +265,7 @@ svg {
 }
 
 .brand-period {
-  color: var(--orange);
+  color: var(--green);
 }
 
 .sidebar .sidebar-close,
@@ -607,7 +607,7 @@ svg {
 }
 
 .topbar-mode .live-dot {
-  background: var(--orange);
+  background: var(--green);
 }
 
 .content {
@@ -951,7 +951,7 @@ svg {
 @media (hover: hover) and (pointer: fine) {
   .text-link:hover,
   .text-button:hover {
-    color: var(--orange-deep);
+    color: var(--forest-2);
   }
 
   .text-link:hover svg {
@@ -4286,7 +4286,7 @@ svg {
 }
 
 .switch-label:focus-within .toggle {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 

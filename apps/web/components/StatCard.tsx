@@ -46,7 +46,7 @@ export function StatCard({
           <span
             className={cn(
               "grid size-7 shrink-0 place-items-center",
-              dark ? "text-[#f0c08f]" : "text-[var(--orange-deep)]",
+              dark ? "text-[#a9d3bf]" : "text-[var(--green)]",
             )}
           >
             {icon}

@@ -137,7 +137,6 @@ export function AppShell({
           </button>
         </div>
 
-        <div className="workspace-label">Operations workspace</div>
         <nav className="nav" aria-label="Main navigation">
           <div className="nav-label">Operations</div>
           {NAV.map((item) => {
