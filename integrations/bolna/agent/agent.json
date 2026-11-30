@@ -25,7 +25,7 @@
         "call_terminate": 300,
         "auto_reschedule": false,
         "optimize_latency": true,
-        "incremental_delay": 200,
+        "incremental_delay": 700,
         "ambient_noise_track": null,
         "call_hangup_message": {
           "hi": "कॉल अब end हो जाएगी. Thanks, bye!"
@@ -38,20 +38,20 @@
         "call_cancellation_prompt": "The call is complete when the passenger has confirmed the summary or said goodbye.",
         "disallow_unknown_numbers": false,
         "language_detection_turns": null,
-        "noise_cancellation_level": 85,
+        "noise_cancellation_level": 75,
         "voicemail_check_interval": 7,
         "voicemail_detection_time": null,
         "check_user_online_message": {
           "hi": "Hello, आप line पर हैं?"
         },
-        "backchanneling_message_gap": 5,
-        "backchanneling_start_delay": 5,
+        "backchanneling_message_gap": 8,
+        "backchanneling_start_delay": 7,
         "generate_precise_transcript": null,
-        "interruption_backoff_period": 100,
+        "interruption_backoff_period": 400,
         "voicemail_detection_duration": 30,
         "discard_pre_welcome_utterance": false,
         "voicemail_min_transcript_length": 7,
-        "number_of_words_for_interruption": 1,
+        "number_of_words_for_interruption": 2,
         "trigger_user_online_message_after": 9
       },
       "tools_config": {
@@ -342,10 +342,10 @@
           "audio_format": "wav",
           "provider_config": {
             "model": "bulbul:v4-flash",
-            "speed": 1.2,
-            "voice": "Ishita (Customer Expressive) [code-mixed]",
+            "speed": 1.0,
+            "voice": "Ishita (Customer) [code-mixed]",
             "language": "hi",
-            "voice_id": "ishita_enhi_customer_expressive"
+            "voice_id": "ishita_enhi_customer"
           }
         },
         "transcriber": {
@@ -358,7 +358,10 @@
           "keywords": "Sahyadri Roadways, Pune Station, Wakad, Hinjewadi, Talegaon, Lonavala, Khandala, Vashi, Dadar, Mumbai Central",
           "language": "hi",
           "provider": "sarvam",
-          "endpointing": 300,
+          "endpointing": 700,
+          "delay": "medium",
+          "vad_threshold": 0.5,
+          "hinglish_mode": false,
           "multilingual": null,
           "sampling_rate": 16000,
           "noise_reduction": false,
@@ -374,19 +377,19 @@
                 "provider": "sarvam",
                 "provider_config": {
                   "model": "bulbul:v4-flash",
-                  "speed": 1.2,
-                  "voice": "Ishita (Customer Expressive) [code-mixed]",
-                  "voice_id": "ishita_enhi_customer_expressive"
+                  "speed": 1.0,
+                  "voice": "Ishita (Customer) [code-mixed]",
+                  "voice_id": "ishita_enhi_customer"
                 }
               },
-              "welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. Aap abhi baat kar sakte hain?"
+              "welcome_message": null
             },
             "mr": {
               "synthesizer": {
                 "provider": "sarvam",
                 "provider_config": {
                   "model": "bulbul:v3",
-                  "speed": 1.2,
+                  "speed": 1.0,
                   "voice": "Priya",
                   "voice_id": "priya"
                 }
@@ -398,7 +401,7 @@
                 "provider": "sarvam",
                 "provider_config": {
                   "model": "bulbul:v3",
-                  "speed": 1.2,
+                  "speed": 1.0,
                   "voice": "Priya",
                   "voice_id": "priya"
                 }

@@ -166,7 +166,7 @@ def test_diff_reports_the_changed_path() -> None:
     assert [diff.path for diff in diffs] == [
         "tasks[0].tools_config.transcriber.model"
     ]
-    assert "nova-3" in diffs[0].render()
+    assert "saaras:v4" in diffs[0].render()
     assert "nova-2" in diffs[0].render()
 
 
