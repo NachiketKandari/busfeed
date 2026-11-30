@@ -368,8 +368,9 @@ def apply_webhook(db: Session, call: Call, payload: BolnaWebhookPayload) -> dict
     if payload.conversation_duration is not None:
         call.duration_seconds = int(payload.conversation_duration)
     if payload.total_cost is not None:
-        call.cost_amount = float(payload.total_cost)
-        call.cost_currency = "INR"
+        # Bolna reports total_cost in US cents.
+        call.cost_amount = float(payload.total_cost) / 100.0
+        call.cost_currency = "USD"
 
     feedback = None
     if status == "completed":

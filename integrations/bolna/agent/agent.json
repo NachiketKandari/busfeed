@@ -22,7 +22,7 @@
         "ambient_noise": false,
         "inbound_limit": -1,
         "backchanneling": false,
-        "call_terminate": 180,
+        "call_terminate": 300,
         "auto_reschedule": false,
         "optimize_latency": true,
         "incremental_delay": 200,

@@ -384,14 +384,16 @@ def apply_live_webhook(
             attempt.summary = payload.summary
 
     duration = _number(payload.conversation_duration)
-    cost = _number(payload.total_cost)
+    # Bolna reports total_cost in US cents; store dollars so every reader agrees.
+    cost_cents = _number(payload.total_cost)
     result = CallResult(
         status=status,
         provider_call_id=execution_id,
         error=_terminal_error(status),
         duration_seconds=max(0, int(duration or 0)),
         summary=payload.summary,
-        cost_amount=max(0.0, cost or 0.0),
+        cost_amount=max(0.0, (cost_cents or 0.0) / 100.0),
+        cost_currency="USD",
     )
     outcome = finalize_live_attempt(db, attempt.id, result, commit=False)
     db.commit()

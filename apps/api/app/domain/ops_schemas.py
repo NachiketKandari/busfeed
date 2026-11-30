@@ -430,6 +430,9 @@ class OpsCallBudgetOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     configured_inr: float | None
+    wallet_usd: float | None
+    wallet_inr: float | None
+    usd_inr_rate: float = Field(gt=0)
     spent_inr: float
     remaining_inr: float | None
     talked_minutes: float

@@ -336,6 +336,9 @@ export interface WorkerHealth {
 
 export interface OpsCallBudget {
   configured_inr: number | null;
+  wallet_usd: number | null;
+  wallet_inr: number | null;
+  usd_inr_rate: number;
   spent_inr: number;
   remaining_inr: number | null;
   talked_minutes: number;

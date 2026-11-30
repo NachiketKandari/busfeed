@@ -174,8 +174,9 @@ commit `.env`.
 | `DB_BACKEND` | `auto` (default), `sqlite`, or `turso`; Docker defaults to `sqlite` |
 | `CALL_MODE` | `mock` (default) or `live` |
 | `CALL_DELAY_MINUTES` | Minutes between a stop arrival and the first call, default 8 |
-| `CALL_BUDGET_INR` | Self-imposed real-call budget; 0 hides the dashboard readout |
-| `CALL_MAX_SECONDS` | Per-call hard cap, default 180; keep in step with the agent |
+| `CALL_BUDGET_INR` | Optional self-imposed cap; the live wallet is shown when reachable |
+| `CALL_MAX_SECONDS` | Per-call hard cap, default 300; keep in step with the agent |
+| `USD_INR_RATE` | Rate used to show Bolna's USD wallet and cost in rupees, default 92 |
 | `DATABASE_URL` | SQLite by default; set a PostgreSQL URL for a hosted database |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Turso/libSQL for a hosted database |
 | `SEED_LEGACY_DATA` | Seed the legacy tables on local SQLite |

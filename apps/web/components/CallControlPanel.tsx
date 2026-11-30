@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { IndianRupee, PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
+import { IndianRupee, PauseCircle, PlayCircle, Radio, Server, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/ui/button";
@@ -45,9 +45,11 @@ export function CallControlPanel({
   const budgetTitle =
     !budget
       ? ""
-      : budget.configured_inr === null
-        ? "No test budget configured. Set CALL_BUDGET_INR to show what is left."
-        : `₹${budget.spent_inr.toFixed(2)} of ₹${budget.configured_inr.toFixed(2)} used across ${budget.calls_completed} call${budget.calls_completed === 1 ? "" : "s"} · ${budget.talked_minutes} min talked · ${capMinutes} min cap per call`;
+      : budget.wallet_usd !== null
+        ? `$${budget.wallet_usd.toFixed(2)} wallet (₹${budget.wallet_inr?.toFixed(0)}) · ₹${budget.spent_inr.toFixed(2)} spent across ${budget.calls_completed} call${budget.calls_completed === 1 ? "" : "s"} · ${budget.talked_minutes} min talked · ${capMinutes} min cap per call`
+        : budget.configured_inr === null
+          ? "No wallet or budget available yet."
+          : `₹${budget.spent_inr.toFixed(2)} of ₹${budget.configured_inr.toFixed(2)} used across ${budget.calls_completed} call${budget.calls_completed === 1 ? "" : "s"} · ${budget.talked_minutes} min talked · ${capMinutes} min cap per call`;
 
   async function toggle() {
     setBusy(true);
@@ -96,6 +98,15 @@ export function CallControlPanel({
           <span title={budgetTitle}>
             <Badge tone={budgetTone}>
               <IndianRupee size={11} /> {budgetLabel}
+            </Badge>
+          </span>
+        ) : null}
+        {budget && budget.spent_inr > 0 ? (
+          <span
+            title={`₹${budget.spent_inr.toFixed(2)} across ${budget.calls_completed} completed call${budget.calls_completed === 1 ? "" : "s"} · ${budget.talked_minutes} min talked`}
+          >
+            <Badge tone="neutral">
+              <Wallet size={11} /> ₹{budget.spent_inr.toFixed(2)} spent
             </Badge>
           </span>
         ) : null}

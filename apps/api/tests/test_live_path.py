@@ -161,7 +161,7 @@ def _webhook(
             {"role": "user", "content": "The bus was late, 2 out of 5."},
         ],
         "conversation_duration": 91,
-        "total_cost": 1.25,
+        "total_cost": 8.57,
         "user_data": {"call_attempt_id": attempt_id, "trip_id": TRIP_ID},
     }
     payload.update(overrides)
@@ -268,7 +268,8 @@ def test_live_call_stays_dialing_until_completed_webhook(live_client):
     assert job.status is CallJobStatus.COMPLETED
     assert job.attempts[0].status is CallStatus.COMPLETED
     assert job.attempts[0].duration_seconds == 91
-    assert job.attempts[0].cost_amount == pytest.approx(1.25)
+    assert job.attempts[0].cost_amount == pytest.approx(0.0857)
+    assert job.attempts[0].cost_currency == "USD"
     assert len(job.attempts[0].turns) == 2
     assert job.attempts[0].provider_data is not None
 

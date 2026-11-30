@@ -361,12 +361,14 @@ def test_home_reports_the_call_budget(ops_client, monkeypatch):
     from app.config import settings
 
     monkeypatch.setattr(settings, "call_budget_inr", 200.0)
-    monkeypatch.setattr(settings, "call_max_seconds", 180)
+    monkeypatch.setattr(settings, "call_max_seconds", 300)
 
     budget = _home(ops_client)["budget"]
 
     assert budget["configured_inr"] == 200.0
-    assert budget["per_call_cap_seconds"] == 180
+    assert budget["per_call_cap_seconds"] == 300
+    assert budget["wallet_usd"] is None
+    assert budget["usd_inr_rate"] > 0
     assert budget["spent_inr"] >= 0
     assert budget["remaining_inr"] == round(200.0 - budget["spent_inr"], 2)
     # The seeded demo calls are mock provider, so nothing is billed.

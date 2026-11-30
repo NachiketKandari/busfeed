@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
+from time import monotonic
 from uuid import uuid4
 
+import httpx
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -1371,15 +1373,47 @@ def trip_audit(
     return [_audit_out(event) for event in events]
 
 
-def _call_budget(db: Session) -> OpsCallBudgetOut:
-    """What is left of the configured real-call budget.
+_WALLET_CACHE: tuple[float, float | None] | None = None
+_WALLET_TTL_SECONDS = 60.0
 
-    Mock-provider attempts are excluded so a zero-key demo still reads as
-    "nothing spent". Rates come from the attempts the provider actually billed,
-    so the estimate sharpens after the first real call.
+
+def _bolna_wallet_usd() -> float | None:
+    """Live wallet balance from Bolna, in dollars, cached to keep home fast.
+
+    Bolna reports both the wallet and per-execution cost in cents; both are
+    normalised to dollars at this edge. A failure returns None rather than
+    blocking the dashboard.
     """
-    configured = settings.call_budget_inr if settings.call_budget_inr > 0 else None
-    spent, seconds, calls = db.execute(
+    global _WALLET_CACHE
+    if settings.worker_provider != "bolna" or not settings.bolna_api_key:
+        return None
+    now = monotonic()
+    if _WALLET_CACHE is not None and now - _WALLET_CACHE[0] < _WALLET_TTL_SECONDS:
+        return _WALLET_CACHE[1]
+    wallet: float | None = None
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            response = client.get(
+                f"{settings.bolna_api_base_url.rstrip('/')}/user/me",
+                headers={"Authorization": f"Bearer {settings.bolna_api_key}"},
+            )
+            response.raise_for_status()
+            wallet = float(response.json()["wallet"]) / 100.0
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        wallet = None
+    _WALLET_CACHE = (now, wallet)
+    return wallet
+
+
+def _call_budget(db: Session) -> OpsCallBudgetOut:
+    """What is left to test with.
+
+    The provider wallet is the source of truth when it is reachable; the
+    self-imposed CALL_BUDGET_INR is the fallback. Amounts are stored in USD
+    (Bolna reports cents) and shown in INR at USD_INR_RATE.
+    """
+    fx = settings.usd_inr_rate
+    spent_usd, seconds, calls = db.execute(
         select(
             func.coalesce(func.sum(CallAttempt.cost_amount), 0.0),
             func.coalesce(
@@ -1402,35 +1436,53 @@ def _call_budget(db: Session) -> OpsCallBudgetOut:
             ),
         ).where(CallAttempt.provider != "mock")
     ).one()
-    spent_inr = float(spent or 0.0)
+    spent_usd = float(spent_usd or 0.0)
     talked_seconds = int(seconds or 0)
     calls_completed = int(calls or 0)
 
-    rate = spent_inr / (talked_seconds / 60) if talked_seconds > 0 else None
-    average = spent_inr / calls_completed if calls_completed > 0 else None
-    remaining = (
-        max(0.0, configured - spent_inr) if configured is not None else None
-    )
+    wallet_usd = _bolna_wallet_usd()
+    configured = settings.call_budget_inr if settings.call_budget_inr > 0 else None
+
+    if wallet_usd is not None:
+        remaining_usd = max(0.0, wallet_usd)
+    elif configured is not None:
+        remaining_usd = max(0.0, configured / fx - spent_usd)
+    else:
+        remaining_usd = None
+
+    rate_usd = spent_usd / (talked_seconds / 60) if talked_seconds > 0 else None
+    average_usd = spent_usd / calls_completed if calls_completed > 0 else None
     remaining_minutes = (
-        remaining / rate if remaining is not None and rate and rate > 0 else None
+        remaining_usd / rate_usd
+        if remaining_usd is not None and rate_usd and rate_usd > 0
+        else None
     )
     calls_left = (
-        int(remaining // average)
-        if remaining is not None and average and average > 0
+        int(remaining_usd // average_usd)
+        if remaining_usd is not None and average_usd and average_usd > 0
         else None
     )
 
     return OpsCallBudgetOut(
         configured_inr=round(configured, 2) if configured is not None else None,
-        spent_inr=round(spent_inr, 2),
-        remaining_inr=round(remaining, 2) if remaining is not None else None,
+        wallet_usd=round(wallet_usd, 2) if wallet_usd is not None else None,
+        wallet_inr=round(wallet_usd * fx, 2) if wallet_usd is not None else None,
+        usd_inr_rate=fx,
+        spent_inr=round(spent_usd * fx, 2),
+        remaining_inr=(
+            round(remaining_usd * fx, 2) if remaining_usd is not None else None
+        ),
         talked_minutes=round(talked_seconds / 60, 1),
-        rate_per_minute_inr=round(rate, 2) if rate is not None else None,
+        rate_per_minute_inr=(
+            round(rate_usd * fx, 2) if rate_usd is not None else None
+        ),
         remaining_minutes=(
             round(remaining_minutes) if remaining_minutes is not None else None
         ),
         calls_completed=calls_completed,
-        avg_cost_per_call_inr=round(average, 2) if average is not None else None,
+        avg_cost_per_call_inr=(
+            round(average_usd * fx, 2) if average_usd is not None else None
+        ),
         calls_left=calls_left,
         per_call_cap_seconds=settings.call_max_seconds,
     )

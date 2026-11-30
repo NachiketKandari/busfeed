@@ -23,7 +23,9 @@ class Settings(BaseSettings):
     # readout; when set, the dashboard shows what is left to test with.
     call_budget_inr: float = 0.0
     # Hard per-call cap. Keep in step with the agent's task_config.call_terminate.
-    call_max_seconds: int = 180
+    call_max_seconds: int = 300
+    # Bolna reports wallet and cost in USD cents. Show rupees on the dashboard.
+    usd_inr_rate: float = 92.0
     company_timezone: str = "Asia/Kolkata"
 
     # auto: Turso when TURSO_DATABASE_URL is set, otherwise local SQLite.

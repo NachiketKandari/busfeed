@@ -415,6 +415,7 @@ def _finish_attempt(
     attempt.ended_at = finish_time
     attempt.duration_seconds = max(0, result.duration_seconds)
     attempt.cost_amount = max(0.0, result.cost_amount)
+    attempt.cost_currency = result.cost_currency
     attempt.summary = result.summary or attempt.summary
     attempt.error_message = result.error
 

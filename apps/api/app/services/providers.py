@@ -44,6 +44,7 @@ class CallResult:
     duration_seconds: int = 0
     summary: str | None = None
     cost_amount: float = 0.0
+    cost_currency: str = "USD"
 
 
 class CallProviderError(RuntimeError):
