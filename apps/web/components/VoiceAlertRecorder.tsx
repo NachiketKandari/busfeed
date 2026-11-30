@@ -34,10 +34,18 @@ export function VoiceAlertRecorder({
   value,
   onTranscript,
   disabled = false,
+  noun = "alert",
+  placeholder,
+  emptyTitle = "Tap the mic to speak",
+  hint = "Speak in Hindi, Marathi, Kannada or English. We transcribe it automatically.",
 }: {
   value: string;
   onTranscript: (text: string) => void;
   disabled?: boolean;
+  noun?: string;
+  placeholder?: string;
+  emptyTitle?: string;
+  hint?: string;
 }) {
   const [phase, setPhase] = useState<"idle" | "recording" | "transcribing">(
     "idle",
@@ -126,7 +134,7 @@ export function VoiceAlertRecorder({
       !navigator.mediaDevices?.getUserMedia
     ) {
       setMode("type");
-      setError("This browser cannot record audio. Type the alert instead.");
+      setError(`This browser cannot record audio. Type the ${noun} instead.`);
       return;
     }
     try {
@@ -166,8 +174,8 @@ export function VoiceAlertRecorder({
       setMode("type");
       setError(
         cause instanceof Error && cause.name === "NotAllowedError"
-          ? "Microphone permission was denied. Type the alert instead."
-          : "Could not start the microphone. Type the alert instead.",
+          ? `Microphone permission was denied. Type the ${noun} instead.`
+          : `Could not start the microphone. Type the ${noun} instead.`,
       );
     }
   }
@@ -222,8 +230,8 @@ export function VoiceAlertRecorder({
           }}
           maxLength={2000}
           rows={3}
-          placeholder="Type the alert"
-          aria-label="Alert message"
+          placeholder={placeholder ?? `Type the ${noun}`}
+          aria-label={`${noun[0].toUpperCase()}${noun.slice(1)} text`}
         />
       ) : (
         <div className={styles.voiceRow}>
@@ -238,8 +246,8 @@ export function VoiceAlertRecorder({
             disabled={disabled || phase === "transcribing"}
             aria-label={
               phase === "recording"
-                ? "Stop recording the alert"
-                : "Record the alert"
+                ? `Stop recording the ${noun}`
+                : `Record the ${noun}`
             }
             aria-busy={phase === "transcribing"}
           >
@@ -252,15 +260,15 @@ export function VoiceAlertRecorder({
                 : phase === "transcribing"
                   ? "Transcribing…"
                   : value
-                    ? "Alert recorded"
-                    : "Tap the mic to speak"}
+                    ? `${noun[0].toUpperCase()}${noun.slice(1)} recorded`
+                    : emptyTitle}
             </strong>
             <span>
               {phase === "recording"
                 ? "Tap the square to stop. Maximum 30 seconds."
                 : value
                   ? value
-                  : "Speak in Hindi, Marathi, Kannada or English. We transcribe it automatically."}
+                  : hint}
             </span>
           </div>
           {value && phase === "idle" ? (

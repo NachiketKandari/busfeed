@@ -177,9 +177,10 @@ export default async function TripDetailPage({
           </div>
 
           <div className={styles.timeline}>
-            {trip.stops.map((stop) => {
+            {trip.stops.map((stop, index) => {
               const done = stop.status !== "pending";
               const next = trip.next_stop_name === stop.name;
+              const isLast = index === trip.stops.length - 1;
               return (
                 <div key={stop.id} className={styles.timelineItem}>
                   <div className={styles.timelineRail}>
@@ -200,7 +201,9 @@ export default async function TripDetailPage({
                         {stop.status === "departed"
                           ? "Departed"
                           : stop.status === "arrived"
-                            ? "Arrived"
+                            ? isLast
+                              ? "Arrived"
+                              : "Reached"
                             : "Pending"}
                       </Badge>
                     </div>
@@ -209,7 +212,14 @@ export default async function TripDetailPage({
                         Scheduled {formatTime(stop.scheduled_arrival_at)}
                       </span>
                       {stop.actual_arrival_at ? (
-                        <span>Actual {formatTime(stop.actual_arrival_at)}</span>
+                        <span>
+                          {stop.status === "departed"
+                            ? "Departed"
+                            : isLast
+                              ? "Arrived"
+                              : "Reached"}{" "}
+                          {formatTime(stop.actual_arrival_at)}
+                        </span>
                       ) : null}
                       <span>{stop.passengers_destined} destined</span>
                     </div>

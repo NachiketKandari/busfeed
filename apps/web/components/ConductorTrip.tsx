@@ -25,6 +25,7 @@ import type {
   AlertType,
   ArrivalResult,
   ConductorAlert,
+  ConductorStop,
   ConductorTripView,
   ExceptionResult,
   ExceptionType,
@@ -91,10 +92,19 @@ function tripStatusLabel(value: ConductorTripView["status"]): string {
   return "Scheduled";
 }
 
-function stopStatusLabel(value: StopStatus): string {
-  if (value === "arrived") return "Arrived";
+function stopStatusLabel(value: StopStatus, isLast = false): string {
+  if (value === "arrived") return isLast ? "Arrived" : "Reached";
   if (value === "departed") return "Departed";
   return "Pending";
+}
+
+function stopTimingLabel(stop: ConductorStop, isLast: boolean): string {
+  if (stop.status === "pending") {
+    return `Scheduled ${formatTime(stop.scheduled_arrival_at)}`;
+  }
+  const time = formatTime(stop.actual_arrival_at ?? stop.scheduled_arrival_at);
+  if (stop.status === "departed") return `Departed ${time}`;
+  return `${isLast ? "Arrived" : "Reached"} ${time}`;
 }
 
 function exceptionLabel(value: ExceptionType): string {
@@ -513,7 +523,8 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             </span>
           </div>
           <ol className={styles.stopList}>
-            {trip.stops.map((stop) => {
+            {trip.stops.map((stop, index) => {
+              const isLast = index === trip.stops.length - 1;
               const statusClass =
                 stop.status === "arrived"
                   ? styles.statusArrived
@@ -532,15 +543,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                     <div className={styles.stopTitle}>
                       <strong>{stop.name}</strong>
                       <span className={`${styles.statusChip} ${statusClass}`}>
-                        {stopStatusLabel(stop.status)}
+                        {stopStatusLabel(stop.status, isLast)}
                       </span>
                     </div>
                     <div className={styles.stopMeta}>
-                      <span>
-                        {stop.actual_arrival_at
-                          ? `Arrived ${formatTime(stop.actual_arrival_at)}`
-                          : `Scheduled ${formatTime(stop.scheduled_arrival_at)}`}
-                      </span>
+                      <span>{stopTimingLabel(stop, isLast)}</span>
                       <span>
                         {stop.passengers_destined} rider
                         {stop.passengers_destined === 1 ? "" : "s"}
@@ -826,19 +833,19 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   </div>
                 </fieldset>
 
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span className={styles.label}>
                     Note <span className={styles.optional}>(optional)</span>
                   </span>
-                  <textarea
-                    className={styles.textarea}
+                  <VoiceAlertRecorder
                     value={exceptionNote}
-                    onChange={(event) => setExceptionNote(event.target.value)}
-                    maxLength={2000}
-                    rows={3}
-                    placeholder="What should the ops lead know?"
+                    onTranscript={setExceptionNote}
+                    noun="note"
+                    placeholder="Type the note (optional)"
+                    emptyTitle="Tap the mic to add a note"
+                    hint="Speak in Hindi, Marathi, Kannada or English. Optional."
                   />
-                </label>
+                </div>
 
                 <button
                   type="submit"

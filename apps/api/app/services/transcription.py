@@ -67,7 +67,7 @@ def _deepgram(audio: bytes, content_type: str) -> Transcript:
             "model": settings.deepgram_stt_model,
             "smart_format": "true",
             "punctuate": "true",
-            "detect_language": "true",
+            "language": settings.deepgram_stt_language,
         },
         headers={
             "Authorization": f"Token {settings.deepgram_api_key}",
@@ -90,7 +90,8 @@ def _deepgram(audio: bytes, content_type: str) -> Transcript:
     confidence = alternative.get("confidence")
     return Transcript(
         text=text,
-        language=channel.get("detected_language") or alternative.get("language"),
+        language=channel.get("detected_language")
+        or settings.deepgram_stt_language,
         confidence=float(confidence) if confidence is not None else None,
         provider="deepgram",
     )
