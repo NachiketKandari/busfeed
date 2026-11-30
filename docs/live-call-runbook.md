@@ -141,7 +141,7 @@ If the pre-flight call fails, do not attempt it on stage.
 
 ## 6. The live-call demo segment
 
-Insert this in place of the mock call at about 3:15 in `docs/demo-flow.md`.
+Use this as the live-call segment of the demo video.
 
 **Say:**
 

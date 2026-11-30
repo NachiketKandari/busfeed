@@ -421,7 +421,7 @@ demo-use-case catalogue.
   keeps the controls available when the table headers collapse.
 - Web production build and TypeScript both pass.
 
-### Demo assets
+### Demo assets (removed before submission)
 
 - `docs/demo-flow.md` is the step-by-step 7-minute pilot walkthrough, with a
   pre-flight reset, speaker lines, a 90-second version and a Q&A cheat sheet.
