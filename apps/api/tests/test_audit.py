@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from sqlalchemy import select
+from support import make_seed_riders_callable
 
 from app.db import SessionLocal
 from app.domain.enums import CallJobStatus, CallStatus, TripStatus
@@ -11,6 +12,7 @@ from app.domain.seed import TRIP_ID, seed_clean_subset
 def _reset(*, paused: bool = False) -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = paused

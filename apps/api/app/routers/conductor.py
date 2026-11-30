@@ -12,6 +12,7 @@ from ..domain.schemas import (
     AlertCreate,
     ArrivalResult,
     ConductorAlertOut,
+    ConductorTripListItemOut,
     ConductorTripOut,
     ExceptionCreate,
     ExceptionResult,
@@ -28,6 +29,11 @@ router = APIRouter(tags=["conductor"])
 @router.get("/conductor/trips/current", response_model=ConductorTripOut)
 def current_trip(db: DbSession) -> ConductorTripOut:
     return conductor_service.current_trip_view(db)
+
+
+@router.get("/conductor/trips", response_model=list[ConductorTripListItemOut])
+def list_trips(db: DbSession) -> list[ConductorTripListItemOut]:
+    return conductor_service.list_trip_views(db)
 
 
 @router.get("/conductor/trips/{trip_id}", response_model=ConductorTripOut)

@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
@@ -29,6 +29,7 @@ from ..domain.models import (
     Trip,
     TripStop,
 )
+from ..domain.phone import is_callable_mobile
 from ..domain.policy import CONDUCTOR_ALERT_LIMIT, MAX_CALL_ATTEMPTS
 from ..domain.schemas import (
     AlertAcknowledge,
@@ -37,6 +38,7 @@ from ..domain.schemas import (
     ConductorAlertOut,
     ConductorExceptionOut,
     ConductorStopOut,
+    ConductorTripListItemOut,
     ConductorTripOut,
     ExceptionCreate,
     ExceptionResult,
@@ -222,6 +224,32 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
     )
 
 
+def list_trip_views(db: Session) -> list[ConductorTripListItemOut]:
+    """Open trips a conductor can switch between, in-progress first."""
+    trips = db.scalars(
+        select(Trip)
+        .where(Trip.status.in_((TripStatus.IN_PROGRESS, TripStatus.SCHEDULED)))
+        .order_by(
+            case((Trip.status == TripStatus.IN_PROGRESS, 0), else_=1),
+            Trip.service_date.desc(),
+            Trip.scheduled_start_at.desc(),
+        )
+    ).all()
+    return [
+        ConductorTripListItemOut(
+            id=trip.id,
+            route=trip.route_name,
+            service=trip.service_name,
+            bus_number=trip.bus_number,
+            conductor=trip.conductor_name,
+            service_date=trip.service_date,
+            status=trip.status,
+            scheduled_start_at=trip.scheduled_start_at,
+        )
+        for trip in trips
+    ]
+
+
 def current_trip_view(db: Session) -> ConductorTripOut:
     for status in (TripStatus.IN_PROGRESS, TripStatus.SCHEDULED, TripStatus.COMPLETED):
         trip = db.scalar(
@@ -271,6 +299,7 @@ def _queue_jobs(
         for row in manifest
         if row.passenger.opted_out_at is None
         and row.passenger.consent_status != "opted_out"
+        and is_callable_mobile(row.passenger.phone_e164)
     ]
     if not eligible:
         return 0, 0

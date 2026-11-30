@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .domain.phone import normalize_e164
 from .domain.schemas import WorkerHealthOut
 
 Language = Literal["en", "hi", "mr"]
@@ -44,13 +45,13 @@ class LiveCallRequest(BaseModel):
     def clean_phone(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        value = value.strip()
-        if (
-            not value.startswith("+")
-            or len("".join(char for char in value if char.isdigit())) < 10
-        ):
-            raise ValueError("Use an E.164 phone number, for example +919876543210.")
-        return value
+        normalized = normalize_e164(value)
+        if normalized is None:
+            raise ValueError(
+                "Enter an Indian mobile number, for example 9876543210 "
+                "or +919876543210."
+            )
+        return normalized
 
 
 class CampaignPatch(BaseModel):

@@ -123,6 +123,19 @@ class ManifestSummaryOut(BaseModel):
     total: int = Field(ge=0)
 
 
+class ConductorTripListItemOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    route: str
+    service: str
+    bus_number: str
+    conductor: str
+    service_date: date
+    status: TripStatus
+    scheduled_start_at: UtcDatetime
+
+
 class ConductorTripOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

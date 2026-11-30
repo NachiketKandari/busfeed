@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
+from support import make_seed_riders_callable
 
 from app.db import SessionLocal
 from app.domain.enums import CallJobStatus, CallStatus
@@ -31,6 +32,7 @@ from app.worker import run_iteration
 def _reset_and_unpause() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False

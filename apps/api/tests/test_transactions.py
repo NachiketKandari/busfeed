@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import select
+from support import make_seed_riders_callable
 
 from app.db import SessionLocal, get_db
 from app.domain.enums import StopEventType
@@ -14,6 +15,7 @@ from app.services import conductor as conductor_service
 def _seed() -> TripStop:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         db.commit()
         stop = db.scalar(
             select(TripStop).where(

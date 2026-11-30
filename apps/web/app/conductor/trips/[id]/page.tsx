@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ConductorTrip } from "@/components/ConductorTrip";
 import { ConductorUnavailable } from "@/components/ConductorUnavailable";
 import { safeServerFetch } from "@/lib/api";
-import type { ConductorTripView } from "@/lib/conductor";
+import type { ConductorTripListItem, ConductorTripView } from "@/lib/conductor";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,16 @@ export default async function ConductorTripPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { data } = await safeServerFetch<ConductorTripView>(`/conductor/trips/${id}`);
+  const [{ data }, { data: trips }] = await Promise.all([
+    safeServerFetch<ConductorTripView>(`/conductor/trips/${id}`),
+    safeServerFetch<ConductorTripListItem[]>("/conductor/trips"),
+  ]);
   if (!data) return <ConductorUnavailable />;
-  return <ConductorTrip initialTrip={data} />;
+  return (
+    <ConductorTrip
+      key={data.id}
+      initialTrip={data}
+      trips={trips ?? []}
+    />
+  );
 }

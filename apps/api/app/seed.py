@@ -566,7 +566,7 @@ def seed_database() -> None:
                 Passenger(
                     id=f"psg_{index + 1:03d}",
                     name=name,
-                    phone_e164=f"+91990000{index + 1:04d}",
+                    phone_e164=f"+91000000{index + 1:04d}",
                     preferred_language=language,
                     opted_out_at=(
                         now - timedelta(days=4) if index >= 34 else None

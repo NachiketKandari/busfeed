@@ -146,7 +146,7 @@ export function AddRiderForm({
             className="h-8 text-xs"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            placeholder="+919876543210"
+            placeholder="9876543210 or +919876543210"
             maxLength={32}
             inputMode="tel"
             autoComplete="off"

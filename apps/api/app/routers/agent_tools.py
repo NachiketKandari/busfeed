@@ -16,6 +16,7 @@ from ..domain.agent_schemas import (
     SafetyFlagRequest,
     StopMismatchRequest,
 )
+from ..domain.phone import normalize_e164
 from ..models import AgentEvent, Call, Company, Complaint, Feedback, Journey, Passenger
 from ..schemas import (
     ComplaintToolRequest,
@@ -91,8 +92,9 @@ def journey_context(body: JourneyContextRequest, db: DbSession) -> dict:
         )
         passenger = journey.passenger if journey else None
     elif body.phone:
+        phone = normalize_e164(body.phone) or body.phone
         passenger = db.scalar(
-            select(Passenger).where(Passenger.phone_e164 == body.phone)
+            select(Passenger).where(Passenger.phone_e164 == phone)
         )
         if passenger:
             journey = db.scalar(

@@ -921,7 +921,8 @@ def add_manifest_passenger(
     phone = normalize_e164(payload.phone)
     if phone is None:
         raise DomainError(
-            "Enter a valid E.164 phone number, for example +919876543210."
+            "Enter a valid Indian mobile number, for example 9876543210 "
+            "or +919876543210."
         )
 
     stop = next(

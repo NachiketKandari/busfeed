@@ -18,7 +18,7 @@ from app.domain.models import (
     Trip,
     TripStop,
 )
-from app.domain.phone import normalize_e164
+from app.domain.phone import is_callable_mobile, normalize_e164
 from app.domain.seed import (
     ROUTE_ID,
     SEED_PASSENGER_IDS,
@@ -199,3 +199,20 @@ def test_phone_normalization():
     assert normalize_e164("0091-90000-00001") == "+919000000001"
     assert normalize_e164("12345") is None
     assert normalize_e164(None) is None
+
+
+def test_indian_numbers_work_with_or_without_country_code():
+    assert normalize_e164("9876543210") == "+919876543210"
+    assert normalize_e164("09876543210") == "+919876543210"
+    assert normalize_e164("919876543210") == "+919876543210"
+    assert normalize_e164("+91 98765 43210") == "+919876543210"
+    assert normalize_e164("8169562221") == "+918169562221"
+
+
+def test_only_valid_mobiles_are_callable():
+    assert is_callable_mobile("+918169562221")
+    assert is_callable_mobile("+919876543210")
+    assert not is_callable_mobile("+910000000001")
+    assert not is_callable_mobile("+911234567890")
+    assert not is_callable_mobile("+91987654321")
+    assert not is_callable_mobile(None)

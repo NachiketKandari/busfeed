@@ -58,6 +58,17 @@ export interface ManifestSummary {
   total: number;
 }
 
+export interface ConductorTripListItem {
+  id: string;
+  route: string;
+  service: string;
+  bus_number: string;
+  conductor: string;
+  service_date: string;
+  status: TripStatus;
+  scheduled_start_at: string;
+}
+
 export interface ConductorTripView {
   id: string;
   route: string;

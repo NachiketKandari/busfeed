@@ -16,6 +16,7 @@ from ..domain.models import (
     ManifestPassenger,
     WorkerHeartbeat,
 )
+from ..domain.phone import is_callable_mobile
 from ..domain.policy import RETRY_DELAY_MINUTES
 from ..domain.schemas import (
     CallAttemptOut,
@@ -212,6 +213,8 @@ def dial_block_reason(passenger: Passenger) -> str | None:
     """
     if passenger.opted_out_at is not None or passenger.consent_status == "opted_out":
         return "Blocked: this rider opted out of calls."
+    if not is_callable_mobile(passenger.phone_e164):
+        return "Blocked: this is not a valid Indian mobile number."
     return None
 
 

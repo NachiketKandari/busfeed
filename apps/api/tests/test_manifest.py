@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
+from support import make_seed_riders_callable
 
 from app.config import settings
 from app.db import SessionLocal
@@ -20,6 +21,7 @@ RIDER_PHONE = "+919000000099"
 def _reset() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
@@ -138,7 +140,7 @@ def test_rider_who_opted_out_is_not_callable(manifest_client):
 def test_adding_a_rider_requires_a_valid_phone(manifest_client):
     bad_phone = _add_rider(manifest_client, phone="not-a-number")
     assert bad_phone.status_code == 400
-    assert "E.164" in bad_phone.json()["error"]["message"]
+    assert "Indian mobile" in bad_phone.json()["error"]["message"]
 
 
 def test_duplicate_seat_and_duplicate_rider_are_rejected(manifest_client):

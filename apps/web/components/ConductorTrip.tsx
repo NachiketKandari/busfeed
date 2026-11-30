@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ import type {
   ArrivalResult,
   ConductorAlert,
   ConductorStop,
+  ConductorTripListItem,
   ConductorTripView,
   ExceptionResult,
   ExceptionType,
@@ -119,7 +121,14 @@ function alertTypeLabel(value: AlertType): string {
   return "Other";
 }
 
-export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView }) {
+export function ConductorTrip({
+  initialTrip,
+  trips = [],
+}: {
+  initialTrip: ConductorTripView;
+  trips?: ConductorTripListItem[];
+}) {
+  const router = useRouter();
   const [trip, setTrip] = useState(initialTrip);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -407,6 +416,26 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             </Link>
           </div>
         </header>
+
+        {trips.length > 1 && (
+          <div className={styles.tripSwitcher}>
+            <span className={styles.tripSwitcherLabel}>Trip &amp; conductor</span>
+            <SelectField
+              value={trip.id}
+              options={trips.map((item) => ({
+                value: item.id,
+                label: `${item.conductor} · ${item.route} · ${item.bus_number}`,
+              }))}
+              onValueChange={(next) => {
+                if (next && next !== trip.id) {
+                  router.push(`/conductor/trips/${next}`);
+                }
+              }}
+              ariaLabel="Select trip and conductor"
+              size="sm"
+            />
+          </div>
+        )}
 
         <section className={styles.tripCard}>
           <div className={styles.tripTop}>

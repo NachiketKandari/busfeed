@@ -8,6 +8,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
+from support import make_seed_riders_callable
 
 from app.config import settings
 from app.db import SessionLocal
@@ -74,6 +75,10 @@ def live_client(client, monkeypatch):
 
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
+        passenger = db.get(Passenger, "psg_live_001")
+        assert passenger is not None
+        passenger.phone_e164 = LIVE_PHONE
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
@@ -501,7 +506,7 @@ def test_opted_out_number_is_not_dialled(live_client):
     _mark_due(job_id)
     with SessionLocal() as db:
         passenger = db.scalar(
-            select(Passenger).where(Passenger.phone_e164 == "+910000000001")
+            select(Passenger).where(Passenger.phone_e164 == LIVE_PHONE)
         )
         assert passenger is not None
         passenger.opted_out_at = utcnow()

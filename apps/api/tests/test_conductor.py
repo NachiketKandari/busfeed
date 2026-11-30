@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import select
+from support import make_seed_riders_callable
 
 from app.config import settings
 from app.db import SessionLocal
@@ -14,6 +15,7 @@ from app.timeutils import utcnow
 def _reset_and_unpause() -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = False
@@ -25,6 +27,7 @@ def _reset_and_unpause() -> None:
 def _reset_and_pause(reason: str) -> None:
     with SessionLocal() as db:
         seed_clean_subset(db, reset=True)
+        make_seed_riders_callable(db)
         control = db.get(CallControl, "default")
         assert control is not None
         control.calls_paused = True
@@ -61,6 +64,19 @@ def _stop(trip: dict, name: str) -> dict:
 def conductor_client(client, monkeypatch):
     _reset_and_unpause()
     return client
+
+
+def test_trip_list_for_switcher(conductor_client):
+    response = conductor_client.get("/api/conductor/trips")
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    current = _trip(conductor_client)
+    assert rows
+    row = next(item for item in rows if item["id"] == current["id"])
+    assert row["route"] == current["route"]
+    assert row["conductor"] == current["conductor"]
+    assert row["status"] == "in_progress"
+    assert row["scheduled_start_at"]
 
 
 def test_current_trip_view(conductor_client):
