@@ -356,3 +356,18 @@ def test_ops_demo_seed_is_idempotent(ops_client):
         assert issue.owner_name and issue.resolution_note and issue.resolved_at
         call_jobs = db.scalars(select(CallJob)).all()
         assert len(call_jobs) == 8
+
+def test_home_reports_the_call_budget(ops_client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "call_budget_inr", 200.0)
+    monkeypatch.setattr(settings, "call_max_seconds", 180)
+
+    budget = _home(ops_client)["budget"]
+
+    assert budget["configured_inr"] == 200.0
+    assert budget["per_call_cap_seconds"] == 180
+    assert budget["spent_inr"] >= 0
+    assert budget["remaining_inr"] == round(200.0 - budget["spent_inr"], 2)
+    # The seeded demo calls are mock provider, so nothing is billed.
+    assert budget["spent_inr"] == 0

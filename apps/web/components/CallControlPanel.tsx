@@ -2,26 +2,52 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
+import { IndianRupee, PauseCircle, PlayCircle, Radio, Server } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/ui/button";
 import { clientFetch } from "@/lib/api";
-import type { CallControlStatus, WorkerHealth } from "@/lib/ops";
+import type { CallControlStatus, OpsCallBudget, WorkerHealth } from "@/lib/ops";
 import styles from "./ops.module.css";
 
 export function CallControlPanel({
   control,
   worker,
+  budget,
 }: {
   control: CallControlStatus;
   worker: WorkerHealth;
+  budget?: OpsCallBudget;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const paused = control.calls_paused;
+  const capMinutes = budget
+    ? Math.max(1, Math.round(budget.per_call_cap_seconds / 60))
+    : null;
+  const budgetLabel =
+    budget && budget.remaining_inr !== null
+      ? budget.remaining_minutes !== null
+        ? `₹${Math.round(budget.remaining_inr)} left · ≈${budget.remaining_minutes} min`
+        : `₹${Math.round(budget.remaining_inr)} left`
+      : null;
+  const budgetTone =
+    !budget || budget.remaining_inr === null
+      ? "neutral"
+      : budget.remaining_inr <= 0 ||
+          (budget.calls_left !== null && budget.calls_left < 1)
+        ? "danger"
+        : budget.calls_left !== null && budget.calls_left < 3
+          ? "warning"
+          : "success";
+  const budgetTitle =
+    !budget
+      ? ""
+      : budget.configured_inr === null
+        ? "No test budget configured. Set CALL_BUDGET_INR to show what is left."
+        : `₹${budget.spent_inr.toFixed(2)} of ₹${budget.configured_inr.toFixed(2)} used across ${budget.calls_completed} call${budget.calls_completed === 1 ? "" : "s"} · ${budget.talked_minutes} min talked · ${capMinutes} min cap per call`;
 
   async function toggle() {
     setBusy(true);
@@ -60,10 +86,19 @@ export function CallControlPanel({
         <span>
           {paused
             ? control.reason || "No calls will be dialled until calls resume."
-            : "The worker dials scheduled calls and Call now requests."}
+            : `The worker dials scheduled calls and Call now requests${
+                capMinutes ? ` · ${capMinutes} min cap per call` : ""
+              }.`}
         </span>
       </div>
       <div className={styles.pilotStripActions}>
+        {budgetLabel ? (
+          <span title={budgetTitle}>
+            <Badge tone={budgetTone}>
+              <IndianRupee size={11} /> {budgetLabel}
+            </Badge>
+          </span>
+        ) : null}
         <Badge tone={worker.ready ? "success" : "warning"} dot>
           <Server size={11} /> Worker {worker.ready ? "ready" : worker.status}
         </Badge>

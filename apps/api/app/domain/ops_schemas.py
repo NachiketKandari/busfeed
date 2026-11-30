@@ -426,6 +426,21 @@ class OpsHomeStatsOut(BaseModel):
     trips_today: int = Field(ge=0)
 
 
+class OpsCallBudgetOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    configured_inr: float | None
+    spent_inr: float
+    remaining_inr: float | None
+    talked_minutes: float
+    rate_per_minute_inr: float | None
+    remaining_minutes: int | None
+    calls_completed: int = Field(ge=0)
+    avg_cost_per_call_inr: float | None
+    calls_left: int | None
+    per_call_cap_seconds: int = Field(gt=0)
+
+
 class OpsHomeOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -438,6 +453,7 @@ class OpsHomeOut(BaseModel):
     today_trips: list[OpsTripListItemOut]
     recent_feedback: list[OpsFeedbackSummaryOut]
     stats: OpsHomeStatsOut
+    budget: OpsCallBudgetOut
 
 
 class OpsAlertAction(BaseModel):

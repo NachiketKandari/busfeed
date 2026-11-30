@@ -334,6 +334,19 @@ export interface WorkerHealth {
   version: string | null;
 }
 
+export interface OpsCallBudget {
+  configured_inr: number | null;
+  spent_inr: number;
+  remaining_inr: number | null;
+  talked_minutes: number;
+  rate_per_minute_inr: number | null;
+  remaining_minutes: number | null;
+  calls_completed: number;
+  avg_cost_per_call_inr: number | null;
+  calls_left: number | null;
+  per_call_cap_seconds: number;
+}
+
 export interface OpsHome {
   server_time: string;
   calls_paused: boolean;
@@ -344,6 +357,7 @@ export interface OpsHome {
   today_trips: OpsTripListItem[];
   recent_feedback: OpsFeedbackSummary[];
   stats: OpsHomeStats;
+  budget: OpsCallBudget;
 }
 
 export interface CallControlStatus {

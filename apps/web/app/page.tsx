@@ -89,6 +89,7 @@ export default async function OpsHomePage() {
           updated_at: null,
         }}
         worker={data.worker}
+        budget={data.budget}
       />
 
       {urgentCount > 0 ? (

@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     # Minutes between a stop arrival and the first outbound call attempt.
     # Ops can still override one job with the Reschedule now action.
     call_delay_minutes: int = 8
+    # Self-imposed spend limit for real provider calls. Zero hides the budget
+    # readout; when set, the dashboard shows what is left to test with.
+    call_budget_inr: float = 0.0
+    # Hard per-call cap. Keep in step with the agent's task_config.call_terminate.
+    call_max_seconds: int = 180
     company_timezone: str = "Asia/Kolkata"
 
     # auto: Turso when TURSO_DATABASE_URL is set, otherwise local SQLite.

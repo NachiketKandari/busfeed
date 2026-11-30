@@ -41,6 +41,7 @@ from ..domain.ops_schemas import (
     OpsAlertOut,
     OpsAuditEventOut,
     OpsCallAttemptOut,
+    OpsCallBudgetOut,
     OpsCallJobOut,
     OpsCallNowResult,
     OpsFeedbackBriefOut,
@@ -1370,6 +1371,71 @@ def trip_audit(
     return [_audit_out(event) for event in events]
 
 
+def _call_budget(db: Session) -> OpsCallBudgetOut:
+    """What is left of the configured real-call budget.
+
+    Mock-provider attempts are excluded so a zero-key demo still reads as
+    "nothing spent". Rates come from the attempts the provider actually billed,
+    so the estimate sharpens after the first real call.
+    """
+    configured = settings.call_budget_inr if settings.call_budget_inr > 0 else None
+    spent, seconds, calls = db.execute(
+        select(
+            func.coalesce(func.sum(CallAttempt.cost_amount), 0.0),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            CallAttempt.status == CallStatus.COMPLETED,
+                            CallAttempt.duration_seconds,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case((CallAttempt.status == CallStatus.COMPLETED, 1), else_=0)
+                ),
+                0,
+            ),
+        ).where(CallAttempt.provider != "mock")
+    ).one()
+    spent_inr = float(spent or 0.0)
+    talked_seconds = int(seconds or 0)
+    calls_completed = int(calls or 0)
+
+    rate = spent_inr / (talked_seconds / 60) if talked_seconds > 0 else None
+    average = spent_inr / calls_completed if calls_completed > 0 else None
+    remaining = (
+        max(0.0, configured - spent_inr) if configured is not None else None
+    )
+    remaining_minutes = (
+        remaining / rate if remaining is not None and rate and rate > 0 else None
+    )
+    calls_left = (
+        int(remaining // average)
+        if remaining is not None and average and average > 0
+        else None
+    )
+
+    return OpsCallBudgetOut(
+        configured_inr=round(configured, 2) if configured is not None else None,
+        spent_inr=round(spent_inr, 2),
+        remaining_inr=round(remaining, 2) if remaining is not None else None,
+        talked_minutes=round(talked_seconds / 60, 1),
+        rate_per_minute_inr=round(rate, 2) if rate is not None else None,
+        remaining_minutes=(
+            round(remaining_minutes) if remaining_minutes is not None else None
+        ),
+        calls_completed=calls_completed,
+        avg_cost_per_call_inr=round(average, 2) if average is not None else None,
+        calls_left=calls_left,
+        per_call_cap_seconds=settings.call_max_seconds,
+    )
+
+
 def ops_home(db: Session) -> OpsHomeOut:
     today = as_ist(utcnow()).date()
     trips = list_trips(db, service_date=today)
@@ -1468,4 +1534,5 @@ def ops_home(db: Session) -> OpsHomeOut:
             ),
             trips_today=len(trips),
         ),
+        budget=_call_budget(db),
     )
