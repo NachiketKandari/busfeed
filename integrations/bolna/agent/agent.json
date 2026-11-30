@@ -319,7 +319,7 @@
             "base_url": null,
             "provider": "openai",
             "verbosity": null,
-            "max_tokens": 350,
+            "max_tokens": 200,
             "temperature": 0.4,
             "request_json": false,
             "agent_flow_type": "streaming",
@@ -342,7 +342,7 @@
           "audio_format": "wav",
           "provider_config": {
             "model": "bulbul:v3",
-            "speed": 1,
+            "speed": 1.2,
             "voice": "Priya",
             "language": "hi",
             "voice_id": "priya"
