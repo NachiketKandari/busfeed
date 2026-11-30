@@ -97,6 +97,13 @@ export interface UndoArrivalResult {
   trip: ConductorTripView;
 }
 
+export interface TranscriptionResult {
+  text: string;
+  language: string | null;
+  confidence: number | null;
+  provider: string;
+}
+
 export interface ExceptionResult {
   exception: ConductorException;
   alert: ConductorAlert | null;

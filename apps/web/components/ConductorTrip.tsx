@@ -9,7 +9,7 @@ import {
   MapPin,
   PauseCircle,
   RefreshCw,
-  ShieldAlert,
+  Siren,
   Undo2,
   UserRound,
   Users,
@@ -18,6 +18,7 @@ import {
 
 import { BrandMark } from "@/components/BrandMark";
 import { SelectField } from "@/components/SelectField";
+import { VoiceAlertRecorder } from "@/components/VoiceAlertRecorder";
 import { clientFetch } from "@/lib/api";
 import { scrollToTop } from "@/lib/motion";
 import type {
@@ -323,7 +324,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
     event.preventDefault();
     const message = alertMessage.trim();
     if (message.length < 3) {
-      setError("Add a short alert message.");
+      setError("Record or type a short alert first.");
       return;
     }
     setBusy("alert");
@@ -714,7 +715,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
         <div className={styles.bottomBar}>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className={`${styles.secondaryButton} ${styles.exceptionButton}`}
             onClick={(event) => {
               lastTriggerRef.current = event.currentTarget;
               openPanel("exception");
@@ -725,14 +726,14 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
           </button>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className={`${styles.secondaryButton} ${styles.alertButton}`}
             onClick={(event) => {
               lastTriggerRef.current = event.currentTarget;
               openPanel("alert");
             }}
             disabled={Boolean(busy)}
           >
-            <ShieldAlert size={18} /> Add alert
+            <Siren size={18} /> Add alert
           </button>
         </div>
       </div>
@@ -749,7 +750,18 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
           >
             <div className={styles.sheetHead}>
               <div>
-                <span className={styles.eyebrow}>
+                <span
+                  className={`${styles.eyebrow} ${
+                    panel === "exception"
+                      ? styles.eyebrowWarning
+                      : styles.eyebrowDanger
+                  }`}
+                >
+                  {panel === "exception" ? (
+                    <AlertTriangle size={13} />
+                  ) : (
+                    <Siren size={13} />
+                  )}
                   {panel === "exception" ? "Record an exception" : "Raise an alert"}
                 </span>
                 <h2 id="conductor-sheet-title">
@@ -830,7 +842,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
 
                 <button
                   type="submit"
-                  className={styles.submitButton}
+                  className={`${styles.submitButton} ${styles.submitWarning}`}
                   disabled={busy === "exception"}
                   aria-busy={busy === "exception"}
                 >
@@ -892,23 +904,18 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                   />
                 </div>
 
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span className={styles.label}>Message</span>
-                  <textarea
-                    className={styles.textarea}
+                  <VoiceAlertRecorder
                     value={alertMessage}
-                    onChange={(event) => setAlertMessage(event.target.value)}
-                    maxLength={2000}
-                    rows={3}
-                    placeholder="e.g. AC not cooling in the rear half"
-                    required
-                    minLength={3}
+                    onTranscript={setAlertMessage}
+                    disabled={busy === "alert"}
                   />
-                </label>
+                </div>
 
                 <button
                   type="submit"
-                  className={styles.submitButton}
+                  className={`${styles.submitButton} ${styles.submitDanger}`}
                   disabled={busy === "alert"}
                   aria-busy={busy === "alert"}
                 >

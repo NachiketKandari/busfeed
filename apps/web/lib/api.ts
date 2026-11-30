@@ -92,3 +92,15 @@ export async function clientFetch<T>(path: string, init?: RequestInit): Promise<
   });
   return parseResponse<T>(response);
 }
+
+export async function clientUpload<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const response = await fetch(`/backend${path}`, {
+    method: "POST",
+    body: formData,
+    headers: { Accept: "application/json" },
+  });
+  return parseResponse<T>(response);
+}

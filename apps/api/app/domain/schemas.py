@@ -168,6 +168,15 @@ class UndoArrivalResult(BaseModel):
     trip: ConductorTripOut
 
 
+class TranscriptionOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    language: str | None
+    confidence: float | None
+    provider: str
+
+
 class ExceptionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

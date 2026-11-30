@@ -169,6 +169,11 @@ BOLNA_AGENT_NAME=...            # optional human-readable name shown in Call con
 BOLNA_WEBHOOK_TOKEN=...
 AGENT_TOOL_TOKEN=...
 API_PUBLIC_URL=https://your-host.example   # web origin, not API port
+
+# Conductor voice alerts (Sarvam preferred, Deepgram fallback)
+TRANSCRIPTION_PROVIDER=auto
+SARVAM_API_KEY=...
+DEEPGRAM_API_KEY=...
 ```
 
 The FastAPI adapter calls `POST https://api.bolna.ai/call` with the agent ID, E.164 recipient, journey metadata and `call_id`.
@@ -273,7 +278,13 @@ POST /api/conductor/trips/{trip_id}/stops/{stop_id}/undo-arrival
 POST /api/conductor/trips/{trip_id}/stops/{stop_id}/exceptions
 POST /api/conductor/trips/{trip_id}/alerts
 POST /api/conductor/alerts/{alert_id}/acknowledge
+POST /api/conductor/transcribe
 ```
+
+`/transcribe` accepts one short audio clip (30 seconds maximum) and returns
+the transcript, detected language and confidence. Sarvam is preferred for
+Indian-language auto-detection; Deepgram is the fallback. The audio is sent to
+the provider and discarded; only the transcript is stored as the alert message.
 
 `POST /routes` stores a route and its ordered stop templates as offsets from
 departure. `POST /trips` schedules one bus on a route for a date and departure

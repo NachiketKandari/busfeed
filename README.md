@@ -27,7 +27,7 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 - **Routes** — a route defines the stop sequence and offsets from departure. Every bus scheduled on a route inherits those stops.
 - **Trips** - a trip board and detail page with conductor, bus, stop timeline, manifest, masked phone numbers, call jobs and attempts, issues, alerts and conductor exceptions. Ops can schedule a bus, add a rider to the manifest, choose the destination and language, and press **Call now** to queue the outbound attempt immediately. Ops can also change the trip status or undo the last stop marked by the conductor; only the latest arrival can be undone, and queued calls for it are cancelled.
 - **Trip activity log** - every status change, stop arrival or undo, rider edit, call queue, exception and alert acknowledgement is stored in `audit_events` and shown on a filterable per-trip page.
-- **Conductor mobile view** - mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs for every rider destined for that stop.
+- **Conductor mobile view** - mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs for every rider destined for that stop. Alerts are voice-first: tap the mic and speak in Hindi, Marathi, Kannada or English, and Sarvam (falling back to Deepgram) transcribes it. Typing is always available as a second tab.
 - **Call worker** — a separate process polls due jobs, places a mock or live Bolna attempt, retries a no-answer once after 10 minutes, and exposes a heartbeat. The kill switch cancels scheduled and queued work.
 - **Live Bolna path** — the agent calls four token-protected tools (trip context, record feedback, flag stop mismatch, flag safety). The webhook finalizes the attempt and transcript. A live attempt stays dialing until the terminal webhook, and recovery leaves it alone for 30 minutes instead of redialling.
 - **Post-call capture** — the full terminal webhook is stored gzip-compressed in `stored_webhooks` (not as raw JSON on every row). Explicit Bolna `extracted_data` is processed into feedback, one issue and any stop-mismatch or safety alert; if structured data is absent, a conservative "N out of 5" transcript fallback records only the rating and summary. Agent tool evidence wins over the post-call fallback. `scripts/inspect_webhook.py` decompresses a stored payload for debugging.
@@ -196,6 +196,9 @@ Copy `.env.example` to `.env` only when you need to override the defaults. Do no
 | `BOLNA_API_KEY` | Bolna live calling |
 | `BOLNA_AGENT_ID` | Agent created from `integrations/bolna/agent/` by `scripts/create_pilot_agent.py` |
 | `BOLNA_AGENT_NAME` | Optional human-readable agent name shown in Call controls |
+| `SARVAM_API_KEY` | Sarvam speech-to-text key for conductor voice alerts (preferred) |
+| `DEEPGRAM_API_KEY` | Deepgram speech-to-text key for the fallback provider |
+| `TRANSCRIPTION_PROVIDER` | `auto`, `sarvam` or `deepgram`; defaults to auto |
 | `BOLNA_FROM_NUMBER` | Optional Bolna outbound number |
 | `BOLNA_WEBHOOK_TOKEN` | Required shared secret for webhooks |
 | `BOLNA_HTTP_TIMEOUT_SECONDS` | Bolna API timeout, default 30 seconds |

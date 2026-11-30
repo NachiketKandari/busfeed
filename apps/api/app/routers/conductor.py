@@ -1,7 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, File, UploadFile
+from starlette.concurrency import run_in_threadpool
+
+from ..config import settings
+from ..domain.errors import DomainError, UpstreamError
 from ..domain.schemas import (
     AlertAcknowledge,
     AlertCreate,
@@ -10,9 +15,11 @@ from ..domain.schemas import (
     ConductorTripOut,
     ExceptionCreate,
     ExceptionResult,
+    TranscriptionOut,
     UndoArrivalResult,
 )
 from ..services import conductor as conductor_service
+from ..services.transcription import TranscriptionError, transcribe_audio
 from .deps import DbSession
 
 router = APIRouter(tags=["conductor"])
@@ -67,6 +74,30 @@ def create_conductor_alert(
     trip_id: str, payload: AlertCreate, db: DbSession
 ) -> ConductorAlertOut:
     return conductor_service.create_alert(db, trip_id, payload)
+
+
+@router.post("/conductor/transcribe", response_model=TranscriptionOut)
+async def transcribe_conductor_audio(
+    file: Annotated[UploadFile, File()],
+) -> TranscriptionOut:
+    content_type = (file.content_type or "").lower()
+    if not content_type.startswith("audio/"):
+        raise DomainError("Upload an audio recording.")
+    audio = await file.read(settings.transcription_max_bytes + 1)
+    if not audio:
+        raise DomainError("The recording was empty.")
+    if len(audio) > settings.transcription_max_bytes:
+        raise DomainError("That recording is too long.")
+    try:
+        result = await run_in_threadpool(transcribe_audio, audio, content_type)
+    except TranscriptionError as exc:
+        raise UpstreamError(str(exc)) from exc
+    return TranscriptionOut(
+        text=result.text,
+        language=result.language,
+        confidence=result.confidence,
+        provider=result.provider,
+    )
 
 
 @router.post(

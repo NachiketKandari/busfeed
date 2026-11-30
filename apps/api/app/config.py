@@ -42,6 +42,17 @@ class Settings(BaseSettings):
     bolna_api_base_url: str = "https://api.bolna.ai"
     bolna_http_timeout_seconds: float = 30.0
 
+    # Conductor voice alerts. Sarvam handles Indian languages with auto-detect;
+    # Deepgram is the fallback for English/mixed audio.
+    transcription_provider: Literal["auto", "sarvam", "deepgram"] = "auto"
+    transcription_timeout_seconds: float = 30.0
+    transcription_max_bytes: int = 10_000_000
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_language: str = "unknown"
+    deepgram_api_key: str = ""
+    deepgram_stt_model: str = "nova-3"
+
     # Post-call capture. The full provider webhook is large; only terminal
     # events are stored by default, gzip-compressed as a BLOB.
     store_webhook_payloads: bool = True
