@@ -31,7 +31,7 @@ docker compose up --build
 
 Verified on 30 Nov from a clean `git archive` of `HEAD` with no `.env`:
 `/api/health` returned `status=ok`, `database=sqlite`,
-`schema_revision=0008_nullable_consent`; `/`, `/conductor`,
+`schema_revision=0009_recording_url`; `/`, `/conductor`,
 `/trips/trp_demo_001`, `/trips/trp_demo_001/log` and `/settings` all returned
 200, and the worker heartbeat was fresh.
 

@@ -468,9 +468,10 @@ def slide_built(c: canvas.Canvas) -> None:
     right = [
         "Call worker with one retry and a kill switch",
         "Post-call feedback, issues, alerts, per-trip audit log",
+        "Call recording and transcript on the same page",
         "Sarvam STT with a Deepgram Hindi fallback",
         "docker compose up, no keys, seeded Pune -> Mumbai trip",
-        "121 API tests, typed web build, CI",
+        "125 API tests, typed web build, CI",
         "Explicit opt-out respected before every dial",
     ]
     top = y - 0.05 * inch

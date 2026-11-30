@@ -96,9 +96,10 @@ about the split; it reads as product judgement, not a gap.
 - Conductor mobile view with voice arrival, voice alerts and voice notes
 - Outbound call worker with retries and a kill switch
 - Post-call feedback, issues, alerts and a per-trip audit log
+- Call recording and transcript on the same page
 - Sarvam STT (auto-detect) with Deepgram Hindi fallback
 - `docker compose up`, no keys, seeded Pune → Mumbai trip
-- 121 API tests, typed web build, CI
+- 125 API tests, typed web build, CI
 
 **Notes:** Say "working prototype, one flow end to end". Do not call it a
 platform.
