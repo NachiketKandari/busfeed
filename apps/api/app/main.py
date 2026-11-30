@@ -81,7 +81,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="BusFeed API",
     version="0.1.0",
-    description="Voice-first passenger feedback for bus operators.",
+    description="Voice-first operations for bus operators.",
     lifespan=lifespan,
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",

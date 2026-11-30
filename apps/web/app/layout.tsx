@@ -6,8 +6,9 @@ import { AppShell } from "@/components/AppShell";
 import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 export const metadata: Metadata = {
-  title: "BusFeed - every journey ends with a conversation",
-  description: "Voice-first passenger feedback for bus operators.",
+  title: "BusFeed - voice-first bus operations",
+  description:
+    "The conductor speaks, riders get a call in their language, and ops sees the trip.",
 };
 
 export const viewport: Viewport = {
