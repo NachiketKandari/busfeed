@@ -115,7 +115,7 @@ Compose network.
    transcript, then check `/trips/[id]/log` for the audit entries.
 
 Mock calls never touch the telephone network. The sample manifest uses
-placeholder numbers (`+9100000001xx`).
+placeholder numbers in the `+9100000000xx` and `+9100000001xx` ranges.
 
 ### Schedule a bus
 

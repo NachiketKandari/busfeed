@@ -156,7 +156,7 @@ fall back to the beachhead: 450 buses is a business.
 
 - **₹500–1,000 per bus per month**, billed to the operator.
 - Alternative: **₹3 per connected call**, for operators who prefer usage.
-- Pilot: 30 days free on one route; convert on measured missed-stop reduction.
+- Trial: 30 days free on one route; convert on measured missed-stop reduction.
 - No rider charges. The rider is the beneficiary, not the customer.
 
 **Notes:** A per-bus price is easier to sell than a per-call price, and it does

@@ -601,7 +601,7 @@ def slide_model(c: canvas.Canvas) -> None:
         [
             "Rs 500-1,000 per bus per month, billed to the operator.",
             "Alternative: Rs 3 per connected call, for operators who prefer usage pricing.",
-            "Pilot: 30 days free on one route; convert on measured missed-stop reduction.",
+            "Trial: 30 days free on one route; convert on measured missed-stop reduction.",
             "No rider charges. The rider is the beneficiary, not the customer.",
             "Expansion revenue from scheduling and rider ETA, sold to the same buyer.",
         ],
