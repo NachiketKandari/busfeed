@@ -165,7 +165,10 @@ export default async function OpsHomePage() {
             tone: "success",
           },
           {
-            label: "Calls completed",
+            label:
+              data.stats.calls_completed_today === 1
+                ? "Call completed"
+                : "Calls completed",
             value: data.stats.calls_completed_today,
             hint: `${data.stats.trips_today} trip${data.stats.trips_today === 1 ? "" : "s"} today`,
             icon: <PhoneCall size={15} />,
@@ -259,7 +262,10 @@ export default async function OpsHomePage() {
                       <span>
                         {trip.stops_completed}/{trip.stops_total} stops
                       </span>
-                      <span>{trip.manifest_total} riders</span>
+                      <span>
+                        {trip.manifest_total} rider
+                        {trip.manifest_total === 1 ? "" : "s"}
+                      </span>
                     </div>
                     <Progress
                       value={percent(trip.stops_completed, trip.stops_total)}

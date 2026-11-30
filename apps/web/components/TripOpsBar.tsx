@@ -37,6 +37,7 @@ export function TripOpsBar({
   const [nextStatus, setNextStatus] = useState<TripStatus>(status);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"status" | "undo" | null>(null);
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,7 +74,6 @@ export function TripOpsBar({
 
   async function undoArrival() {
     if (!lastMarked || busy) return;
-    if (!window.confirm(`Undo the arrival at ${lastMarked.name}?`)) return;
     setBusy("undo");
     setMessage(null);
     setError(null);
@@ -83,9 +83,11 @@ export function TripOpsBar({
         { method: "POST" },
       );
       setMessage(result.message);
+      setConfirmUndo(false);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not undo the arrival.");
+      setConfirmUndo(false);
     } finally {
       setBusy(null);
     }
@@ -107,7 +109,7 @@ export function TripOpsBar({
       </div>
 
       <form className={styles.tripOpsBar} onSubmit={saveStatus}>
-        <div className={styles.field}>
+        <div className={`${styles.field} ${styles.tripOpsStatus}`}>
           <Label htmlFor="trip-status">Trip status</Label>
           <select
             id="trip-status"
@@ -132,23 +134,57 @@ export function TripOpsBar({
             maxLength={200}
           />
         </div>
-        <Button type="submit" size="sm" disabled={Boolean(busy)}>
-          {busy === "status" ? "Saving…" : "Save status"}
-        </Button>
-        {lastMarked ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className={styles.tripOpsUndo}
-            onClick={() => void undoArrival()}
-            disabled={Boolean(busy)}
-          >
-            <RotateCcw size={13} />
-            {busy === "undo" ? "Undoing…" : `Undo ${lastMarked.name}`}
+        <div className={styles.tripOpsActions}>
+          <Button type="submit" size="sm" disabled={Boolean(busy)}>
+            {busy === "status" ? "Saving…" : "Save status"}
           </Button>
-        ) : null}
+          {lastMarked ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setConfirmUndo(true);
+                setMessage(null);
+                setError(null);
+              }}
+              disabled={Boolean(busy)}
+            >
+              <RotateCcw size={13} />
+              {busy === "undo" ? "Undoing…" : `Undo ${lastMarked.name}`}
+            </Button>
+          ) : null}
+        </div>
       </form>
+
+      {confirmUndo && lastMarked ? (
+        <div className={styles.tripOpsConfirm} role="group" aria-label="Confirm undo arrival">
+          <span>
+            Undo the arrival at <strong>{lastMarked.name}</strong>? Any queued calls
+            for this stop will be cancelled. A call that already connected blocks
+            the undo.
+          </span>
+          <div className={styles.tripOpsConfirmActions}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmUndo(false)}
+              disabled={Boolean(busy)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void undoArrival()}
+              disabled={Boolean(busy)}
+            >
+              {busy === "undo" ? "Undoing…" : "Yes, undo"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {message ? (
         <p className={styles.tripOpsMessage} role="status">

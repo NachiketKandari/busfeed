@@ -60,7 +60,8 @@ export default async function RoutesPage() {
                 <MapPin size={12} /> {route.origin} → {route.destination}
               </span>
               <span>
-                <Clock3 size={12} /> {route.stops.length} stops
+                <Clock3 size={12} /> {route.stops.length} stop
+              {route.stops.length === 1 ? "" : "s"}
               </span>
             </div>
             <ol className={styles.routeStops}>

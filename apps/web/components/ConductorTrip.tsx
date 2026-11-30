@@ -114,6 +114,9 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
   const [error, setError] = useState<string | null>(null);
   const [arrival, setArrival] = useState<ArrivalResult | null>(null);
   const [panel, setPanel] = useState<"exception" | "alert" | null>(null);
+  const [undoCandidate, setUndoCandidate] = useState<{ id: string; name: string } | null>(
+    null,
+  );
   const [refreshing, setRefreshing] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -227,9 +230,8 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
     }
   }
 
-  async function undoArrival(stopId: string, stopName: string) {
+  async function undoArrival(stopId: string) {
     if (busy) return;
-    if (!window.confirm(`Undo the arrival at ${stopName}?`)) return;
     setBusy(`undo:${stopId}`);
     setError(null);
     setNotice(null);
@@ -241,9 +243,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
       );
       setTrip(result.trip);
       setNotice(result.message);
+      setUndoCandidate(null);
       scrollToTop();
     } catch (err) {
       fail(err);
+      setUndoCandidate(null);
     } finally {
       setBusy(null);
     }
@@ -420,7 +424,8 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
               <UserRound size={14} /> {trip.conductor}
             </span>
             <span>
-              <Users size={14} /> {trip.manifest.total} riders
+              <Users size={14} /> {trip.manifest.total} rider
+              {trip.manifest.total === 1 ? "" : "s"}
             </span>
           </div>
         </section>
@@ -551,18 +556,44 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                       </div>
                     )}
                     {stop.id === lastMarkedStopId ? (
-                      <button
-                        type="button"
-                        className={styles.undoStopButton}
-                        onClick={() => void undoArrival(stop.id, stop.name)}
-                        disabled={Boolean(busy)}
-                        aria-busy={busy === `undo:${stop.id}`}
-                      >
-                        <Undo2 size={12} />
-                        {busy === `undo:${stop.id}`
-                          ? "Undoing…"
-                          : "Undo this arrival"}
-                      </button>
+                      undoCandidate?.id === stop.id ? (
+                        <div className={styles.undoConfirm} role="group">
+                          <span>
+                            Undo the arrival at <strong>{undoCandidate.name}</strong>?
+                          </span>
+                          <div className={styles.undoConfirmActions}>
+                            <button
+                              type="button"
+                              className={styles.undoConfirmNo}
+                              onClick={() => setUndoCandidate(null)}
+                              disabled={Boolean(busy)}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.undoConfirmYes}
+                              onClick={() => void undoArrival(stop.id)}
+                              disabled={Boolean(busy)}
+                              aria-busy={busy === `undo:${stop.id}`}
+                            >
+                              {busy === `undo:${stop.id}` ? "Undoing…" : "Yes, undo"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.undoStopButton}
+                          onClick={() =>
+                            setUndoCandidate({ id: stop.id, name: stop.name })
+                          }
+                          disabled={Boolean(busy)}
+                        >
+                          <Undo2 size={12} />
+                          Undo this arrival
+                        </button>
+                      )
                     ) : null}
                   </div>
                 </li>

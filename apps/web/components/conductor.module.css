@@ -258,12 +258,12 @@
   min-height: 58px;
   border: 0;
   border-radius: 8px;
-  background: var(--orange-deep);
+  background: var(--forest);
   color: #fffdf8;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  box-shadow: 0 12px 24px rgba(183, 93, 29, 0.25);
+  box-shadow: 0 12px 24px rgba(13, 53, 41, 0.22);
   transition:
     box-shadow var(--motion-base) var(--ease-standard),
     filter var(--motion-fast) var(--ease-standard),
@@ -273,13 +273,13 @@
 .arriveButton:active:not(:disabled) {
   transform: translateY(1px) scale(0.99);
   filter: brightness(0.96);
-  box-shadow: 0 6px 14px rgba(183, 93, 29, 0.22);
+  box-shadow: 0 6px 14px rgba(13, 53, 41, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arriveButton:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 15px 28px rgba(183, 93, 29, 0.28);
+    box-shadow: 0 15px 28px rgba(13, 53, 41, 0.25);
   }
 }
 
@@ -996,4 +996,45 @@
 .undoStopButton:hover:not(:disabled) {
   border-color: var(--orange);
   color: var(--orange-deep);
+}
+
+.undoConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 8px 9px;
+  border: 1px solid #e8c58a;
+  border-radius: 7px;
+  background: var(--warning-soft);
+  color: #6f4810;
+  font-size: 11px;
+}
+
+.undoConfirmActions {
+  display: flex;
+  gap: 6px;
+}
+
+.undoConfirmNo,
+.undoConfirmYes {
+  min-height: 27px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 750;
+}
+
+.undoConfirmNo {
+  border: 1px solid #d9bc8c;
+  background: transparent;
+  color: #6f4810;
+}
+
+.undoConfirmYes {
+  border: 1px solid var(--orange-deep);
+  background: var(--orange-deep);
+  color: #fffaf0;
 }

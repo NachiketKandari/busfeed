@@ -2208,22 +2208,44 @@
 }
 
 .tripOpsBar {
+  display: grid;
+  grid-template-columns: minmax(150px, 190px) minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.tripOpsStatus,
+.tripOpsNote {
+  min-width: 0;
+}
+
+.tripOpsActions {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
 }
 
-.tripOpsBar .field {
-  min-width: 150px;
+.tripOpsConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e8c58a;
+  border-radius: 7px;
+  background: var(--warning-soft);
+  color: #6f4810;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
-.tripOpsNote {
-  flex: 1 1 240px;
-}
-
-.tripOpsUndo {
-  margin-left: auto;
+.tripOpsConfirmActions {
+  display: flex;
+  gap: 7px;
 }
 
 .tripOpsMessage {
@@ -2327,12 +2349,12 @@
 }
 
 @media (max-width: 700px) {
-  .tripOpsUndo {
-    margin-left: 0;
+  .tripOpsBar {
+    grid-template-columns: 1fr;
   }
 
-  .tripOpsNote {
-    flex-basis: 100%;
+  .tripOpsActions {
+    justify-content: flex-start;
   }
 
   .auditCount {

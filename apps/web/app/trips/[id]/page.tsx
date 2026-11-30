@@ -95,10 +95,12 @@ export default async function TripDetailPage({
             <strong>{trip.actual_start_at ? formatTime(trip.actual_start_at) : "Not started"}</strong>
           </span>
           <span>
-            <Users size={12} /> <strong>{trip.manifest_total}</strong> riders
+            <Users size={12} /> <strong>{trip.manifest_total}</strong> rider
+            {trip.manifest_total === 1 ? "" : "s"}
           </span>
           <span>
-            <PhoneCall size={12} /> <strong>{trip.calls_completed}</strong> calls completed
+            <PhoneCall size={12} /> <strong>{trip.calls_completed}</strong> call
+            {trip.calls_completed === 1 ? "" : "s"} completed
           </span>
         </div>
 

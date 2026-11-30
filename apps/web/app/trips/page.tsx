@@ -78,6 +78,7 @@ export default async function TripsPage({
 
   const trips = result.data;
   const active = trips.filter((trip) => trip.status === "in_progress").length;
+  const riderCount = trips.reduce((sum, trip) => sum + trip.manifest_total, 0);
   const hasFilters = Boolean(status || serviceDate || q);
 
   return (
@@ -99,7 +100,8 @@ export default async function TripsPage({
               <PhoneCall size={13} /> {active} active
             </span>
             <span>
-              <Users size={13} /> {trips.reduce((sum, trip) => sum + trip.manifest_total, 0)} riders on the board
+              <Users size={13} /> {riderCount} rider{riderCount === 1 ? "" : "s"} on the
+          board
             </span>
             <span>
               <CircleAlert size={13} /> {trips.reduce((sum, trip) => sum + trip.open_issues, 0)} open issues
@@ -203,7 +205,8 @@ export default async function TripsPage({
                     <Clock3 size={12} /> Next: {trip.next_stop_name ?? "Complete"}
                   </span>
                   <span>
-                    <Users size={12} /> {trip.manifest_total} riders
+                    <Users size={12} /> {trip.manifest_total} rider
+                    {trip.manifest_total === 1 ? "" : "s"}
                   </span>
                 </div>
 
