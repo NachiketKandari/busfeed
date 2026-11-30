@@ -40,13 +40,13 @@
         "language_detection_turns": null,
         "noise_cancellation_level": 85,
         "voicemail_check_interval": 7,
-        "voicemail_detection_time": 2.5,
+        "voicemail_detection_time": null,
         "check_user_online_message": {
           "hi": "Hello, आप line पर हैं?"
         },
         "backchanneling_message_gap": 5,
         "backchanneling_start_delay": 5,
-        "generate_precise_transcript": true,
+        "generate_precise_transcript": null,
         "interruption_backoff_period": 100,
         "voicemail_detection_duration": 30,
         "discard_pre_welcome_utterance": false,
@@ -342,7 +342,7 @@
           "audio_format": "wav",
           "provider_config": {
             "model": "bulbul:v3",
-            "speed": 1.0,
+            "speed": 1,
             "voice": "Priya",
             "language": "hi",
             "voice_id": "priya"
@@ -352,7 +352,7 @@
           "task": "transcribe",
           "model": "nova-3",
           "active": null,
-          "effort": "medium",
+          "effort": null,
           "stream": true,
           "encoding": "linear16",
           "keywords": "",
