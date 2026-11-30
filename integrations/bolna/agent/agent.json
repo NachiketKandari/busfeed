@@ -341,29 +341,72 @@
           "buffer_size": 200,
           "audio_format": "wav",
           "provider_config": {
-            "model": "bulbul:v3",
+            "model": "bulbul:v4-flash",
             "speed": 1.2,
-            "voice": "Priya",
+            "voice": "Ishita (Customer Expressive) [code-mixed]",
             "language": "hi",
-            "voice_id": "priya"
+            "voice_id": "ishita_enhi_customer_expressive"
           }
         },
         "transcriber": {
           "task": "transcribe",
-          "model": "nova-3",
+          "model": "saaras:v4",
           "active": null,
           "effort": null,
           "stream": true,
           "encoding": "linear16",
-          "keywords": "",
+          "keywords": "Sahyadri Roadways, Pune Station, Wakad, Hinjewadi, Talegaon, Lonavala, Khandala, Vashi, Dadar, Mumbai Central",
           "language": "hi",
-          "provider": "deepgram",
-          "endpointing": 100,
+          "provider": "sarvam",
+          "endpointing": 300,
           "multilingual": null,
           "sampling_rate": 16000,
-          "noise_reduction": false
+          "noise_reduction": false,
+          "context": "Post-journey feedback calls for Sahyadri Roadways. Callers mix Hindi, Marathi and English."
         },
-        "multilingual_config": null,
+        "multilingual_config": {
+          "enabled": true,
+          "active_language": "hi",
+          "language_switch_trigger": "requested_or_auto_detected",
+          "languages": {
+            "hi": {
+              "synthesizer": {
+                "provider": "sarvam",
+                "provider_config": {
+                  "model": "bulbul:v4-flash",
+                  "speed": 1.2,
+                  "voice": "Ishita (Customer Expressive) [code-mixed]",
+                  "voice_id": "ishita_enhi_customer_expressive"
+                }
+              },
+              "welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. Aap abhi baat kar sakte hain?"
+            },
+            "mr": {
+              "synthesizer": {
+                "provider": "sarvam",
+                "provider_config": {
+                  "model": "bulbul:v3",
+                  "speed": 1.2,
+                  "voice": "Priya",
+                  "voice_id": "priya"
+                }
+              },
+              "welcome_message": "Hi, मी प्रिया बोलत आहे, Sahyadri Roadways कडून. तुम्ही आता बोलू शकता का?"
+            },
+            "en": {
+              "synthesizer": {
+                "provider": "sarvam",
+                "provider_config": {
+                  "model": "bulbul:v3",
+                  "speed": 1.2,
+                  "voice": "Priya",
+                  "voice_id": "priya"
+                }
+              },
+              "welcome_message": "Hi, I'm Priya from Sahyadri Roadways. Is now a good time?"
+            }
+          }
+        },
         "switch_handoff_messages": null,
         "switch_tool_description": null
       }
