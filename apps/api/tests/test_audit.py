@@ -3,8 +3,8 @@ from __future__ import annotations
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.domain.enums import CallJobStatus, TripStatus
-from app.domain.models import AuditEvent, CallControl, CallJob
+from app.domain.enums import CallJobStatus, CallStatus, TripStatus
+from app.domain.models import AuditEvent, CallAttempt, CallControl, CallJob
 from app.domain.seed import TRIP_ID, seed_clean_subset
 
 
@@ -102,6 +102,94 @@ def test_undo_only_reaches_the_latest_marked_stop(client):
     assert undo.status_code == 200, undo.text
     assert _stop(undo.json()["trip"], "Hinjewadi")["status"] == "pending"
     assert _stop(undo.json()["trip"], "Wakad")["status"] == "arrived"
+
+
+def test_undo_allows_a_call_that_never_connected_and_requeues_it(client):
+    _reset()
+    trip = _trip(client)
+    wakad = _stop(trip, "Wakad")
+    assert (
+        client.post(
+            f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/arrive"
+        ).status_code
+        == 200
+    )
+
+    with SessionLocal() as db:
+        job = db.scalar(select(CallJob))
+        assert job is not None
+        first_due_at = job.due_at
+        job.status = CallJobStatus.NO_ANSWER
+        job.attempt_count = 2
+        job.last_error = "No answer after the final attempt."
+        db.add(
+            CallAttempt(
+                id="att_no_answer",
+                job_id=job.id,
+                attempt_number=1,
+                provider="mock",
+                status=CallStatus.NO_ANSWER,
+                duration_seconds=0,
+            )
+        )
+        db.commit()
+
+    undo = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/undo-arrival"
+    )
+    assert undo.status_code == 200, undo.text
+    assert _stop(undo.json()["trip"], "Wakad")["status"] == "pending"
+
+    # Re-marking the stop reuses the same job row, with a fresh due time and a
+    # new retry budget, instead of leaving the rider uncalled.
+    again = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/arrive"
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["jobs_created"] == 1
+
+    with SessionLocal() as db:
+        jobs = list(db.scalars(select(CallJob)).all())
+    assert len(jobs) == 1
+    assert jobs[0].status is CallJobStatus.SCHEDULED
+    assert jobs[0].due_at > first_due_at
+    assert jobs[0].attempt_count == 2
+    assert jobs[0].max_attempts == 4
+    assert jobs[0].last_error is None
+
+
+def test_undo_is_blocked_when_the_call_connected(client):
+    _reset()
+    trip = _trip(client)
+    wakad = _stop(trip, "Wakad")
+    assert (
+        client.post(
+            f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/arrive"
+        ).status_code
+        == 200
+    )
+
+    with SessionLocal() as db:
+        job = db.scalar(select(CallJob))
+        assert job is not None
+        job.status = CallJobStatus.COMPLETED
+        db.add(
+            CallAttempt(
+                id="att_completed",
+                job_id=job.id,
+                attempt_number=1,
+                provider="mock",
+                status=CallStatus.COMPLETED,
+                duration_seconds=42,
+            )
+        )
+        db.commit()
+
+    undo = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/undo-arrival"
+    )
+    assert undo.status_code == 409
+    assert "already connected" in undo.json()["error"]["message"]
 
 
 def test_ops_status_change_is_audited_and_cancels_pending_calls(client):

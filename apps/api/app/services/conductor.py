@@ -14,6 +14,7 @@ from ..domain.enums import (
     AlertStatus,
     AlertType,
     CallJobStatus,
+    CallStatus,
     ExceptionType,
     StopEventType,
     StopStatus,
@@ -246,6 +247,18 @@ def trip_view(db: Session, trip_id: str) -> ConductorTripOut:
     return _trip_view(db, _load_trip(db, trip_id))
 
 
+def _job_connected(job: CallJob) -> bool:
+    """True when the passenger actually got past ringing for this job."""
+    if job.status == CallJobStatus.COMPLETED:
+        return True
+    return any(
+        attempt.status
+        in (CallStatus.IN_PROGRESS, CallStatus.COMPLETED, CallStatus.DECLINED)
+        or (attempt.duration_seconds or 0) > 0
+        for attempt in job.attempts
+    )
+
+
 def _queue_jobs(
     db: Session,
     trip: Trip,
@@ -269,32 +282,55 @@ def _queue_jobs(
     if not eligible:
         return 0
 
-    existing = set(
-        db.scalars(
-            select(CallJob.manifest_passenger_id).where(
+    existing = {
+        job.manifest_passenger_id: job
+        for job in db.scalars(
+            select(CallJob)
+            .where(
                 CallJob.trip_id == trip.id,
                 CallJob.stop_id == stop.id,
             )
+            .options(selectinload(CallJob.attempts))
         ).all()
-    )
+    }
     due_at = now + timedelta(minutes=max(0, settings.call_delay_minutes))
-    jobs = [
-        CallJob(
-            id=f"job_{uuid4().hex}",
-            trip_id=trip.id,
-            stop_id=stop.id,
-            manifest_passenger_id=row.id,
-            status=CallJobStatus.SCHEDULED,
-            due_at=due_at,
-            attempt_count=0,
-            max_attempts=MAX_CALL_ATTEMPTS,
-        )
-        for row in eligible
-        if row.id not in existing
-    ]
-    if jobs:
-        db.add_all(jobs)
-    return len(jobs)
+    queued = 0
+    for row in eligible:
+        job = existing.get(row.id)
+        if job is None:
+            db.add(
+                CallJob(
+                    id=f"job_{uuid4().hex}",
+                    trip_id=trip.id,
+                    stop_id=stop.id,
+                    manifest_passenger_id=row.id,
+                    status=CallJobStatus.SCHEDULED,
+                    due_at=due_at,
+                    attempt_count=0,
+                    max_attempts=MAX_CALL_ATTEMPTS,
+                )
+            )
+            queued += 1
+            continue
+
+        # An undone arrival may leave a cancelled job, and a failed dial may
+        # leave a terminal no-answer row. Re-marking the stop starts a fresh
+        # cycle on the same job row, with a new due time and a fresh retry
+        # budget. Never resurrect a call that actually connected.
+        if job.status in (
+            CallJobStatus.CANCELLED,
+            CallJobStatus.NO_ANSWER,
+            CallJobStatus.FAILED,
+        ) and not _job_connected(job):
+            job.status = CallJobStatus.SCHEDULED
+            job.due_at = due_at
+            job.last_error = None
+            job.max_attempts = max(
+                job.max_attempts, job.attempt_count + MAX_CALL_ATTEMPTS
+            )
+            job.updated_at = now
+            queued += 1
+    return queued
 
 
 def mark_arrival(
@@ -430,31 +466,25 @@ def undo_arrival(
 
     jobs = list(
         db.scalars(
-            select(CallJob).where(
-                CallJob.trip_id == trip.id, CallJob.stop_id == stop.id
-            )
+            select(CallJob)
+            .where(CallJob.trip_id == trip.id, CallJob.stop_id == stop.id)
+            .options(selectinload(CallJob.attempts))
         )
     )
-    started = [
-        job
-        for job in jobs
-        if job.status
-        in (
-            CallJobStatus.DIALING,
-            CallJobStatus.COMPLETED,
-            CallJobStatus.NO_ANSWER,
-            CallJobStatus.FAILED,
-        )
-    ]
-    if started:
+    if any(job.status == CallJobStatus.DIALING for job in jobs):
         raise ConflictError(
-            "A call has already started for this stop, so it cannot be undone."
+            "A call is in progress for this stop; wait for it to finish."
+        )
+    if any(_job_connected(job) for job in jobs):
+        raise ConflictError(
+            "A call already connected for this stop, so it cannot be undone."
         )
 
     cancelled_jobs = 0
     for job in jobs:
         if job.status in (CallJobStatus.SCHEDULED, CallJobStatus.QUEUED):
             job.status = CallJobStatus.CANCELLED
+            job.last_error = "Stop arrival undone"
             cancelled_jobs += 1
 
     now = utcnow()
