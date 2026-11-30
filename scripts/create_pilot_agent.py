@@ -37,7 +37,7 @@ from bolna_mcp_client import (
     structured_result,
 )
 
-DEFAULT_AGENT_NAME = "BusFeed — Sahyadri Roadways Pilot"
+DEFAULT_AGENT_NAME = "BusFeed - Sahyadri Roadways (Hindi)"
 
 
 def deployment_env() -> dict[str, str]:

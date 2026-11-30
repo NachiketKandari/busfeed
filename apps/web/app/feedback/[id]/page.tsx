@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { AlertActions } from "@/components/AlertActions";
+import { CallRecording } from "@/components/CallRecording";
 import { AlertStatusBadge, AlertTypeBadge, IssueStatusBadge, SeverityBadge } from "@/components/OpsBadges";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ButtonLink";
@@ -118,6 +119,11 @@ export default async function FeedbackDetailPage({
               </AvatarFallback>
             </Avatar>
           </div>
+
+          <CallRecording
+            url={feedback.recording_url}
+            durationSeconds={feedback.duration_seconds}
+          />
 
           {feedback.transcript.length === 0 ? (
             <p className={styles.pageNote}>No transcript turns were stored for this call.</p>

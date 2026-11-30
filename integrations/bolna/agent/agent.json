@@ -1,5 +1,5 @@
 {
-  "agent_name": "BusFeed — Sahyadri Roadways Pilot",
+  "agent_name": "BusFeed - Sahyadri Roadways (Hindi)",
   "agent_welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. आज की journey कैसी रही? 2 minutes बात कर सकते हैं?",
   "agent_type": "simple_llm_agent",
   "tasks": [

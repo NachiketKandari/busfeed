@@ -148,6 +148,7 @@ export interface OpsFeedbackDetail extends OpsFeedbackSummary {
   conductor: string;
   bus_number: string;
   duration_seconds: number;
+  recording_url: string | null;
   transcript: OpsTurn[];
   issue: OpsIssueBrief | null;
   alerts: OpsAlert[];
@@ -203,6 +204,7 @@ export interface OpsIssueDetail extends OpsIssueListItem {
   call_status: CallStatus | null;
   provider: string | null;
   duration_seconds: number | null;
+  recording_url: string | null;
 }
 
 export interface OpsTripStop {

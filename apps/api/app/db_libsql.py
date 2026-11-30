@@ -23,6 +23,23 @@ _TRANSACTION_KEYWORDS = {"BEGIN", "COMMIT", "END", "ROLLBACK"}
 _NO_BEGIN_KEYWORDS = {"PRAGMA", "SAVEPOINT", "RELEASE", "ATTACH", "DETACH"}
 
 
+def _coerce_parameter(value: Any) -> Any:
+    """libSQL rejects memoryview buffers; SQLAlchemy passes BLOBs that way."""
+    if isinstance(value, memoryview):
+        return value.tobytes()
+    if isinstance(value, bytearray):
+        return bytes(value)
+    return value
+
+
+def _clean_parameters(parameters: Any) -> Any:
+    if isinstance(parameters, (list, tuple)):
+        return tuple(_coerce_parameter(value) for value in parameters)
+    if isinstance(parameters, dict):
+        return {key: _coerce_parameter(value) for key, value in parameters.items()}
+    return parameters
+
+
 def _translate(exc: BaseException) -> sqlite3.Error:
     message = str(exc)
     upper = message.upper()
@@ -49,7 +66,7 @@ class Cursor:
             if parameters is None:
                 self._inner.execute(sql)
             else:
-                self._inner.execute(sql, parameters)
+                self._inner.execute(sql, _clean_parameters(parameters))
         except _LIBSQL_ERRORS as exc:
             raise _translate(exc) from exc
         return self
@@ -57,7 +74,9 @@ class Cursor:
     def executemany(self, sql: str, seq_of_parameters: Any) -> Cursor:
         self._connection._before_statement(sql)
         try:
-            self._inner.executemany(sql, seq_of_parameters)
+            self._inner.executemany(
+                sql, [_clean_parameters(row) for row in seq_of_parameters]
+            )
         except _LIBSQL_ERRORS as exc:
             raise _translate(exc) from exc
         return self

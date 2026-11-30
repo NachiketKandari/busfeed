@@ -125,6 +125,10 @@ class BolnaWebhookPayload(BaseModel):
     extracted_data: Any = None
     summary: str | None = None
     recording_url: str | None = None
+    recording_urls: Any = None
+    # Bolna nests the recording under telephony_data for carrier-backed calls.
+    telephony_data: dict | None = None
+    call_data: dict | None = None
     conversation_duration: float | None = None
     total_cost: float | None = None
     user_data: dict | None = None

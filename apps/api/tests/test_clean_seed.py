@@ -179,7 +179,7 @@ def test_migration_upgrade_from_empty_database(tmp_path):
     } <= tables
     assert "pilot_allowlist" not in tables
     assert "alembic_version" in tables
-    assert current_revision(engine) == "0008_nullable_consent"
+    assert current_revision(engine) == "0009_recording_url"
     engine.dispose()
 
 

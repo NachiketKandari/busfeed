@@ -392,6 +392,7 @@ def feedback_detail(db: Session, call_id: str) -> OpsFeedbackDetailOut:
         conductor=trip.conductor_name,
         bus_number=trip.bus_number,
         duration_seconds=attempt.duration_seconds,
+        recording_url=attempt.recording_url,
         transcript=[
             _turn_out(turn)
             for turn in sorted(attempt.turns, key=lambda row: row.sequence)
@@ -577,6 +578,7 @@ def issue_detail(db: Session, issue_id: str) -> OpsIssueDetailOut:
         call_status=attempt.status if attempt else None,
         provider=attempt.provider if attempt else None,
         duration_seconds=attempt.duration_seconds if attempt else None,
+        recording_url=attempt.recording_url if attempt else None,
     )
 
 

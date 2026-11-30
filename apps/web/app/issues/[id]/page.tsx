@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { AlertActions } from "@/components/AlertActions";
+import { CallRecording } from "@/components/CallRecording";
 import { ButtonLink } from "@/components/ButtonLink";
 import { IssueResolution } from "@/components/IssueResolution";
 import { Panel } from "@/components/Panel";
@@ -174,6 +175,10 @@ export default async function IssueDetailPage({
                   />
                   <Meta label="Source" value={feedback.source} />
                 </div>
+                <CallRecording
+                  url={issue.recording_url}
+                  durationSeconds={issue.duration_seconds}
+                />
                 {issue.transcript.length > 0 ? (
                   <div className={styles.transcript} style={{ marginTop: 16 }}>
                     {issue.transcript.slice(0, 6).map((turn) => (

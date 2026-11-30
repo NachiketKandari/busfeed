@@ -62,7 +62,9 @@ and is terminal.
   switch cancels scheduled and queued work.
 - **Feedback, issues and alerts** — filterable queues, call evidence with the
   rider's own words, and issue resolution that requires an owner and an action
-  note.
+  note. When the end-of-call webhook carries a recording link, the call page
+  plays the recording next to the transcript. The audio stays with the provider;
+  BusFeed stores the link, not the file.
 - **Zero-key start** — SQLite and the mock call provider are the defaults in
   Docker Compose. No secret is required to reach any screen.
 
@@ -232,7 +234,8 @@ busfeed/
 - An explicit opt-out is terminal and re-checked immediately before dialling.
 - Phone numbers are masked in the UI.
 - Recorded audio is sent to the STT provider and discarded; only the transcript
-  is stored.
+  is stored. Call recordings stay on the telephony provider; BusFeed stores the
+  link the provider returns and the link expires on the provider's schedule.
 - The ops dashboard has no login yet. Protect it with Cloudflare Access or app
   auth before putting real passenger data behind it.
 

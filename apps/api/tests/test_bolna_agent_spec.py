@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from app.domain.enums import IssueCategory, IssueSeverity
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,7 +54,7 @@ def _walk_strings(value: Any) -> list[str]:
 def test_spec_is_valid_json_and_uses_only_known_placeholders() -> None:
     spec = load_spec()
     assert spec["agent_type"] == "simple_llm_agent"
-    assert spec["agent_name"] == "BusFeed — Sahyadri Roadways Pilot"
+    assert spec["agent_name"] == "BusFeed - Sahyadri Roadways (Hindi)"
     assert collect_placeholders(spec) == {
         "API_PUBLIC_URL",
         "AGENT_TOOL_TOKEN",

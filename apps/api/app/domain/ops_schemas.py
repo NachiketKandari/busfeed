@@ -165,6 +165,7 @@ class OpsFeedbackDetailOut(OpsFeedbackSummaryOut):
     conductor: str
     bus_number: str
     duration_seconds: int
+    recording_url: str | None = None
     transcript: list[OpsTurnOut]
     issue: OpsIssueBriefOut | None
     alerts: list[OpsAlertOut]
@@ -214,6 +215,7 @@ class OpsIssueDetailOut(OpsIssueListItemOut):
     call_status: CallStatus | None
     provider: str | None
     duration_seconds: int | None
+    recording_url: str | None = None
 
 
 class OpsIssueUpdate(BaseModel):

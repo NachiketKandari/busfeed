@@ -958,3 +958,87 @@ def test_late_night_context_flag(live_client, monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["late_night"] is False
+
+
+def test_completed_webhook_stores_the_call_recording(live_client):
+    _, attempt_id = _dial(live_client)
+    url = "https://recordings.bolna.example/calls/exec_test_1.mp3"
+    response = live_client.post(
+        "/api/webhooks/bolna",
+        json=_webhook(attempt_id, recording_url=url),
+        headers=_webhook_headers(),
+    )
+    assert response.status_code == 200, response.text
+
+    with SessionLocal() as db:
+        attempt = db.get(CallAttempt, attempt_id)
+        assert attempt is not None
+        assert attempt.recording_url == url
+        assert len(attempt.turns) == 2
+
+    detail = live_client.get(f"/api/feedback/{attempt_id}")
+    assert detail.status_code == 200, detail.text
+    body = detail.json()
+    assert body["recording_url"] == url
+    assert len(body["transcript"]) == 2
+
+
+def test_recording_is_read_from_telephony_data_after_a_duplicate(live_client):
+    _, attempt_id = _dial(live_client)
+    first = live_client.post(
+        "/api/webhooks/bolna",
+        json=_webhook(attempt_id),
+        headers=_webhook_headers(),
+    )
+    assert first.status_code == 200, first.text
+
+    late = live_client.post(
+        "/api/webhooks/bolna",
+        json=_webhook(
+            attempt_id,
+            telephony_data={"call_sid": "CA123", "recording_url": "https://carrier.example/r.wav"},
+        ),
+        headers=_webhook_headers(),
+    )
+    assert late.status_code == 200, late.text
+    assert late.json().get("duplicate") is True
+
+    with SessionLocal() as db:
+        attempt = db.get(CallAttempt, attempt_id)
+        assert attempt is not None
+        assert attempt.recording_url == "https://carrier.example/r.wav"
+
+
+def test_webhook_without_user_data_routes_by_agent(live_client):
+    """Bolna does not echo user_data on every event; the agent id is enough."""
+    _, attempt_id = _dial(live_client)
+    payload = _webhook(attempt_id)
+    payload.pop("user_data")
+    response = live_client.post(
+        "/api/webhooks/bolna",
+        json=payload,
+        headers=_webhook_headers(),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["matched"] is True
+
+    with SessionLocal() as db:
+        attempt = db.get(CallAttempt, attempt_id)
+        assert attempt is not None
+        assert attempt.status is CallStatus.COMPLETED
+        assert len(attempt.turns) == 2
+
+
+def test_webhook_ignores_non_http_recording_values(live_client):
+    _, attempt_id = _dial(live_client)
+    response = live_client.post(
+        "/api/webhooks/bolna",
+        json=_webhook(attempt_id, recording_url="not-a-url"),
+        headers=_webhook_headers(),
+    )
+    assert response.status_code == 200, response.text
+
+    with SessionLocal() as db:
+        attempt = db.get(CallAttempt, attempt_id)
+        assert attempt is not None
+        assert attempt.recording_url is None

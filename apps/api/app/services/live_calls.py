@@ -113,6 +113,41 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def _first_http_url(value: Any) -> str | None:
+    if isinstance(value, str):
+        candidate = value.strip()
+        if candidate.startswith(("http://", "https://")):
+            return candidate
+        return None
+    if isinstance(value, dict):
+        for key in ("recording_url", "recording", "url", "file_url"):
+            found = _first_http_url(value.get(key))
+            if found:
+                return found
+        return None
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            found = _first_http_url(item)
+            if found:
+                return found
+    return None
+
+
+def _recording_url(payload: BolnaWebhookPayload) -> str | None:
+    """Find the hosted call recording in any of Bolna's payload shapes."""
+    for source in (
+        payload.recording_url,
+        payload.recording_urls,
+        payload.telephony_data,
+        payload.call_data,
+        payload.metadata,
+    ):
+        found = _first_http_url(source)
+        if found:
+            return found
+    return None
+
+
 def _extract_turns(raw: Any, default_language: Language) -> list[dict[str, Any]]:
     if not raw:
         return []
@@ -264,7 +299,13 @@ def apply_live_webhook(
         }
 
     event_key = f"bolna_attempt:{attempt.id}:{status.value}"
+    # The recording link can arrive on a later webhook than the transcript, so
+    # persist it before the duplicate guard.
+    recording_url = _recording_url(payload)
+    if recording_url:
+        attempt.recording_url = recording_url
     if db.scalar(select(WebhookEvent.id).where(WebhookEvent.event_key == event_key)):
+        db.commit()
         return {
             "matched": True,
             "duplicate": True,

@@ -373,6 +373,9 @@ class CallAttempt(TimestampMixin, Base):
     cost_amount: Mapped[float] = mapped_column(Float, default=0.0)
     cost_currency: Mapped[str] = mapped_column(String(8), default="INR")
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Provider-hosted recording of the call, if the provider returned one.
+    # Links expire on the provider side; we store the URL, not the audio.
+    recording_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Selected provider fields for audit. Never the phone number or key.
     provider_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from ..domain.models import CallAttempt
 from ..models import Call, WebhookEvent
 from ..schemas import BolnaWebhookPayload
 from ..services.bolna import apply_webhook
@@ -84,7 +85,30 @@ async def bolna_webhook(request: Request, db: DbSession) -> dict:
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
     user_data = payload.user_data or {}
-    if user_data.get("call_attempt_id") or user_data.get("attempt_id"):
+    execution_id = payload.execution_id or payload.id
+
+    # Bolna does not echo user_data on every event, so a clean-schema attempt is
+    # identified by its execution id or by the configured agent. Without this,
+    # end-of-call webhooks fall through to the legacy handler and the clean
+    # attempt never completes.
+    clean_attempt_id = None
+    if execution_id:
+        clean_attempt_id = db.scalar(
+            select(CallAttempt.id).where(
+                CallAttempt.provider_call_id == execution_id
+            )
+        )
+    agent_matches = bool(
+        settings.bolna_agent_id
+        and payload.agent_id
+        and payload.agent_id == settings.bolna_agent_id
+    )
+    if (
+        user_data.get("call_attempt_id")
+        or user_data.get("attempt_id")
+        or clean_attempt_id
+        or agent_matches
+    ):
         return _pilot_webhook(request, db, payload, raw)
 
     if settings.bolna_webhook_token:
@@ -99,7 +123,6 @@ async def bolna_webhook(request: Request, db: DbSession) -> dict:
             detail="BOLNA_WEBHOOK_TOKEN must be configured for live webhooks.",
         )
 
-    execution_id = payload.execution_id or payload.id
     if not execution_id:
         execution_id = (payload.user_data or {}).get("execution_id") or (
             payload.user_data or {}
