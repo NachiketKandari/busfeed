@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 from ..domain.enums import CallJobStatus
 from ..domain.models import CallControl, CallJob
 from ..domain.schemas import CallControlOut
+from ..logging import get_logger
 from ..timeutils import utcnow
+
+logger = get_logger("call_controls")
 
 
 def get_control(db: Session) -> CallControl | None:
@@ -37,7 +40,7 @@ def pause_calls(db: Session, reason: str | None = None) -> CallControlOut:
     control.paused_reason = (reason or "").strip() or "Calls paused by operator"
     control.paused_at = now
     control.updated_at = now
-    db.execute(
+    result = db.execute(
         update(CallJob)
         .where(CallJob.status.in_((CallJobStatus.SCHEDULED, CallJobStatus.QUEUED)))
         .values(
@@ -46,6 +49,11 @@ def pause_calls(db: Session, reason: str | None = None) -> CallControlOut:
         )
     )
     db.commit()
+    logger.info(
+        "calls paused reason=%s cancelled_jobs=%s",
+        control.paused_reason,
+        result.rowcount or 0,
+    )
     return control_status(db)
 
 
@@ -60,4 +68,5 @@ def resume_calls(db: Session) -> CallControlOut:
     control.paused_at = None
     control.updated_at = now
     db.commit()
+    logger.info("calls resumed")
     return control_status(db)

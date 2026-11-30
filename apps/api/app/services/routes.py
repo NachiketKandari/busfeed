@@ -10,9 +10,12 @@ from ..domain.enums import TripStatus
 from ..domain.errors import ConflictError, NotFoundError
 from ..domain.models import Route, RouteStop, Trip, TripStop
 from ..domain.ops_schemas import RouteCreate, RouteOut, RouteStopOut, TripCreate
+from ..logging import get_logger
 from ..timeutils import IST
 from .audit import OPS_ACTOR
 from .audit import record as record_audit
+
+logger = get_logger("routes")
 
 
 def _route_out(route: Route, trips_count: int) -> RouteOut:
@@ -99,6 +102,7 @@ def create_route(db: Session, payload: RouteCreate) -> RouteOut:
             )
         )
     db.commit()
+    logger.info("route created code=%s stops=%s", route.code, len(route.stops))
     return route_detail(db, route.id)
 
 
@@ -170,4 +174,11 @@ def create_trip(db: Session, payload: TripCreate) -> Trip:
         },
     )
     db.commit()
+    logger.info(
+        "trip scheduled trip=%s route=%s bus=%s date=%s",
+        trip.id,
+        route.code,
+        bus_number,
+        payload.service_date.isoformat(),
+    )
     return trip
