@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { SelectField } from "@/components/SelectField";
 import { Input } from "@/components/ui/input";
 import styles from "@/components/ops.module.css";
 
@@ -28,31 +29,26 @@ export function TableFilterSelect({
   const selected = options.some((option) => option.value === value) ? value : "";
 
   return (
-    <label className={inline ? styles.barFilter : styles.headFilter}>
+    <div className={inline ? styles.barFilter : styles.headFilter}>
       <span className={inline ? styles.filterLabel : styles.headFilterLabel}>
         {label}
       </span>
-      <select
-        className={inline ? styles.barSelect : styles.headFilterSelect}
+      <SelectField
         value={selected}
-        disabled={pending}
-        aria-label={label}
-        aria-busy={pending || undefined}
-        onChange={(event) => {
-          const next = options.find(
-            (option) => option.value === event.target.value,
-          );
-          if (!next || next.value === selected) return;
-          startTransition(() => router.push(next.href, { scroll: false }));
+        options={options.map((option) => ({
+          value: option.value,
+          label: option.label,
+        }))}
+        onValueChange={(next) => {
+          const option = options.find((item) => item.value === next);
+          if (!option || option.value === selected) return;
+          startTransition(() => router.push(option.href, { scroll: false }));
         }}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        disabled={pending}
+        ariaLabel={label}
+        className={inline ? "w-[130px]" : "w-full"}
+      />
+    </div>
   );
 }
 
@@ -104,7 +100,7 @@ export function TableFilterSearch({
         onChange={(event) => setText(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={`${styles.headFilterInput} h-7 text-[11px]`}
+        className={`${styles.headFilterInput} h-8 !text-[11px]`}
       />
     </label>
   );

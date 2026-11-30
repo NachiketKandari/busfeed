@@ -7,6 +7,7 @@ import { PhoneCall, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/SelectField";
 import styles from "@/components/ops.module.css";
 import { clientFetch } from "@/lib/api";
 import { LANGUAGE_LABELS } from "@/lib/ops";
@@ -178,36 +179,30 @@ export function AddRiderForm({
           <Label htmlFor="rider-stop" className={styles.label}>
             Destination
           </Label>
-          <select
+          <SelectField
             id="rider-stop"
-            className={styles.tableSelect}
             value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-          >
-            {stops.map((stop) => (
-              <option key={stop.id} value={stop.id}>
-                {stop.name}
-              </option>
-            ))}
-          </select>
+            options={stops.map((stop) => ({
+              value: stop.id,
+              label: stop.name,
+            }))}
+            onValueChange={setDestination}
+          />
         </div>
 
         <div className={styles.field}>
           <Label htmlFor="rider-language" className={styles.label}>
             Language
           </Label>
-          <select
+          <SelectField
             id="rider-language"
-            className={styles.tableSelect}
             value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-          >
-            {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            options={Object.entries(LANGUAGE_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onValueChange={(value) => setLanguage(value as Language)}
+          />
         </div>
       </div>
 

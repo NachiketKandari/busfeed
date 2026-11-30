@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { BrandMark } from "@/components/BrandMark";
+import { SelectField } from "@/components/SelectField";
 import { clientFetch } from "@/lib/api";
 import { scrollToTop } from "@/lib/motion";
 import type {
@@ -757,21 +758,18 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
 
             {panel === "exception" ? (
               <form onSubmit={submitException} className={styles.form}>
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span className={styles.label}>Stop</span>
-                  <select
-                    className={styles.select}
+                  <SelectField
                     value={exceptionStopId}
-                    onChange={(event) => setExceptionStopId(event.target.value)}
-                    required
-                  >
-                    {trip.stops.map((stop) => (
-                      <option key={stop.id} value={stop.id}>
-                        {stop.sequence}. {stop.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={trip.stops.map((stop) => ({
+                      value: stop.id,
+                      label: `${stop.sequence}. ${stop.name}`,
+                    }))}
+                    onValueChange={setExceptionStopId}
+                    ariaLabel="Stop"
+                  />
+                </div>
 
                 <fieldset className={styles.fieldset}>
                   <legend className={styles.label}>Exception type</legend>
@@ -824,58 +822,57 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             ) : (
               <form onSubmit={submitAlert} className={styles.form}>
                 <div className={styles.twoColumn}>
-                  <label className={styles.field}>
+                  <div className={styles.field}>
                     <span className={styles.label}>Type</span>
-                    <select
-                      className={styles.select}
+                    <SelectField
                       value={alertType}
-                      onChange={(event) =>
-                        setAlertType(event.target.value as ConductorAlertKind)
+                      options={ALERT_TYPE_OPTIONS.map((option) => ({
+                        value: option.value,
+                        label: option.label,
+                      }))}
+                      onValueChange={(value) =>
+                        setAlertType(value as ConductorAlertKind)
                       }
-                    >
-                      {ALERT_TYPE_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={styles.field}>
+                      ariaLabel="Alert type"
+                    />
+                  </div>
+                  <div className={styles.field}>
                     <span className={styles.label}>Severity</span>
-                    <select
-                      className={styles.select}
+                    <SelectField
                       value={alertType === "safety" ? "urgent" : alertSeverity}
-                      onChange={(event) =>
-                        setAlertSeverity(event.target.value as "warning" | "urgent")
+                      options={[
+                        { value: "warning", label: "Warning" },
+                        { value: "urgent", label: "Urgent" },
+                      ]}
+                      onValueChange={(value) =>
+                        setAlertSeverity(value as "warning" | "urgent")
                       }
                       disabled={alertType === "safety"}
-                    >
-                      <option value="warning">Warning</option>
-                      <option value="urgent">Urgent</option>
-                    </select>
-                  </label>
+                      ariaLabel="Alert severity"
+                    />
+                  </div>
                 </div>
                 {alertType === "safety" && (
                   <p className={styles.fieldHint}>Safety alerts are always urgent.</p>
                 )}
 
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span className={styles.label}>
                     Related stop <span className={styles.optional}>(optional)</span>
                   </span>
-                  <select
-                    className={styles.select}
+                  <SelectField
                     value={alertStopId}
-                    onChange={(event) => setAlertStopId(event.target.value)}
-                  >
-                    <option value="">Whole trip</option>
-                    {trip.stops.map((stop) => (
-                      <option key={stop.id} value={stop.id}>
-                        {stop.sequence}. {stop.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={[
+                      { value: "", label: "Whole trip" },
+                      ...trip.stops.map((stop) => ({
+                        value: stop.id,
+                        label: `${stop.sequence}. ${stop.name}`,
+                      })),
+                    ]}
+                    onValueChange={setAlertStopId}
+                    ariaLabel="Related stop"
+                  />
+                </div>
 
                 <label className={styles.field}>
                   <span className={styles.label}>Message</span>

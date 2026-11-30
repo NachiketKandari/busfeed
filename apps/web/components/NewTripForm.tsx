@@ -7,6 +7,7 @@ import { BusFront } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/SelectField";
 import styles from "@/components/ops.module.css";
 import { clientFetch } from "@/lib/api";
 import type { OpsTripDetail, RouteSummary } from "@/lib/ops";
@@ -74,18 +75,15 @@ export function NewTripForm({
       <div className={styles.riderFormGrid}>
         <div className={styles.field}>
           <Label htmlFor="trip-route">Route</Label>
-          <select
+          <SelectField
             id="trip-route"
-            className={styles.tableSelect}
             value={routeId}
-            onChange={(event) => setRouteId(event.target.value)}
-          >
-            {routes.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name} · {row.code}
-              </option>
-            ))}
-          </select>
+            options={routes.map((row) => ({
+              value: row.id,
+              label: `${row.name} · ${row.code}`,
+            }))}
+            onValueChange={setRouteId}
+          />
         </div>
         <div className={styles.field}>
           <Label htmlFor="trip-date">Service date</Label>

@@ -54,7 +54,7 @@ export function FilterSearch({
         onChange={(event) => setText(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-8 w-full min-w-0 text-xs"
+        className="h-8 w-full min-w-0 !text-[11px]"
       />
     </div>
   );

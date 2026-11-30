@@ -41,7 +41,7 @@ export function TripsDateFilter({
         type="date"
         value={value ?? ""}
         onChange={(event) => apply(event.target.value)}
-        className="h-7 w-[148px] text-xs"
+        className="h-8 w-[130px] !text-[11px]"
         aria-busy={pending || undefined}
       />
       {value !== today ? (

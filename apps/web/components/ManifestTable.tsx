@@ -6,6 +6,7 @@ import { PhoneCall } from "lucide-react";
 
 import { Badge } from "@/components/Badge";
 import { LanguageBadge } from "@/components/OpsBadges";
+import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import styles from "@/components/ops.module.css";
@@ -93,34 +94,31 @@ export function ManifestTable({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search rider, seat or phone"
           aria-label="Search passenger manifest"
-          className="h-8 w-[220px] text-xs"
+          className="h-8 w-[220px] !text-[11px]"
         />
-        <select
+        <SelectField
           value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          className={styles.tableSelect}
-          aria-label="Filter manifest by destination"
-        >
-          <option value="all">All destinations</option>
-          {destinations.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-        <select
+          options={[
+            { value: "all", label: "All destinations" },
+            ...destinations.map((value) => ({ value, label: value })),
+          ]}
+          onValueChange={setDestination}
+          ariaLabel="Filter manifest by destination"
+          className="w-[160px]"
+        />
+        <SelectField
           value={language}
-          onChange={(event) => setLanguage(event.target.value)}
-          className={styles.tableSelect}
-          aria-label="Filter manifest by language"
-        >
-          <option value="all">All languages</option>
-          {languages.map((value) => (
-            <option key={value} value={value}>
-              {LANGUAGE_LABELS[value] ?? value}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "all", label: "All languages" },
+            ...languages.map((value) => ({
+              value,
+              label: LANGUAGE_LABELS[value] ?? value,
+            })),
+          ]}
+          onValueChange={setLanguage}
+          ariaLabel="Filter manifest by language"
+          className="w-[150px]"
+        />
         {hasFilters ? (
           <button type="button" className={styles.tableClear} onClick={clearFilters}>
             Clear

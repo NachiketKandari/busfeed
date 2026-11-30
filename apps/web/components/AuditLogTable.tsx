@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+import { SelectField } from "@/components/SelectField";
+import { Input } from "@/components/ui/input";
 import styles from "@/components/ops.module.css";
 import { formatDateTime } from "@/lib/format";
 import type { OpsAuditEvent } from "@/lib/ops";
@@ -38,6 +40,10 @@ export function AuditLogTable({ events }: { events: OpsAuditEvent[] }) {
     () => [...new Set(events.map((event) => event.action))].sort(),
     [events],
   );
+  const actionOptions = [
+    { value: "all", label: "All actions" },
+    ...actions.map((value) => ({ value, label: actionLabel(value) })),
+  ];
 
   const filtered = events.filter((event) => {
     if (action !== "all" && event.action !== action) return false;
@@ -55,25 +61,19 @@ export function AuditLogTable({ events }: { events: OpsAuditEvent[] }) {
       <div className={styles.auditToolbar}>
         <div className={styles.field}>
           <label htmlFor="audit-action">Action</label>
-          <select
+          <SelectField
             id="audit-action"
-            className={styles.tableSelect}
             value={action}
-            onChange={(event) => setAction(event.target.value)}
-          >
-            <option value="all">All actions</option>
-            {actions.map((value) => (
-              <option key={value} value={value}>
-                {actionLabel(value)}
-              </option>
-            ))}
-          </select>
+            options={actionOptions}
+            onValueChange={setAction}
+            className="w-[190px]"
+          />
         </div>
         <div className={`${styles.field} ${styles.auditSearch}`}>
           <label htmlFor="audit-search">Search</label>
-          <input
+          <Input
             id="audit-search"
-            className={styles.auditInput}
+            className="h-8 !text-[11px]"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Summary, actor or action"

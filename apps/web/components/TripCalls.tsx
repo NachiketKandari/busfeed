@@ -7,6 +7,7 @@ import { AlarmClock } from "lucide-react";
 
 import { StatusBadge } from "@/components/Badge";
 import { JobStatusBadge } from "@/components/OpsBadges";
+import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import styles from "@/components/ops.module.css";
@@ -140,33 +141,28 @@ export function TripCalls({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search rider, stop or phone"
           aria-label="Search call coverage"
-          className="h-8 w-[220px] max-w-full text-xs"
+          className="h-8 w-[220px] max-w-full !text-[11px]"
         />
-        <select
+        <SelectField
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
-          className={styles.tableSelect}
-          aria-label="Filter calls by status"
-        >
-          {STATUS_FILTERS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
+          options={STATUS_FILTERS.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+          onValueChange={setStatus}
+          ariaLabel="Filter calls by status"
+          className="w-[150px]"
+        />
+        <SelectField
           value={stop}
-          onChange={(event) => setStop(event.target.value)}
-          className={styles.tableSelect}
-          aria-label="Filter calls by stop"
-        >
-          <option value="all">All stops</option>
-          {stops.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "all", label: "All stops" },
+            ...stops.map((value) => ({ value, label: value })),
+          ]}
+          onValueChange={setStop}
+          ariaLabel="Filter calls by stop"
+          className="w-[160px]"
+        />
         {hasFilters ? (
           <button type="button" className={styles.tableClear} onClick={clearFilters}>
             Clear

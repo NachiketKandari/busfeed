@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { History, RotateCcw } from "lucide-react";
 
 import { Panel } from "@/components/Panel";
+import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,18 +112,12 @@ export function TripOpsBar({
       <form className={styles.tripOpsBar} onSubmit={saveStatus}>
         <div className={`${styles.field} ${styles.tripOpsStatus}`}>
           <Label htmlFor="trip-status">Trip status</Label>
-          <select
+          <SelectField
             id="trip-status"
-            className={styles.tableSelect}
             value={nextStatus}
-            onChange={(event) => setNextStatus(event.target.value as TripStatus)}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+            onValueChange={(value) => setNextStatus(value as TripStatus)}
+          />
         </div>
         <div className={`${styles.field} ${styles.tripOpsNote}`}>
           <Label htmlFor="trip-status-note">Note (optional)</Label>
@@ -135,13 +130,12 @@ export function TripOpsBar({
           />
         </div>
         <div className={styles.tripOpsActions}>
-          <Button type="submit" size="sm" disabled={Boolean(busy)}>
+          <Button type="submit" disabled={Boolean(busy)}>
             {busy === "status" ? "Saving…" : "Save status"}
           </Button>
           {lastMarked ? (
             <Button
               type="button"
-              size="sm"
               variant="outline"
               onClick={() => {
                 setConfirmUndo(true);
@@ -167,7 +161,6 @@ export function TripOpsBar({
           <div className={styles.tripOpsConfirmActions}>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               onClick={() => setConfirmUndo(false)}
               disabled={Boolean(busy)}
@@ -176,7 +169,6 @@ export function TripOpsBar({
             </Button>
             <Button
               type="button"
-              size="sm"
               onClick={() => void undoArrival()}
               disabled={Boolean(busy)}
             >
