@@ -48,9 +48,9 @@ def list_passengers(db: Session = Depends(get_db)) -> dict:
         "items": items,
         "summary": {
             "total": len(items),
-            "consented": len([item for item in items if item["consent_status"] == "granted"]),
-            "pending": len([item for item in items if item["consent_status"] == "pending"]),
-            "opted_out": len([item for item in items if item["consent_status"] == "opted_out"]),
+            "opted_out": len(
+                [item for item in passengers if item.opted_out_at is not None]
+            ),
         },
     }
 

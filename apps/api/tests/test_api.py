@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from app.db import SessionLocal
+from app.models import Passenger
+
 
 def test_health_and_overview(client):
     health = client.get("/api/health")
@@ -152,5 +155,7 @@ def test_opt_out_is_recorded(client):
     detail = client.get(f"/api/calls/{call_id}").json()
     assert detail["status"] == "declined"
     passenger_id = detail["passenger"]["id"]
-    passenger = client.get(f"/api/passengers/{passenger_id}").json()
-    assert passenger["consent_status"] == "opted_out"
+    with SessionLocal() as db:
+        passenger = db.get(Passenger, passenger_id)
+        assert passenger is not None
+        assert passenger.opted_out_at is not None

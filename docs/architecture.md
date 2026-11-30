@@ -13,7 +13,7 @@ The first market is intercity bus operators in India. The prototype uses one fic
 Included:
 
 - Overview with call, answer, completion, rating and complaint metrics.
-- Journey and passenger browsing with consent state.
+- Journey and passenger browsing with opt-out state.
 - One post-journey campaign with calling window, retries, daily cap, languages and question set.
 - A working multilingual simulator that writes a real call, transcript, feedback and complaint into the database.
 - Call detail with transcript, ratings, summary, complaint and agent tool trace.
@@ -92,7 +92,7 @@ busfeed/
 | Entity | Purpose |
 | --- | --- |
 | `companies` | Operator profile and support details. |
-| `passengers` | Name, phone, preferred language, consent and opt-out state. |
+| `passengers` | Name, phone, preferred language and opt-out state. |
 | `journeys` | Legacy per-passenger journey row (prototype schema). |
 | `routes` | Route code, name, origin, destination and service label. |
 | `route_stops` | Ordered stop template for a route, as minutes after departure. |
@@ -175,7 +175,7 @@ The FastAPI adapter calls `POST https://api.bolna.ai/call` with the agent ID, E.
 
 Live calls enforce:
 
-- consent and opt-out status;
+- opt-out status;
 - completed journey;
 - an explicit real test number;
 - no seeded demo numbers;
@@ -198,10 +198,10 @@ The Bolna MCP server is remote at `https://mcp.bolna.ai/api/mcp` and requires a 
 1. Create or update the BusFeed agent.
 2. Attach the tool URLs and webhook URL.
 3. Read back the agent config and verify it.
-4. Place one consented test call to a real number.
+4. Place one test call to a real number.
 5. Compare the execution transcript with the dashboard record.
 
-The UI reports live calling as ready when the key, agent ID, public URL and webhook token are present. Consent is re-checked immediately before every dial.
+The UI reports live calling as ready when the key, agent ID, public URL and webhook token are present. Opt-out is re-checked immediately before every dial.
 
 The agent is configuration-as-code. `integrations/bolna/agent/agent.json`
 holds the full agent configuration and `prompt.md` holds the system prompt; both
@@ -280,14 +280,13 @@ departure. `POST /trips` schedules one bus on a route for a date and departure
 and instantiates the route stops as `trip_stops` at `departure + offset`.
 
 `POST /manifest` creates or reuses a passenger, attaches them to the trip with a
-destination stop and seat, and records consent. Consent is the call gate: the
-conductor's arrival queues a job for every consented rider destined for that
-stop, and the worker re-checks consent immediately before dialling.
-`POST /call-now` creates a `CallJob` due immediately (or pulls a scheduled job
-forward) so the next worker poll places the outbound attempt. The endpoints
-return a conflict with a readable reason when calls are paused, the trip is
-closed, consent is missing, Bolna is not configured, or the rider already has a
-terminal call.
+destination stop and seat. No separate per-rider flag is stored; the booking is
+the authorization. The conductor's arrival queues a job for every rider destined
+for that stop, and the worker re-checks opt-out immediately before dialling. `POST /call-now` creates a
+`CallJob` due immediately (or pulls a scheduled job forward) so the next worker
+poll places the outbound attempt. The endpoints return a conflict with a
+readable reason when calls are paused, the trip is closed, the rider opted out,
+Bolna is not configured, or the rider already has a terminal call.
 
 Ops can change a trip's status with `PATCH /trips/{trip_id}/status`.
 Cancelling a trip cancels its scheduled and queued call jobs. Only the most
@@ -304,10 +303,10 @@ terminal, and refuses while calls are paused.
 
 Agent tools and webhook as listed above.
 
-## 11. Security and consent
+## 11. Security and opt-out
 
 - Sample data only in local development.
-- Consent and opt-out are enforced by the API.
+- Opt-out is enforced by the API.
 - Calling window, attempt cap and daily cap are configuration values.
 - The agent discloses that it is an AI assistant.
 - Webhook token + Pydantic validation + idempotency.

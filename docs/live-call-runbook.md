@@ -87,13 +87,12 @@ public hostname at the API, then resume only for the call window.
 ## 3. Add the rider
 
 Open `/trips/<trip-id>`, use **Add a rider** in the passenger manifest: name,
-E.164 phone, destination stop and language, then tick the consent box. Press
-**Add & call now** to queue the call immediately, or wait for the conductor to
-mark their stop.
+E.164 phone, destination stop and language. Press **Add & call now** to queue the
+call immediately, or wait for the conductor to mark their stop.
 
-There is no separate allowlist: the rider's manifest row and recorded consent are
-the gate. If the button is disabled, its tooltip names the reason: calls are
-paused, the trip is closed, consent is missing or the rider opted out, Bolna is
+There is no separate allowlist or consent flag: a rider on the manifest is
+called when their stop is marked. If the button is disabled, its tooltip names
+the reason: calls are paused, the trip is closed, the rider opted out, Bolna is
 not configured, or that rider already has a terminal call.
 
 ## 4. Create and verify the pilot agent
@@ -146,9 +145,8 @@ Insert this in place of the mock call at about 3:15 in `docs/demo-flow.md`.
 
 **Say:**
 
-> We are going to call the rider now. They are on the manifest with consent on
-> file, and the agent has the trip, stop and language context. The call is about
-> 90 seconds.
+> We are going to call the rider now. They are on the manifest, and the agent
+> has the trip, stop and language context. The call is about 90 seconds.
 
 **Do:** Resume calls, mark **Reached Wakad**, open **Call coverage**, click
 **Call now**. Put the phone on speaker.

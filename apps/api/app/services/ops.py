@@ -885,7 +885,6 @@ def _manifest_row_out(
         seat=row.seat,
         phone_masked=mask_phone(row.passenger.phone_e164),
         language=row.language,
-        consent_status=row.passenger.consent_status,
         destination_stop_id=row.destination_stop_id,
         destination_stop_name=row.destination_stop.name,
         call_job_id=job.id if job else None,
@@ -907,16 +906,12 @@ def _next_free_seat(seats: set[str]) -> str:
 def add_manifest_passenger(
     db: Session, trip_id: str, payload: OpsManifestCreate
 ) -> OpsManifestCreateResult:
-    """Add a rider to a trip manifest after the operator records consent."""
+    """Add a rider to a trip manifest."""
     trip = db.scalar(_trip_query().where(Trip.id == trip_id))
     if trip is None:
         raise NotFoundError("Trip not found.")
     if trip.status in (TripStatus.COMPLETED, TripStatus.CANCELLED):
         raise ConflictError("This trip is closed; add the rider to an open trip.")
-    if not payload.consent_confirmed:
-        raise DomainError(
-            "Confirm that the rider consented to a post-journey call before adding them."
-        )
 
     phone = normalize_e164(payload.phone)
     if phone is None:
@@ -948,7 +943,6 @@ def add_manifest_passenger(
             name=payload.name,
             phone_e164=phone,
             preferred_language=payload.language.value,
-            consent_status="granted",
         )
         db.add(passenger)
     else:
@@ -958,7 +952,6 @@ def add_manifest_passenger(
             )
         # Keep the existing name: it may be attached to historical feedback.
         passenger.preferred_language = payload.language.value
-        passenger.consent_status = "granted"
 
     manifest = ManifestPassenger(
         id=f"mfp_{uuid4().hex}",
@@ -1320,6 +1313,7 @@ def undo_stop_arrival(db: Session, trip_id: str, stop_id: str) -> OpsStopUndoRes
         stop_id=result.stop_id,
         stop_name=result.stop_name,
         jobs_cancelled=result.jobs_cancelled,
+        jobs_kept=result.jobs_kept,
         message=result.message,
     )
 

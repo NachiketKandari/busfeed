@@ -73,7 +73,7 @@ def integration_status(db: DbSession) -> dict:
             "webhook_url": webhook_url,
             "tools_base": tools_base,
             "message": (
-                "Bolna is configured. Consent is checked before every call."
+                "Bolna is configured and ready to place calls."
                 if settings.bolna_configured
                 else "Bolna is not configured. Add BOLNA_API_KEY and BOLNA_AGENT_ID to enable live calling."
             ),

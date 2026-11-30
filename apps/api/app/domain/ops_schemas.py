@@ -263,7 +263,6 @@ class OpsManifestRowOut(BaseModel):
     seat: str
     phone_masked: str
     language: Language
-    consent_status: str
     destination_stop_id: str
     destination_stop_name: str
     call_job_id: str | None = None
@@ -280,8 +279,6 @@ class OpsManifestCreate(BaseModel):
     destination_stop_id: str = Field(min_length=1, max_length=64)
     seat: str | None = Field(default=None, max_length=16)
     language: Language = Language.HI
-    # The operator must explicitly confirm the rider agreed to the call.
-    consent_confirmed: bool = False
     actor: str = Field(default="Ops Lead", min_length=1, max_length=160)
 
     @field_validator(
@@ -400,6 +397,7 @@ class OpsStopUndoResult(BaseModel):
     stop_id: str
     stop_name: str
     jobs_cancelled: int = Field(ge=0)
+    jobs_kept: int = Field(ge=0)
     message: str
 
 

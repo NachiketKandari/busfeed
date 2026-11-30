@@ -32,7 +32,7 @@ export function TripOpsBar({
 }: {
   tripId: string;
   status: TripStatus;
-  lastMarked: { id: string; name: string } | null;
+  lastMarked: { id: string; name: string; callsCompleted: number } | null;
 }) {
   const router = useRouter();
   const [nextStatus, setNextStatus] = useState<TripStatus>(status);
@@ -154,9 +154,19 @@ export function TripOpsBar({
       {confirmUndo && lastMarked ? (
         <div className={styles.tripOpsConfirm} role="group" aria-label="Confirm undo arrival">
           <span>
-            Undo the arrival at <strong>{lastMarked.name}</strong>? Any queued calls
-            for this stop will be cancelled. A call that already connected blocks
-            the undo.
+            {lastMarked.callsCompleted > 0 ? (
+              <>
+                A call was already connected for <strong>{lastMarked.name}</strong>.
+                Those riders will not be called again, but the rest will be
+                queued when you mark the stop again. Undo anyway?
+              </>
+            ) : (
+              <>
+                Undo the arrival at <strong>{lastMarked.name}</strong>? Any queued
+                calls for this stop will be cancelled. If a call already connected,
+                those riders will not be called again.
+              </>
+            )}
           </span>
           <div className={styles.tripOpsConfirmActions}>
             <Button

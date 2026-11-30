@@ -167,12 +167,6 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
     alerts = [_alert_out(alert) for alert in alert_rows]
 
     destinations = Counter(row.destination_stop_id for row in manifest)
-    consent_count = sum(
-        1
-        for row in manifest
-        if row.passenger.consent_status == "granted"
-        and row.passenger.opted_out_at is None
-    )
     last_served = max(
         (stop.sequence for stop in stops if stop.status != StopStatus.PENDING),
         default=0,
@@ -223,7 +217,6 @@ def _trip_view(db: Session, trip: Trip) -> ConductorTripOut:
         exceptions=exceptions,
         manifest=ManifestSummaryOut(
             total=len(manifest),
-            consented=consent_count,
         ),
         server_time=utcnow(),
     )
@@ -276,11 +269,11 @@ def _queue_jobs(
     eligible = [
         row
         for row in manifest
-        if row.passenger.consent_status == "granted"
-        and row.passenger.opted_out_at is None
+        if row.passenger.opted_out_at is None
+        and row.passenger.consent_status != "opted_out"
     ]
     if not eligible:
-        return 0
+        return 0, 0
 
     existing = {
         job.manifest_passenger_id: job
@@ -295,6 +288,7 @@ def _queue_jobs(
     }
     due_at = now + timedelta(minutes=max(0, settings.call_delay_minutes))
     queued = 0
+    connected_kept = 0
     for row in eligible:
         job = existing.get(row.id)
         if job is None:
@@ -313,6 +307,12 @@ def _queue_jobs(
             queued += 1
             continue
 
+        if _job_connected(job):
+            # This rider already spoke to us. Keep the terminal result and do
+            # not dial them again just because the stop was re-marked.
+            connected_kept += 1
+            continue
+
         # An undone arrival may leave a cancelled job, and a failed dial may
         # leave a terminal no-answer row. Re-marking the stop starts a fresh
         # cycle on the same job row, with a new due time and a fresh retry
@@ -321,7 +321,7 @@ def _queue_jobs(
             CallJobStatus.CANCELLED,
             CallJobStatus.NO_ANSWER,
             CallJobStatus.FAILED,
-        ) and not _job_connected(job):
+        ):
             job.status = CallJobStatus.SCHEDULED
             job.due_at = due_at
             job.last_error = None
@@ -330,7 +330,7 @@ def _queue_jobs(
             )
             job.updated_at = now
             queued += 1
-    return queued
+    return queued, connected_kept
 
 
 def mark_arrival(
@@ -390,7 +390,9 @@ def mark_arrival(
     )
 
     paused = calls_paused(db)
-    jobs_created = 0 if paused else _queue_jobs(db, trip, stop, now)
+    jobs_created, connected_kept = (
+        (0, 0) if paused else _queue_jobs(db, trip, stop, now)
+    )
     record_audit(
         db,
         trip_id=trip.id,
@@ -416,10 +418,14 @@ def mark_arrival(
             f"{'s' if jobs_created != 1 else ''} queued for "
             f"{max(0, settings.call_delay_minutes)} minutes from now."
         )
-    else:
+    elif connected_kept:
         message = (
-            "Arrival recorded. No consented riders were destined for this stop."
+            f"Arrival recorded. {connected_kept} rider"
+            f"{'s' if connected_kept != 1 else ''} already connected and "
+            "will not be called again."
         )
+    else:
+        message = "Arrival recorded. No riders were destined for this stop."
 
     return ArrivalResult(
         trip_id=trip.id,
@@ -475,10 +481,7 @@ def undo_arrival(
         raise ConflictError(
             "A call is in progress for this stop; wait for it to finish."
         )
-    if any(_job_connected(job) for job in jobs):
-        raise ConflictError(
-            "A call already connected for this stop, so it cannot be undone."
-        )
+    connected_calls = sum(1 for job in jobs if _job_connected(job))
 
     cancelled_jobs = 0
     for job in jobs:
@@ -525,6 +528,7 @@ def undo_arrival(
             "sequence": stop.sequence,
             "restored_stop_id": previous.id if previous else None,
             "cancelled_jobs": cancelled_jobs,
+            "connected_calls": connected_calls,
         },
         now=now,
     )
@@ -539,11 +543,18 @@ def undo_arrival(
             f" {cancelled_jobs} queued call"
             f"{'s' if cancelled_jobs != 1 else ''} cancelled."
         )
+    if connected_calls:
+        message += (
+            f" {connected_calls} connected call"
+            f"{'s' if connected_calls != 1 else ''} kept; those riders will not "
+            "be called again."
+        )
     return UndoArrivalResult(
         trip_id=trip.id,
         stop_id=stop.id,
         stop_name=stop.name,
         jobs_cancelled=cancelled_jobs,
+        jobs_kept=connected_calls,
         message=message,
         trip=view,
     )

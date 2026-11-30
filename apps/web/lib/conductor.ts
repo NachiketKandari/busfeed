@@ -56,7 +56,6 @@ export interface ConductorStop {
 
 export interface ManifestSummary {
   total: number;
-  consented: number;
 }
 
 export interface ConductorTripView {
@@ -93,6 +92,7 @@ export interface UndoArrivalResult {
   stop_id: string;
   stop_name: string;
   jobs_cancelled: number;
+  jobs_kept: number;
   message: string;
   trip: ConductorTripView;
 }

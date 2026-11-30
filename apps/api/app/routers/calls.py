@@ -8,7 +8,11 @@ from ..config import settings
 from ..db import get_db
 from ..models import Call, Complaint, Journey
 from ..schemas import ComplaintPatch, LiveCallRequest
-from ..serializers import serialize_call_detail, serialize_call_summary, serialize_complaint
+from ..serializers import (
+    serialize_call_detail,
+    serialize_call_summary,
+    serialize_complaint,
+)
 from ..services.bolna import BolnaError, place_live_call
 from ..timeutils import iso_utc, utcnow
 
@@ -82,8 +86,8 @@ def create_live_call(body: LiveCallRequest, db: Session = Depends(get_db)) -> di
     passenger = journey.passenger
     if journey.status != "completed":
         raise HTTPException(status_code=400, detail="Only completed journeys can be called.")
-    if passenger.consent_status != "granted":
-        raise HTTPException(status_code=409, detail="Passenger has not consented to feedback calls.")
+    if passenger.opted_out_at is not None:
+        raise HTTPException(status_code=409, detail="Passenger opted out of calls.")
 
     phone = body.phone_number or passenger.phone_e164
     if not phone:

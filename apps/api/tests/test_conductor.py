@@ -71,7 +71,6 @@ def test_current_trip_view(conductor_client):
     assert trip["calls_paused"] is False
     assert trip["manifest"] == {
         "total": 10,
-        "consented": 10,
     }
     assert _stop(trip, "Pune Station")["status"] == "departed"
     assert _stop(trip, "Wakad")["status"] == "pending"
@@ -79,7 +78,7 @@ def test_current_trip_view(conductor_client):
     assert trip["exceptions"] == []
 
 
-def test_arrival_queues_consented_riders_for_the_stop(conductor_client):
+def test_arrival_queues_riders_for_the_stop(conductor_client):
     trip = _trip(conductor_client)
     wakad = _stop(trip, "Wakad")
 
@@ -131,7 +130,7 @@ def test_arrival_uses_the_configured_call_delay(conductor_client, monkeypatch):
     assert 110 <= delta <= 125
 
 
-def test_arrival_queues_every_consented_rider_for_the_stop(conductor_client):
+def test_arrival_queues_every_rider_for_the_stop(conductor_client):
     trip = _trip(conductor_client)
     dadar = _stop(trip, "Dadar")
 

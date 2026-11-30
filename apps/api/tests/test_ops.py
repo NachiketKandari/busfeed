@@ -275,7 +275,7 @@ def test_trip_list_and_detail(ops_client):
         if call["status"] == "completed"
         for attempt in call["attempts"]
     )
-    assert all(row["consent_status"] == "granted" for row in body["manifest"])
+    assert all("consent_status" not in row for row in body["manifest"])
 
     missing = ops_client.get("/api/trips/trp_missing")
     assert missing.status_code == 404

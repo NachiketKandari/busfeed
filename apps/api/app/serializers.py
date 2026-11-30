@@ -15,7 +15,6 @@ STATUS_LABELS = {
 }
 
 LANGUAGE_LABELS = {"en": "English", "hi": "Hindi", "mr": "Marathi"}
-CONSENT_LABELS = {"granted": "Consent on file", "pending": "Consent pending", "opted_out": "Opted out"}
 CATEGORY_LABELS = {
     "overall": "Overall",
     "cleanliness": "Cleanliness",
@@ -63,8 +62,6 @@ def serialize_passenger_min(passenger: Passenger) -> dict:
         "phone_masked": mask_phone(passenger.phone_e164),
         "preferred_language": passenger.preferred_language,
         "preferred_language_label": LANGUAGE_LABELS.get(passenger.preferred_language, passenger.preferred_language),
-        "consent_status": passenger.consent_status,
-        "consent_label": CONSENT_LABELS.get(passenger.consent_status, passenger.consent_status),
     }
 
 
@@ -85,7 +82,8 @@ def serialize_journey(journey: Journey) -> dict:
         "delay_minutes": journey.delay_minutes,
         "status": journey.status,
         "passenger": serialize_passenger_min(journey.passenger),
-        "eligible": journey.status == "completed" and journey.passenger.consent_status == "granted",
+        "eligible": journey.status == "completed"
+        and journey.passenger.opted_out_at is None,
         "call_count": len(calls),
         "last_call": serialize_call_summary(last_call) if last_call else None,
     }

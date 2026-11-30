@@ -28,7 +28,9 @@ class Passenger(Base):
     name: Mapped[str] = mapped_column(String(160))
     phone_e164: Mapped[str] = mapped_column(String(32))
     preferred_language: Mapped[str] = mapped_column(String(8), default="hi")
-    consent_status: Mapped[str] = mapped_column(String(24), default="granted")
+    consent_status: Mapped[str | None] = mapped_column(
+        String(24), nullable=True, default=None
+    )
     opted_out_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

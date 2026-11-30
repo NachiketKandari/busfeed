@@ -562,15 +562,15 @@ def seed_database() -> None:
 
         passengers: list[Passenger] = []
         for index, (name, language) in enumerate(PASSENGER_SEED):
-            consent = "granted" if index < 33 else ("pending" if index == 33 else "opted_out")
             passengers.append(
                 Passenger(
                     id=f"psg_{index + 1:03d}",
                     name=name,
                     phone_e164=f"+91990000{index + 1:04d}",
                     preferred_language=language,
-                    consent_status=consent,
-                    opted_out_at=now - timedelta(days=4) if consent == "opted_out" else None,
+                    opted_out_at=(
+                        now - timedelta(days=4) if index >= 34 else None
+                    ),
                 )
             )
 

@@ -207,14 +207,11 @@ def claim_due_jobs(
 def dial_block_reason(passenger: Passenger) -> str | None:
     """Re-check the call gate immediately before dialling.
 
-    Consent is the only gate here. The allowlist and test-number lock are gone:
-    every rider on a manifest is a real rider, and the operator records consent
-    when they add the rider.
+    Consent is assumed from the booking; an explicit opt-out is the only
+    passenger-level gate.
     """
     if passenger.opted_out_at is not None or passenger.consent_status == "opted_out":
         return "Blocked: this rider opted out of calls."
-    if passenger.consent_status != "granted":
-        return "Blocked: consent has not been recorded for this rider."
     return None
 
 

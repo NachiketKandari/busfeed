@@ -55,7 +55,9 @@ def overview(db: Session = Depends(get_db)) -> dict:
     eligible = [
         journey
         for journey in journeys
-        if journey.status == "completed" and journey.passenger and journey.passenger.consent_status == "granted"
+        if journey.status == "completed"
+        and journey.passenger
+        and journey.passenger.opted_out_at is None
     ]
     ratings = [feedback.overall_rating for feedback in feedbacks if feedback.overall_rating is not None]
     open_complaints = [complaint for complaint in complaints if complaint.status in {"open", "in_review"}]
@@ -88,7 +90,9 @@ def overview(db: Session = Depends(get_db)) -> dict:
 
     today_calls = [call for call in calls if call.started_at and as_ist(call.started_at).date() == today]
     today_completed = [call for call in today_calls if call.status == "completed"]
-    opt_outs = [passenger for passenger in passengers if passenger.consent_status == "opted_out"]
+    opt_outs = [
+        passenger for passenger in passengers if passenger.opted_out_at is not None
+    ]
 
     attempted = len(calls)
     return {

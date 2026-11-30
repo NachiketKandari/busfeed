@@ -197,7 +197,6 @@ def _create(db: Session) -> None:
             name=item.name,
             phone_e164=item.phone,
             preferred_language=item.language.value,
-            consent_status="granted",
         )
         db.add(passenger)
         manifest.append(
@@ -274,7 +273,6 @@ def _report(db: Session, *, created: bool, message: str) -> SeedReport:
                 phone_masked=mask_phone(row.passenger.phone_e164),
                 language=row.language,
                 destination_stop=row.destination_stop.name,
-                consent=row.passenger.consent_status,
             )
             for row in passengers
         ],

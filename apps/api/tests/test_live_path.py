@@ -503,7 +503,6 @@ def test_opted_out_number_is_not_dialled(live_client):
             select(Passenger).where(Passenger.phone_e164 == "+910000000001")
         )
         assert passenger is not None
-        passenger.consent_status = "opted_out"
         passenger.opted_out_at = utcnow()
         db.commit()
 

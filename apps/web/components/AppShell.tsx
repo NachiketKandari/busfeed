@@ -12,7 +12,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Route,
-  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   X,
@@ -180,17 +179,6 @@ export function AppShell({
         </nav>
 
         <div className="sidebar-spacer" />
-
-        <div className="sidebar-node">
-          <div className="sidebar-node-head">
-            <ShieldCheck size={15} />
-            <span>Operator access</span>
-          </div>
-          <p>
-            Calls are only placed to passengers on a trip manifest with recorded
-            consent.
-          </p>
-        </div>
       </aside>
 
       <div className="main" inert={open}>

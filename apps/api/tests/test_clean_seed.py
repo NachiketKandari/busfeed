@@ -70,7 +70,7 @@ def test_seed_is_idempotent_and_masks_phones(clean_session):
     assert trip is not None and trip.route_id == ROUTE_ID
 
 
-def test_manifest_matches_trip_stops_and_consent(clean_session):
+def test_manifest_matches_trip_stops(clean_session):
     db = clean_session
     _seed(db)
 
@@ -89,7 +89,7 @@ def test_manifest_matches_trip_stops_and_consent(clean_session):
     }
     for row in rows:
         assert row.destination_stop_id in stop_ids
-        assert row.passenger.consent_status == "granted"
+        assert row.passenger.consent_status is None
 
 
 def test_new_feedback_table_has_no_seven_rating_columns(clean_session):
@@ -179,7 +179,7 @@ def test_migration_upgrade_from_empty_database(tmp_path):
     } <= tables
     assert "pilot_allowlist" not in tables
     assert "alembic_version" in tables
-    assert current_revision(engine) == "0007_audit_events"
+    assert current_revision(engine) == "0008_nullable_consent"
     engine.dispose()
 
 

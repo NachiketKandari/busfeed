@@ -46,7 +46,6 @@ class SeedPassengerReport(BaseModel):
     phone_masked: str
     language: Language
     destination_stop: str
-    consent: str
 
 
 class SeedReport(BaseModel):
@@ -122,7 +121,6 @@ class ManifestSummaryOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     total: int = Field(ge=0)
-    consented: int = Field(ge=0)
 
 
 class ConductorTripOut(BaseModel):
@@ -165,6 +163,7 @@ class UndoArrivalResult(BaseModel):
     stop_id: str
     stop_name: str
     jobs_cancelled: int = Field(ge=0)
+    jobs_kept: int = Field(ge=0)
     message: str
     trip: ConductorTripOut
 

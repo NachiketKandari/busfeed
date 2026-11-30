@@ -50,14 +50,12 @@ def _add_rider(
     *,
     phone: str = RIDER_PHONE,
     seat: str | None = None,
-    consent_confirmed: bool = True,
 ):
     payload = {
         "name": "Test Rider",
         "phone": phone,
         "destination_stop_id": _stop_id(client),
         "language": "hi",
-        "consent_confirmed": consent_confirmed,
     }
     if seat is not None:
         payload["seat"] = seat
@@ -107,17 +105,18 @@ def test_add_rider_and_call_now_dials_through_the_worker(manifest_client):
     assert updated["call_block_reason"] == "This call is completed."
 
 
-def test_rider_without_consent_is_not_callable(manifest_client):
-    response = _add_rider(manifest_client)
+def test_rider_who_opted_out_is_not_callable(manifest_client):
+    opted_out_phone = "+919000000097"
+    response = _add_rider(manifest_client, phone=opted_out_phone)
     assert response.status_code == 201, response.text
     row = response.json()["row"]
 
     with SessionLocal() as db:
         passenger = db.scalar(
-            select(Passenger).where(Passenger.phone_e164 == RIDER_PHONE)
+            select(Passenger).where(Passenger.phone_e164 == opted_out_phone)
         )
         assert passenger is not None
-        passenger.consent_status = "pending"
+        passenger.opted_out_at = utcnow()
         db.commit()
 
     detail = _trip(manifest_client)
@@ -127,20 +126,16 @@ def test_rider_without_consent_is_not_callable(manifest_client):
         if item["manifest_passenger_id"] == row["manifest_passenger_id"]
     )
     assert blocked["can_call"] is False
-    assert "consent" in blocked["call_block_reason"].lower()
+    assert "opted out" in blocked["call_block_reason"].lower()
 
     call = manifest_client.post(
         f"/api/trips/{TRIP_ID}/manifest/{row['manifest_passenger_id']}/call-now"
     )
     assert call.status_code == 409
-    assert "consent" in call.json()["error"]["message"].lower()
+    assert "opted out" in call.json()["error"]["message"].lower()
 
 
-def test_adding_a_rider_requires_consent_and_a_valid_phone(manifest_client):
-    no_consent = _add_rider(manifest_client, consent_confirmed=False)
-    assert no_consent.status_code == 400
-    assert "consented" in no_consent.json()["error"]["message"]
-
+def test_adding_a_rider_requires_a_valid_phone(manifest_client):
     bad_phone = _add_rider(manifest_client, phone="not-a-number")
     assert bad_phone.status_code == 400
     assert "E.164" in bad_phone.json()["error"]["message"]

@@ -119,10 +119,6 @@ def journey_context(body: JourneyContextRequest, db: DbSession) -> dict:
             "delay_minutes": journey.delay_minutes,
         },
         "company": serialize_company(company),
-        "consent": {
-            "status": passenger.consent_status,
-            "can_call": passenger.consent_status == "granted",
-        },
     }
     if call and not db.scalar(
         select(AgentEvent).where(

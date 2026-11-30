@@ -34,7 +34,6 @@ def test_request_session_rolls_back_on_exception(client):
             name="Transaction Probe",
             phone_e164="+910000009999",
             preferred_language="en",
-            consent_status="granted",
         )
     )
     db.flush()

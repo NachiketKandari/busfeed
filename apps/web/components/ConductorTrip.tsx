@@ -115,9 +115,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
   const [error, setError] = useState<string | null>(null);
   const [arrival, setArrival] = useState<ArrivalResult | null>(null);
   const [panel, setPanel] = useState<"exception" | "alert" | null>(null);
-  const [undoCandidate, setUndoCandidate] = useState<{ id: string; name: string } | null>(
-    null,
-  );
+  const [undoCandidate, setUndoCandidate] = useState<{
+    id: string;
+    name: string;
+    callsCompleted: number;
+  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -461,8 +463,7 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
             <h2 className={styles.nextStopName}>{nextStop.name}</h2>
             <p className={styles.nextCopy}>
               {nextStop.passengers_destined} rider
-              {nextStop.passengers_destined === 1 ? "" : "s"} destined here ·{" "}
-              {trip.manifest.consented} with consent on the trip
+              {nextStop.passengers_destined === 1 ? "" : "s"} destined here
             </p>
             <button
               type="button"
@@ -560,7 +561,20 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                       undoCandidate?.id === stop.id ? (
                         <div className={styles.undoConfirm} role="group">
                           <span>
-                            Undo the arrival at <strong>{undoCandidate.name}</strong>?
+                            {undoCandidate.callsCompleted > 0 ? (
+                              <>
+                                A call was already connected for{" "}
+                                <strong>{undoCandidate.name}</strong>. Those riders
+                                will not be called again, but the rest will be
+                                queued when you mark the stop again. Undo anyway?
+                              </>
+                            ) : (
+                              <>
+                                Undo the arrival at{" "}
+                                <strong>{undoCandidate.name}</strong>? Any queued
+                                calls for this stop will be cancelled.
+                              </>
+                            )}
                           </span>
                           <div className={styles.undoConfirmActions}>
                             <button
@@ -587,7 +601,11 @@ export function ConductorTrip({ initialTrip }: { initialTrip: ConductorTripView 
                           type="button"
                           className={styles.undoStopButton}
                           onClick={() =>
-                            setUndoCandidate({ id: stop.id, name: stop.name })
+                            setUndoCandidate({
+                              id: stop.id,
+                              name: stop.name,
+                              callsCompleted: stop.calls_completed,
+                            })
                           }
                           disabled={Boolean(busy)}
                         >

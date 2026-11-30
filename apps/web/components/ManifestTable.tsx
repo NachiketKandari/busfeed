@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PhoneCall } from "lucide-react";
 
-import { Badge } from "@/components/Badge";
 import { LanguageBadge } from "@/components/OpsBadges";
 import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
@@ -156,7 +155,6 @@ export function ManifestTable({
               <span>Phone</span>
               <span>Destination</span>
               <span>Language</span>
-              <span>Consent</span>
               <span>Call</span>
             </div>
             {filtered.map((row) => {
@@ -183,13 +181,6 @@ export function ManifestTable({
                     <span className={styles.avatar}>{initials(row.name)}</span>
                     <span className={styles.personCopy}>
                       <strong>{row.name}</strong>
-                      <span>
-                        {row.consent_status === "granted"
-                          ? "Consent on file"
-                          : row.consent_status === "opted_out"
-                            ? "Opted out"
-                            : "Consent pending"}
-                      </span>
                     </span>
                   </span>
                   <span className={styles.personCopy}>
@@ -201,17 +192,6 @@ export function ManifestTable({
                   </span>
                   <span>
                     <LanguageBadge language={row.language} />
-                  </span>
-                  <span className={styles.queueBadges}>
-                    {row.consent_status === "granted" ? (
-                      <Badge tone="success">On file</Badge>
-                    ) : (
-                      <Badge tone="warning">
-                        {row.consent_status === "opted_out"
-                          ? "Opted out"
-                          : "No consent"}
-                      </Badge>
-                    )}
                   </span>
                   <span className={styles.manifestCall}>
                     <Button

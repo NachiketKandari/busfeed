@@ -158,7 +158,58 @@ def test_undo_allows_a_call_that_never_connected_and_requeues_it(client):
     assert jobs[0].last_error is None
 
 
-def test_undo_is_blocked_when_the_call_connected(client):
+def test_undo_keeps_a_connected_call_and_requeues_the_rest(client):
+    _reset()
+    trip = _trip(client)
+    dadar = _stop(trip, "Dadar")
+    assert (
+        client.post(
+            f"/api/conductor/trips/{TRIP_ID}/stops/{dadar['id']}/arrive"
+        ).status_code
+        == 200
+    )
+
+    with SessionLocal() as db:
+        jobs = list(db.scalars(select(CallJob).order_by(CallJob.id)).all())
+        assert len(jobs) == 2
+        jobs[0].status = CallJobStatus.COMPLETED
+        db.add(
+            CallAttempt(
+                id="att_completed",
+                job_id=jobs[0].id,
+                attempt_number=1,
+                provider="mock",
+                status=CallStatus.COMPLETED,
+                duration_seconds=42,
+            )
+        )
+        connected_job_id = jobs[0].id
+        db.commit()
+
+    undo = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{dadar['id']}/undo-arrival"
+    )
+    assert undo.status_code == 200, undo.text
+    result = undo.json()
+    assert result["jobs_kept"] == 1
+    assert result["jobs_cancelled"] == 1
+    assert _stop(result["trip"], "Dadar")["status"] == "pending"
+
+    again = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{dadar['id']}/arrive"
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["jobs_created"] == 1
+
+    with SessionLocal() as db:
+        jobs = list(db.scalars(select(CallJob).order_by(CallJob.id)).all())
+    by_id = {job.id: job for job in jobs}
+    assert len(jobs) == 2
+    assert by_id[connected_job_id].status is CallJobStatus.COMPLETED
+    assert sorted(job.status.value for job in jobs) == ["completed", "scheduled"]
+
+
+def test_rearrival_does_not_repeat_a_connected_call(client):
     _reset()
     trip = _trip(client)
     wakad = _stop(trip, "Wakad")
@@ -175,12 +226,12 @@ def test_undo_is_blocked_when_the_call_connected(client):
         job.status = CallJobStatus.COMPLETED
         db.add(
             CallAttempt(
-                id="att_completed",
+                id="att_completed_single",
                 job_id=job.id,
                 attempt_number=1,
                 provider="mock",
                 status=CallStatus.COMPLETED,
-                duration_seconds=42,
+                duration_seconds=30,
             )
         )
         db.commit()
@@ -188,8 +239,19 @@ def test_undo_is_blocked_when_the_call_connected(client):
     undo = client.post(
         f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/undo-arrival"
     )
-    assert undo.status_code == 409
-    assert "already connected" in undo.json()["error"]["message"]
+    assert undo.status_code == 200, undo.text
+    assert undo.json()["jobs_kept"] == 1
+
+    again = client.post(
+        f"/api/conductor/trips/{TRIP_ID}/stops/{wakad['id']}/arrive"
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["jobs_created"] == 0
+    assert "already connected" in again.json()["message"].lower()
+    with SessionLocal() as db:
+        job = db.scalar(select(CallJob))
+    assert job is not None
+    assert job.status is CallJobStatus.COMPLETED
 
 
 def test_ops_status_change_is_audited_and_cancels_pending_calls(client):

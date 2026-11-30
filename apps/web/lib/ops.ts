@@ -228,7 +228,6 @@ export interface OpsManifestRow {
   seat: string;
   phone_masked: string;
   language: Language;
-  consent_status: string;
   destination_stop_id: string;
   destination_stop_name: string;
   call_job_id: string | null;
@@ -540,6 +539,7 @@ export interface OpsStopUndoResult {
   stop_id: string;
   stop_name: string;
   jobs_cancelled: number;
+  jobs_kept: number;
   message: string;
 }
 

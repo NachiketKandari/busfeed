@@ -13,7 +13,7 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 ## The loop
 
 1. The conductor marks a stop as reached in the mobile view.
-2. BusFeed matches the manifest and queues a call for every rider with recorded consent whose destination is that stop.
+2. BusFeed matches the manifest and queues a call for every rider whose destination is that stop.
 3. Eight minutes later the worker places one call attempt.
 4. The conversation confirms the stop, captures an overall rating, what went well or wrong, one issue and an optional callback.
 5. A no-answer gets exactly one retry after 10 minutes. A call that already connected is never retried automatically. A stop mismatch or safety concern raises an ops alert.
@@ -27,14 +27,14 @@ Built for the Wispr × Scaler hackathon, starting with intercity bus travel. The
 - **Routes** — a route defines the stop sequence and offsets from departure. Every bus scheduled on a route inherits those stops.
 - **Trips** - a trip board and detail page with conductor, bus, stop timeline, manifest, masked phone numbers, call jobs and attempts, issues, alerts and conductor exceptions. Ops can schedule a bus, add a rider to the manifest, choose the destination and language, and press **Call now** to queue the outbound attempt immediately. Ops can also change the trip status or undo the last stop marked by the conductor; only the latest arrival can be undone, and queued calls for it are cancelled.
 - **Trip activity log** - every status change, stop arrival or undo, rider edit, call queue, exception and alert acknowledgement is stored in `audit_events` and shown on a filterable per-trip page.
-- **Conductor mobile view** — mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs for every consented rider destined for that stop.
+- **Conductor mobile view** - mark stop arrival, record exceptions and raise alerts. Arrival creates call jobs for every rider destined for that stop.
 - **Call worker** — a separate process polls due jobs, places a mock or live Bolna attempt, retries a no-answer once after 10 minutes, and exposes a heartbeat. The kill switch cancels scheduled and queued work.
 - **Live Bolna path** — the agent calls four token-protected tools (trip context, record feedback, flag stop mismatch, flag safety). The webhook finalizes the attempt and transcript. A live attempt stays dialing until the terminal webhook, and recovery leaves it alone for 30 minutes instead of redialling.
 - **Post-call capture** — the full terminal webhook is stored gzip-compressed in `stored_webhooks` (not as raw JSON on every row). Explicit Bolna `extracted_data` is processed into feedback, one issue and any stop-mismatch or safety alert; if structured data is absent, a conservative "N out of 5" transcript fallback records only the rating and summary. Agent tool evidence wins over the post-call fallback. `scripts/inspect_webhook.py` decompresses a stored payload for debugging.
 - **Sample dataset** — a local historical trip covers clean, punctuality, cleanliness, stop mismatch, safety, resolved staff, a no-answer retry and a failed dial, with the same tool trace the live agent produces. See [docs/planning/demo-use-cases.md](docs/planning/demo-use-cases.md).
 - **Legacy surfaces** — the original overview, journeys, passengers, call records, simulator and campaign settings remain by URL for local development until M7 removes them. They are not in the primary ops navigation.
 
-The local seed creates one route, its stops and one active trip. Calls are only placed to riders on a manifest with recorded consent.
+The local seed creates one route, its stops and one active trip. Calls are placed for riders on the manifest.
 
 ## Stack
 
@@ -82,10 +82,9 @@ To use a hosted Turso database instead, add `DB_BACKEND=turso` plus `TURSO_DATAB
 
 1. Open **/trips** and choose a trip.
 2. In **Passenger manifest**, enter the rider’s name and E.164 phone number, an optional seat, the destination stop and the language.
-3. Tick **Rider consented**. Consent is the only gate: when the conductor marks that stop, every consented rider destined for it is queued.
-4. Press **Add rider**, or **Add & call now** to create the rider and put the call at the front of the queue. The worker dials on its next poll (3 seconds by default), and the trip’s Call coverage panel shows the attempt.
+3. Press **Add rider**, or **Add & call now** to create the rider and put the call at the front of the queue. The worker dials on its next poll (3 seconds by default), and the trip's Call coverage panel shows the attempt.
 
-The button disables and explains why when calls are paused, the trip is closed, the rider has opted out or consent is not on file, Bolna is not configured, or the rider already has a terminal call. There is still no ops login, so protect the dashboard before entering real numbers; see [VPS deployment](docs/deployment-vps.md).
+The button disables and explains why when calls are paused, the trip is closed, the rider has opted out, Bolna is not configured, or the rider already has a terminal call. There is still no ops login, so protect the dashboard before entering real numbers; see [VPS deployment](docs/deployment-vps.md).
 
 Calls start live. Pause or resume them from **Call controls** in the sidebar, or through the API:
 
@@ -145,7 +144,7 @@ cd apps/api
 python -m app.seed_clean
 ```
 
-This creates one route (Pune → Mumbai, nine stops), one trip and a ten-passenger manifest with consent on file. It is idempotent. To recreate the sample rows:
+This creates one route (Pune → Mumbai, nine stops), one trip and a ten-passenger manifest. It is idempotent. To recreate the sample rows:
 
 ```bash
 python -m app.seed_clean --reset --yes
@@ -165,7 +164,7 @@ Do this only on a private deployment, never on a public dashboard.
    ```
    The script creates the agent with the four tools, points its webhook at `API_PUBLIC_URL/api/webhooks/bolna`, and writes `BOLNA_AGENT_ID` back to `.env` without printing the full id. After any agent change, run `python scripts/sync_bolna_agent.py check` to catch drift between the repo and the live agent.
 4. **Start the live stack.** Set `CALL_MODE=live` and `WORKER_PROVIDER=bolna`, then start the API and worker. `GET /api/integrations/status` should report `live_call_ready: true`.
-5. **One call.** Add a real rider to a trip with consent, mark their stop arrived in the conductor view, and wait eight minutes — or press **Call now**. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes. A call that already connected is never retried automatically.
+5. **One call.** Add a real rider to a trip, mark their stop arrived in the conductor view, and wait eight minutes - or press **Call now**. The worker places one Bolna attempt; the agent calls the four tools; the webhook finalizes the transcript. A no-answer gets one retry after ten minutes. A call that already connected is never retried automatically.
 6. **Stop immediately** with the **Call controls → Pause calls** action. It cancels scheduled and queued jobs and prevents new dials; it does not hang up a call already in progress.
 
 Open **http://localhost:3000/conductor** for the mobile conductor view.
@@ -209,7 +208,7 @@ Copy `.env.example` to `.env` only when you need to override the defaults. Do no
 | `WEB_BIND` | Host address for the web port; use `127.0.0.1` on a VPS |
 | `SENTRY_DSN` | Optional; blank keeps telemetry off |
 
-Consent is the only call gate: a rider with a manifest row, a destination stop and consent on file is dialled when that stop is marked.
+A rider on the manifest is dialled when their stop is marked. An explicit opt-out is respected before every dial.
 
 ## Logs and telemetry
 
@@ -247,7 +246,7 @@ busfeed/
 - `.env` is ignored; only `.env.example` is committed.
 - Webhooks are validated with Pydantic and can require a shared-secret header.
 - Agent tools can require `X-Agent-Token`.
-- Consent is required before a rider is added to a manifest, and calls are re-checked against consent immediately before dialling. Opt-out is terminal.
+- An explicit opt-out is terminal; calls are re-checked against it immediately before dialling.
 - The ops dashboard has no login yet. Protect it with Cloudflare Access or app auth before putting real passenger data behind it.
 
 ## Known gaps

@@ -154,7 +154,15 @@ export default async function TripDetailPage({
       <TripOpsBar
         tripId={trip.id}
         status={trip.status}
-        lastMarked={lastMarked ? { id: lastMarked.id, name: lastMarked.name } : null}
+        lastMarked={
+          lastMarked
+            ? {
+                id: lastMarked.id,
+                name: lastMarked.name,
+                callsCompleted: lastMarked.calls_completed,
+              }
+            : null
+        }
       />
 
       <div className={styles.detailGrid}>
@@ -234,7 +242,7 @@ export default async function TripDetailPage({
             <div>
               <h2 className={styles.panelTitle}>Passenger manifest</h2>
               <p className={styles.panelSubtitle}>
-                Add a rider, record their consent, then place the post-journey call now or let the worker wait for the stop timer.
+                Add a rider, then place the post-journey call now or let the worker wait for the stop timer.
               </p>
             </div>
           </div>

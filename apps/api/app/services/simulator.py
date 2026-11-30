@@ -577,7 +577,6 @@ def _mark_opt_out(db: Session, session: dict) -> dict:
     passenger = db.get(Passenger, session["passenger_id"])
     now = utcnow()
     if passenger:
-        passenger.consent_status = "opted_out"
         passenger.opted_out_at = now
     if call:
         call.status = "declined"
@@ -599,8 +598,8 @@ def start_session(db: Session, journey_id: str, language: str | None = None) -> 
     passenger = db.get(Passenger, journey.passenger_id)
     if not passenger:
         raise SimulatorError("Passenger not found.")
-    if passenger.consent_status != "granted":
-        raise SimulatorError("Passenger has not consented to feedback calls.")
+    if passenger.opted_out_at is not None:
+        raise SimulatorError("Passenger opted out of feedback calls.")
     if journey.status != "completed":
         raise SimulatorError("Journey must be completed before calling.")
 

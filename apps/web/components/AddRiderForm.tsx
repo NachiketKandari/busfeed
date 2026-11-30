@@ -33,7 +33,6 @@ export function AddRiderForm({
   const [seat, setSeat] = useState("");
   const [destination, setDestination] = useState(defaultStopId);
   const [language, setLanguage] = useState<Language>("hi");
-  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<"add" | "call" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +49,6 @@ export function AddRiderForm({
     Boolean(name.trim()) &&
     Boolean(phone.trim()) &&
     Boolean(destination) &&
-    consent &&
     busy === null;
 
   async function submit(withCall: boolean) {
@@ -70,7 +68,6 @@ export function AddRiderForm({
             seat: seat.trim() || undefined,
             destination_stop_id: destination,
             language,
-            consent_confirmed: consent,
             actor: "Ops Lead",
           }),
         },
@@ -84,17 +81,13 @@ export function AddRiderForm({
             { method: "POST" },
           );
           setMessage(result.message);
-          setConsent(false);
         } catch (cause) {
-          setConsent(false);
           setError(
             `Rider added, but the call was not queued: ${
               cause instanceof Error ? cause.message : "unknown error"
             }`,
           );
         }
-      } else {
-        setConsent(false);
       }
 
       setName("");
@@ -204,18 +197,6 @@ export function AddRiderForm({
             onValueChange={(value) => setLanguage(value as Language)}
           />
         </div>
-      </div>
-
-      <div className={styles.riderChecks}>
-        <label className={styles.tableCheck}>
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-            required
-          />
-          Rider consented to a post-journey call
-        </label>
       </div>
 
       <div className={styles.formActions}>
