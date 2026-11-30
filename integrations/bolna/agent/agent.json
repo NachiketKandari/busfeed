@@ -1,6 +1,6 @@
 {
   "agent_name": "BusFeed - Sahyadri Roadways (Hindi)",
-  "agent_welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. आज की journey कैसी रही? 2 minutes बात कर सकते हैं?",
+  "agent_welcome_message": "Hi, मैं Priya बोल रही हूँ, Sahyadri Roadways से. Aap abhi baat kar sakte hain?",
   "agent_type": "simple_llm_agent",
   "tasks": [
     {
@@ -17,11 +17,11 @@
       },
       "task_config": {
         "voicemail": false,
-        "use_fillers": false,
+        "use_fillers": true,
         "dtmf_enabled": false,
         "ambient_noise": false,
         "inbound_limit": -1,
-        "backchanneling": false,
+        "backchanneling": true,
         "call_terminate": 300,
         "auto_reschedule": false,
         "optimize_latency": true,
@@ -320,13 +320,13 @@
             "provider": "openai",
             "verbosity": null,
             "max_tokens": 350,
-            "temperature": 0.2,
+            "temperature": 0.4,
             "request_json": false,
             "agent_flow_type": "streaming",
             "presence_penalty": 0,
             "reasoning_effort": null,
             "compact_threshold": null,
-            "frequency_penalty": 0,
+            "frequency_penalty": 0.2,
             "use_responses_api": false,
             "extraction_details": "",
             "summarization_details": null
