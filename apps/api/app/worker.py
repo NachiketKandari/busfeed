@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .db import SessionLocal, init_db
 from .logging import get_logger, init_sentry, setup_logging
+from .services.call_controls import calls_paused
 from .services.call_jobs import (
     JobOutcome,
     process_due_jobs,
@@ -17,11 +18,50 @@ from .services.call_jobs import (
     touch_heartbeat,
     worker_health,
 )
-from .services.call_controls import calls_paused
 from .services.providers import CallProvider, build_provider
 from .timeutils import utcnow
 
 logger = get_logger("worker")
+
+# Hosted libSQL (Turso) is single-writer: a heartbeat write can collide with an
+# API write and come back as SQLITE_BUSY. Treat that as transient and retry on
+# the next poll instead of failing the whole cycle.
+_TRANSIENT_LOCK_MARKERS = ("database is locked", "sqlite_busy")
+
+
+def _is_transient_lock_error(exc: BaseException) -> bool:
+    message = str(exc).lower()
+    return any(marker in message for marker in _TRANSIENT_LOCK_MARKERS)
+
+
+def _touch_heartbeat_best_effort(
+    db: Session,
+    *,
+    status: str,
+    now: datetime | None = None,
+    min_interval: float = 0.0,
+) -> None:
+    """Record liveness without letting a write lock skip job polling.
+
+    The heartbeat is observability, not correctness. If the database is busy we
+    roll back and try again on the next poll; a lost heartbeat must never stop
+    the worker from processing due jobs.
+    """
+    try:
+        touch_heartbeat(db, status=status, now=now, min_interval=min_interval)
+    except Exception as exc:
+        if not _is_transient_lock_error(exc):
+            raise
+        db.rollback()
+        logger.warning("heartbeat deferred: database busy; retrying next poll")
+
+
+def _record_error_heartbeat() -> None:
+    try:
+        with SessionLocal() as db:
+            touch_heartbeat(db, status="error")
+    except Exception:
+        logger.exception("could not record worker error heartbeat")
 
 
 def run_iteration(
@@ -36,7 +76,7 @@ def run_iteration(
     """
     iteration_time = now or utcnow()
     if calls_paused(db):
-        touch_heartbeat(
+        _touch_heartbeat_best_effort(
             db,
             status="paused",
             now=iteration_time,
@@ -44,7 +84,7 @@ def run_iteration(
         )
         return []
 
-    touch_heartbeat(
+    _touch_heartbeat_best_effort(
         db,
         status="running",
         now=iteration_time,
@@ -136,8 +176,7 @@ def main(argv: list[str] | None = None) -> int:
                 run_iteration(db, provider)
         except Exception:
             logger.exception("worker iteration failed")
-            with SessionLocal() as db:
-                touch_heartbeat(db, status="error")
+            _record_error_heartbeat()
             return 1
         with SessionLocal() as db:
             touch_heartbeat(db, status="stopped")
@@ -151,13 +190,14 @@ def main(argv: list[str] | None = None) -> int:
         try:
             with SessionLocal() as db:
                 run_iteration(db, provider)
-        except Exception:
-            logger.exception("worker iteration failed")
-            try:
-                with SessionLocal() as db:
-                    touch_heartbeat(db, status="error")
-            except Exception:
-                logger.exception("could not record worker error heartbeat")
+        except Exception as exc:
+            if _is_transient_lock_error(exc):
+                # Another writer held the libSQL write lock. The next poll is
+                # the retry, so this is expected noise rather than a failure.
+                logger.warning("worker iteration deferred: database busy")
+            else:
+                logger.exception("worker iteration failed")
+                _record_error_heartbeat()
         stop_event.wait(poll_seconds)
 
     with SessionLocal() as db:

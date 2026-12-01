@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import timedelta
 
 import pytest
@@ -552,3 +553,62 @@ def test_reschedule_now_endpoint_moves_the_job(worker_client):
     assert response.json()["id"] == job_id
     assert response.json()["status"] == "scheduled"
     assert _job_state(job_id)["due_at"] <= utcnow() + timedelta(seconds=1)
+
+
+def test_iteration_polls_jobs_when_heartbeat_write_is_locked(worker_client, monkeypatch):
+    """A busy heartbeat write must not skip the job poll for that cycle."""
+    from app import worker as worker_module
+
+    processed = 0
+
+    def locked_heartbeat(*_args, **_kwargs):
+        raise sqlite3.DatabaseError(
+            'Hrana: `stream error: `Error { message: "SQLite error: '
+            'database is locked", code: "SQLITE_BUSY" }``'
+        )
+
+    def fake_process_due_jobs(_db, _provider, *, now=None):
+        nonlocal processed
+        processed += 1
+        return []
+
+    monkeypatch.setattr(worker_module, "touch_heartbeat", locked_heartbeat)
+    monkeypatch.setattr(worker_module, "process_due_jobs", fake_process_due_jobs)
+
+    with SessionLocal() as db:
+        outcomes = worker_module.run_iteration(db, MockCallProvider("answered"))
+
+    assert outcomes == []
+    assert processed == 1
+
+
+def test_iteration_raises_non_lock_heartbeat_errors(worker_client, monkeypatch):
+    from app import worker as worker_module
+
+    def broken_heartbeat(*_args, **_kwargs):
+        raise sqlite3.DatabaseError("no such table: worker_heartbeats")
+
+    monkeypatch.setattr(worker_module, "touch_heartbeat", broken_heartbeat)
+
+    with SessionLocal() as db, pytest.raises(sqlite3.DatabaseError):
+        worker_module.run_iteration(db, MockCallProvider("answered"))
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "SQLite error: database is locked",
+        "code: SQLITE_BUSY",
+        "Hrana: stream error ... database is locked",
+    ],
+)
+def test_transient_lock_detection(message):
+    from app.worker import _is_transient_lock_error
+
+    assert _is_transient_lock_error(sqlite3.DatabaseError(message)) is True
+
+
+def test_transient_lock_detection_ignores_other_errors():
+    from app.worker import _is_transient_lock_error
+
+    assert _is_transient_lock_error(sqlite3.DatabaseError("no such table")) is False
